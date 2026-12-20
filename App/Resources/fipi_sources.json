@@ -1,7 +1,7 @@
 {
   "title": "Официальные источники ФИПИ",
   "checked": "2026-12-20",
-  "note": "QID/ZID ссылки в fipi_task_links_2026.json сверены с официальными навигаторами ФИПИ 2026. Сами номера QID/ZID — внутренние идентификаторы банка, не номера заданий КИМ. Локальные тренировочные задачи приложения — авторские аналоги.",
+  "note": "Прямые QID/ZID ссылки в fipi_task_links_2026.json сверены с официальными навигаторами ФИПИ 2026. Сами QID/ZID — внутренние идентификаторы открытого банка, а не номера позиций КИМ. Локальные тренировочные задачи приложения — авторские аналоги.",
   "official_pages": {
     "oge_bank_landing": "https://fipi.ru/oge/otkrytyy-bank-zadaniy-oge",
     "ege_bank_landing": "https://fipi.ru/ege/otkrytyy-bank-zadaniy-ege",
@@ -60,10 +60,10 @@
     "other_subjects": "В опубликованной справке ФИПИ указано отсутствие существенных структурных изменений для остальных перечисленных предметов."
   },
   "official_navigators_2026": {
-    "ege_english_reading": "https://doc.fipi.ru/navigator-podgotki/navigator-ege/2026/aja-2-chtenie.pdf",
-    "ege_english_speaking": "https://doc.fipi.ru/navigator-podgotki/navigator-ege/2026/aja-5-govorenie.pdf",
-    "ege_math_basic_algebra": "https://doc.fipi.ru/navigator-podgotki/navigator-ege/2026/Mat_baz_3_algebra.pdf",
-    "ege_math_profile_equations": "https://doc.fipi.ru/navigator-podgotki/navigator-ege/2026/Mat_prof_3%20uravnenia.pdf",
+    "ege_english_reading": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/aja-2-chtenie.pdf",
+    "ege_english_speaking": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/aja-5-govorenie.pdf",
+    "ege_math_basic_algebra": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/Mat_baz_3_algebra.pdf",
+    "ege_math_profile_equations": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/Mat_prof_3%20uravnenia.pdf",
     "oge_2027_documents": "https://fipi.ru/oge/demoversii-specifikacii-kodifikatory",
     "ege_2027_documents": "https://fipi.ru/ege/demoversii-specifikacii-kodifikatory"
   }

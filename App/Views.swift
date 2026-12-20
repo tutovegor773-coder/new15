@@ -134,9 +134,6 @@ struct MoreHomeView: View {
                     .padding(.top, 8)
 
                     LazyVGrid(columns: columns, spacing: 12) {
-                        MoreFeatureTile(title: "150 возможностей", subtitle: "Новые инструменты для каждого дня", icon: "sparkles", tint: .cyan, animate: iconsAnimated) {
-                            NavigationStack { FeatureCenter150View() }
-                        }
                         MoreFeatureTile(title: "Шахматы", subtitle: "Тренировка стратегии", icon: "crown.fill", tint: .purple, animate: iconsAnimated) {
                             ChessHomeView(isActive: true)
                         }

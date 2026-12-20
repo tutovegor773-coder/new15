@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate curated direct FIPI bank links and their dated navigator sources."""
+"""Validate curated direct FIPI bank links against official navigator PDFs."""
 import json
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -32,8 +32,8 @@ for group in groups:
     if (
         source_url.scheme != "https"
         or source_url.hostname != "doc.fipi.ru"
-        or "/navigator-podgotovki/navigator-ege/2026/" not in source_url.path
-        or not source_url.path.endswith(".pdf")
+        or "/navigator-ege/2026/" not in source_url.path
+        or not source_url.path.lower().endswith(".pdf")
     ):
         raise SystemExit(f"Navigator source is not an official FIPI 2026 PDF: {group.get('source_url')!r}")
 
@@ -61,8 +61,21 @@ for group in groups:
 if count != 93:
     raise SystemExit(f"Expected 93 direct FIPI links, found {count}.")
 
-if not sources.get("official_navigators_2026"):
-    raise SystemExit("Official FIPI navigator URLs are missing from fipi_sources.json.")
+required_sources = {
+    "ege_english_reading",
+    "ege_english_speaking",
+    "ege_math_basic_algebra",
+    "ege_math_profile_equations",
+}
+available_sources = sources.get("official_navigators_2026", {})
+missing = sorted(required_sources - set(available_sources))
+if missing:
+    raise SystemExit(f"Missing official navigator references: {missing}")
+
+for key in required_sources:
+    value = urlparse(available_sources[key])
+    if value.scheme != "https" or value.hostname != "doc.fipi.ru" or "/navigator-ege/2026/" not in value.path:
+        raise SystemExit(f"Invalid official navigator URL in source registry: {key}")
 
 print(f"FIPI direct links OK: {count} links in {len(groups)} groups.")
 print(f"Source registry date: {sources.get('checked')}")
