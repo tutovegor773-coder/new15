@@ -1,7 +1,7 @@
 {
   "title": "Официальные источники ФИПИ",
-  "checked": "2026-12-20",
-  "note": "QID/ZID ссылки в fipi_task_links_2026.json сверены с официальными навигаторами ФИПИ 2026. Сами номера QID/ZID являются внутренними идентификаторами банка, не номерами заданий КИМ. Локальные тренировочные задачи приложения — авторские аналоги.",
+  "checked": "2026-12-19",
+  "note": "Номера позиций относятся к КИМ соответствующего года. Внутренние идентификаторы карточек открытого банка не совпадают с номерами КИМ. Встроенные условия приложения — самостоятельные учебные аналоги с решениями, а не дословные копии банка ФИПИ.",
   "official_pages": {
     "oge_bank_landing": "https://fipi.ru/oge/otkrytyy-bank-zadaniy-oge",
     "ege_bank_landing": "https://fipi.ru/ege/otkrytyy-bank-zadaniy-ege",
@@ -58,13 +58,5 @@
     "oge_russian": "Структура КИМ не изменилась; в сочинениях 13.1–13.3 пояснение примеров из текста стало обязательным. Максимум за сочинение увеличен с 7 до 8 баллов, по критерию СК2 — с 3 до 4 баллов. Максимальный первичный балл за всю работу увеличен с 37 до 38.",
     "ege_history": "21 → 22 задания; на позиции 15 добавлена работа с источником по всеобщей истории; задание 20 (ранее №19) проверяет понимание и использование исторических понятий; задание 22 (ранее №21) — два аргумента по истории России.",
     "other_subjects": "В опубликованной справке ФИПИ указано отсутствие существенных структурных изменений для остальных перечисленных предметов."
-  },
-  "official_navigators_2026": {
-    "ege_english_reading": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/aja-2-chtenie.pdf",
-    "ege_english_speaking": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/aja-5-govorenie.pdf",
-    "ege_math_basic_algebra": "https://doc.fipi.ru/navigator-podgotki/navigator-ege/2026/Mat_baz_3_algebra.pdf",
-    "ege_math_profile_equations": "https://doc.fipi.ru/navigator-podgotki/navigator-ege/2026/Mat_prof_3%20uravnenia.pdf",
-    "oge_2027_documents": "https://fipi.ru/oge/demoversii-specifikacii-kodifikatory",
-    "ege_2027_documents": "https://fipi.ru/ege/demoversii-specifikacii-kodifikatory"
   }
 }

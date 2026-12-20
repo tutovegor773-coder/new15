@@ -77,6 +77,7 @@ jobs:
               "App/Resources/intro.m4a",
               "App/Resources/chess_ambient.m4a",
               "App/Resources/fipi_sources.json",
+              "App/Resources/fipi_task_links_2026.json",
               "App/Resources/exam_catalog_2027.json",
               "App/Assets.xcassets/Contents.json",
               "App/Assets.xcassets/EarthOrbit.imageset/Contents.json",
@@ -88,6 +89,7 @@ jobs:
                   raise SystemExit(f"Missing required file: {item}")
           PY
           python3 Tools/validate_exam_catalog.py
+          python3 Tools/validate_fipi_task_links.py
           python3 Tools/validate_3d_chess.py
           python3 Tools/validate_feature_center.py
 
@@ -131,6 +133,7 @@ jobs:
           test -f "$APP/intro.m4a"
           test -f "$APP/chess_ambient.m4a"
           test -f "$APP/fipi_sources.json"
+          test -f "$APP/fipi_task_links_2026.json"
           test -f "$APP/Assets.car"
 
           ldid -SApp/SchoolPlanner.entitlements "$APP/SchoolPlanner"
