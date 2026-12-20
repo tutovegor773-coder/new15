@@ -1,0 +1,1834 @@
+import SwiftUI
+import AVFoundation
+import AudioToolbox
+import UIKit
+import SceneKit
+
+// MARK: - Шахматная модель
+
+private enum ChessColor: Int, Hashable, Sendable {
+    case white = 1
+    case black = -1
+    var opposite: ChessColor { self == .white ? .black : .white }
+}
+
+private enum ChessKind: String, Hashable, Sendable {
+    case king, queen, rook, bishop, knight, pawn
+    var value: Int {
+        switch self {
+        case .king: 20_000
+        case .queen: 900
+        case .rook: 500
+        case .bishop: 330
+        case .knight: 320
+        case .pawn: 100
+        }
+    }
+}
+
+private struct ChessPiece: Equatable, Sendable {
+    var id: UUID = UUID()
+    var kind: ChessKind
+    var color: ChessColor
+
+    var symbol: String {
+        switch (color, kind) {
+        case (.white,.king): "♔"
+        case (.white,.queen): "♕"
+        case (.white,.rook): "♖"
+        case (.white,.bishop): "♗"
+        case (.white,.knight): "♘"
+        case (.white,.pawn): "♙"
+        case (.black,.king): "♚"
+        case (.black,.queen): "♛"
+        case (.black,.rook): "♜"
+        case (.black,.bishop): "♝"
+        case (.black,.knight): "♞"
+        case (.black,.pawn): "♟︎"
+        }
+    }
+}
+
+private struct ChessMove: Equatable, Hashable, Sendable {
+    var from: Int
+    var to: Int
+    var promotion: ChessKind? = nil
+    var enPassant = false
+    var castle = false
+}
+
+private struct ChessPosition: Equatable, Sendable {
+    var board: [ChessPiece?]
+    var turn: ChessColor = .white
+    var wk = true, wq = true, bk = true, bq = true
+    var enPassant: Int? = nil
+    var halfmove = 0
+    var fullmove = 1
+
+    static let initial: ChessPosition = {
+        var board = Array<ChessPiece?>(repeating: nil, count: 64)
+        let back: [ChessKind] = [.rook,.knight,.bishop,.queen,.king,.bishop,.knight,.rook]
+        for file in 0..<8 {
+            board[file] = ChessPiece(kind: back[file], color: .black)
+            board[8 + file] = ChessPiece(kind: .pawn, color: .black)
+            board[48 + file] = ChessPiece(kind: .pawn, color: .white)
+            board[56 + file] = ChessPiece(kind: back[file], color: .white)
+        }
+        return ChessPosition(board: board)
+    }()
+
+    func piece(at index: Int) -> ChessPiece? {
+        (0..<64).contains(index) ? board[index] : nil
+    }
+
+    func kingSquare(_ color: ChessColor) -> Int? {
+        board.firstIndex(where: { $0?.kind == .king && $0?.color == color })
+    }
+
+    func isAttacked(_ target: Int, by color: ChessColor) -> Bool {
+        let targetRow = target / 8, targetFile = target % 8
+        for from in 0..<64 {
+            guard let piece = board[from], piece.color == color else { continue }
+            let row = from / 8, file = from % 8
+            let dr = targetRow - row, df = targetFile - file
+            switch piece.kind {
+            case .pawn:
+                let step = color == .white ? -1 : 1
+                if dr == step && abs(df) == 1 { return true }
+            case .knight:
+                if (abs(dr) == 2 && abs(df) == 1) || (abs(dr) == 1 && abs(df) == 2) { return true }
+            case .king:
+                if max(abs(dr), abs(df)) == 1 { return true }
+            case .bishop, .rook, .queen:
+                let diagonal = abs(dr) == abs(df) && dr != 0
+                let straight = (dr == 0) != (df == 0)
+                // Ферзь атакует только по прямой или диагонали. Раньше для ферзя
+                // условие было без проверки геометрии: при невыравненной цели
+                // цикл продолжался за пределами доски и приводил к падению приложения.
+                let allowed = (piece.kind == .queen && (diagonal || straight))
+                    || (piece.kind == .bishop && diagonal)
+                    || (piece.kind == .rook && straight)
+                guard allowed else { continue }
+                let stepRow = dr == 0 ? 0 : (dr > 0 ? 1 : -1)
+                let stepFile = df == 0 ? 0 : (df > 0 ? 1 : -1)
+                var r = row + stepRow, f = file + stepFile
+                var clear = true
+                while r != targetRow || f != targetFile {
+                    // Защитная проверка не даёт ошибке направления когда-либо
+                    // превратиться в обращение к индексу вне массива доски.
+                    guard (0..<8).contains(r), (0..<8).contains(f) else {
+                        clear = false
+                        break
+                    }
+                    if board[r * 8 + f] != nil { clear = false; break }
+                    r += stepRow
+                    f += stepFile
+                }
+                if clear { return true }
+            }
+        }
+        return false
+    }
+
+    func inCheck(_ color: ChessColor) -> Bool {
+        guard let king = kingSquare(color) else { return true }
+        return isAttacked(king, by: color.opposite)
+    }
+
+    func pseudoMoves() -> [ChessMove] {
+        var result: [ChessMove] = []
+        func add(_ from: Int, _ to: Int, promotion: ChessKind? = nil, ep: Bool = false, castle: Bool = false) {
+            guard (0..<64).contains(to), board[to]?.color != turn, board[to]?.kind != .king else { return }
+            result.append(ChessMove(from: from, to: to, promotion: promotion, enPassant: ep, castle: castle))
+        }
+
+        for from in 0..<64 {
+            guard let piece = board[from], piece.color == turn else { continue }
+            let row = from / 8, file = from % 8
+            switch piece.kind {
+            case .pawn:
+                let step = turn == .white ? -1 : 1
+                let start = turn == .white ? 6 : 1
+                let last = turn == .white ? 0 : 7
+                let nextRow = row + step
+                if (0..<8).contains(nextRow), board[nextRow * 8 + file] == nil {
+                    if nextRow == last {
+                        for promotion in [ChessKind.queen,.rook,.bishop,.knight] { add(from, nextRow * 8 + file, promotion: promotion) }
+                    } else {
+                        add(from, nextRow * 8 + file)
+                        let doubleRow = nextRow + step
+                        if row == start, board[doubleRow * 8 + file] == nil { add(from, doubleRow * 8 + file) }
+                    }
+                }
+                for deltaFile in [-1, 1] {
+                    let nextFile = file + deltaFile, nextRank = row + step
+                    guard (0..<8).contains(nextFile), (0..<8).contains(nextRank) else { continue }
+                    let to = nextRank * 8 + nextFile
+                    if board[to]?.color == turn.opposite {
+                        if nextRank == last {
+                            for promotion in [ChessKind.queen,.rook,.bishop,.knight] { add(from, to, promotion: promotion) }
+                        } else { add(from, to) }
+                    } else if enPassant == to, board[to] == nil {
+                        let capturedPawnSquare = to + (turn == .white ? 8 : -8)
+                        if board[capturedPawnSquare]?.kind == .pawn && board[capturedPawnSquare]?.color == turn.opposite {
+                            add(from, to, ep: true)
+                        }
+                    }
+                }
+            case .knight:
+                for (dr, df) in [(2,1),(2,-1),(-2,1),(-2,-1),(1,2),(1,-2),(-1,2),(-1,-2)] {
+                    let r = row + dr, f = file + df
+                    if (0..<8).contains(r), (0..<8).contains(f) { add(from, r * 8 + f) }
+                }
+            case .king:
+                for dr in -1...1 {
+                    for df in -1...1 where dr != 0 || df != 0 {
+                        let r = row + dr, f = file + df
+                        if (0..<8).contains(r), (0..<8).contains(f) { add(from, r * 8 + f) }
+                    }
+                }
+                let home = turn == .white ? 60 : 4
+                let rights = turn == .white ? (wk, wq) : (bk, bq)
+                let rookAtKingSide = board[home + 3]?.kind == .rook && board[home + 3]?.color == turn
+                let rookAtQueenSide = board[home - 4]?.kind == .rook && board[home - 4]?.color == turn
+                if from == home && !inCheck(turn) {
+                    if rights.0 && rookAtKingSide && board[home + 1] == nil && board[home + 2] == nil
+                        && !isAttacked(home + 1, by: turn.opposite) && !isAttacked(home + 2, by: turn.opposite) {
+                        add(from, home + 2, castle: true)
+                    }
+                    if rights.1 && rookAtQueenSide && board[home - 1] == nil && board[home - 2] == nil && board[home - 3] == nil
+                        && !isAttacked(home - 1, by: turn.opposite) && !isAttacked(home - 2, by: turn.opposite) {
+                        add(from, home - 2, castle: true)
+                    }
+                }
+            case .bishop, .rook, .queen:
+                var directions: [(Int, Int)] = []
+                if piece.kind != .rook { directions += [(1,1),(1,-1),(-1,1),(-1,-1)] }
+                if piece.kind != .bishop { directions += [(1,0),(-1,0),(0,1),(0,-1)] }
+                for (dr, df) in directions {
+                    var r = row + dr, f = file + df
+                    while (0..<8).contains(r), (0..<8).contains(f) {
+                        let to = r * 8 + f
+                        if board[to]?.color == turn { break }
+                        add(from, to)
+                        if board[to] != nil { break }
+                        r += dr; f += df
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    func legalMoves() -> [ChessMove] {
+        pseudoMoves().filter { !applying($0).inCheck(turn) }
+    }
+
+    func applying(_ move: ChessMove) -> ChessPosition {
+        var next = self
+        let moving = board[move.from]
+        let captured = board[move.to]
+        next.board[move.from] = nil
+
+        if move.enPassant {
+            next.board[move.to + (turn == .white ? 8 : -8)] = nil
+        }
+        if move.castle {
+            let rookFrom = move.to > move.from ? move.from + 3 : move.from - 4
+            let rookTo = move.to > move.from ? move.from + 1 : move.from - 1
+            next.board[rookTo] = next.board[rookFrom]
+            next.board[rookFrom] = nil
+        }
+        if let moving {
+            next.board[move.to] = ChessPiece(id: moving.id, kind: move.promotion ?? moving.kind, color: moving.color)
+        }
+
+        if moving?.kind == .king {
+            if turn == .white { next.wk = false; next.wq = false }
+            else { next.bk = false; next.bq = false }
+        }
+        if move.from == 63 || move.to == 63 { next.wk = false }
+        if move.from == 56 || move.to == 56 { next.wq = false }
+        if move.from == 7 || move.to == 7 { next.bk = false }
+        if move.from == 0 || move.to == 0 { next.bq = false }
+
+        next.enPassant = moving?.kind == .pawn && abs(move.to - move.from) == 16 ? (move.to + move.from) / 2 : nil
+        next.halfmove = moving?.kind == .pawn || captured != nil || move.enPassant ? 0 : halfmove + 1
+        if turn == .black { next.fullmove += 1 }
+        next.turn = turn.opposite
+        return next
+    }
+
+    func isInsufficientMaterial() -> Bool {
+        let pieces = board.compactMap { $0 }.filter { $0.kind != .king }
+        if pieces.isEmpty { return true }
+        if pieces.count == 1 && (pieces[0].kind == .bishop || pieces[0].kind == .knight) { return true }
+        if pieces.allSatisfy({ $0.kind == .bishop }) {
+            let squareColors = board.enumerated().compactMap { index, piece -> Int? in
+                guard let piece, piece.kind == .bishop else { return nil }
+                return (index / 8 + index % 8) % 2
+            }
+            return Set(squareColors).count <= 1
+        }
+        return false
+    }
+
+    /// Ключ позиции для правила троекратного повторения: идентичность фигур,
+    /// сторона хода, права рокировки и доступность взятия на проходе.
+    /// UUID фигур и счётчики ходов намеренно не участвуют.
+    var repetitionKey: String {
+        let pieces = board.map { piece -> String in
+            guard let piece else { return "." }
+            let letter: String
+            switch piece.kind {
+            case .king: letter = "k"
+            case .queen: letter = "q"
+            case .rook: letter = "r"
+            case .bishop: letter = "b"
+            case .knight: letter = "n"
+            case .pawn: letter = "p"
+            }
+            return piece.color == .white ? letter.uppercased() : letter
+        }.joined()
+        let rights = [wk ? "K" : "", wq ? "Q" : "", bk ? "k" : "", bq ? "q" : ""].joined()
+        // По правилам повторения поле en-passant учитывается только тогда,
+        // когда взятие на проходе действительно доступно легальным ходом.
+        let legalEnPassant = enPassant != nil && legalMoves().contains(where: \.enPassant) ? enPassant : nil
+        return pieces + (turn == .white ? " w " : " b ") + (rights.isEmpty ? "-" : rights) + " " + (legalEnPassant.map(String.init) ?? "-")
+    }
+
+    func status(using legal: [ChessMove], repetitionCount: Int = 1) -> String {
+        if legal.isEmpty {
+            return inCheck(turn) ? (turn == .white ? "Мат. Победили чёрные" : "Мат. Победили белые") : "Пат — ничья"
+        }
+        if repetitionCount >= 3 { return "Ничья: троекратное повторение позиции" }
+        if halfmove >= 100 { return "Ничья по правилу 50 ходов" }
+        if isInsufficientMaterial() { return "Ничья: недостаточно материала" }
+        return inCheck(turn) ? "Шах! Ход \(turn == .white ? "белых" : "чёрных")" : "Ход \(turn == .white ? "белых" : "чёрных")"
+    }
+}
+
+// MARK: - Компактный шахматный движок
+
+private enum ChessEngine {
+    static func bestMove(in position: ChessPosition, level: Int) -> ChessMove? {
+        let moves = position.legalMoves()
+        guard !moves.isEmpty else { return nil }
+        if level == 1 { return moves.randomElement() }
+
+        // Ограниченный бюджет узлов защищает старые iPhone от долгого синхронного поиска.
+        let safeLevel = min(10, max(1, level))
+        let depths = [0,1,1,1,2,2,2,3,3,3,4]
+        let budgets = [0,45,75,120,190,300,480,760,1_150,1_700,2_500]
+        let depth = depths[safeLevel]
+        let budget = budgets[safeLevel]
+        var scored: [(ChessMove, Int)] = []
+        let rootMoves = ordered(moves, in: position)
+        // Бюджет распределяется между всеми ходами корневой позиции: даже при
+        // ограничении времени бот сравнивает варианты, а не останавливается на первом.
+        let perMoveBudget = max(1, budget / max(1, rootMoves.count))
+
+        for move in rootMoves {
+            guard !Task.isCancelled else { break }
+            let next = position.applying(move)
+            var branchNodes = 0
+            let score = -search(next, depth: depth - 1, alpha: -30_000, beta: 30_000,
+                                nodes: &branchNodes, budget: perMoveBudget)
+            scored.append((move, score))
+        }
+        if Task.isCancelled { return nil }
+        scored.sort { $0.1 > $1.1 }
+        guard let best = scored.first else { return moves.randomElement() }
+        if safeLevel <= 3, scored.count > 1 {
+            let chance = safeLevel == 2 ? 42 : 25
+            if Int.random(in: 0..<100) < chance {
+                return scored[min(scored.count - 1, Int.random(in: 1...min(3, scored.count - 1)))].0
+            }
+        }
+        if safeLevel <= 6, scored.count > 2, Int.random(in: 0..<100) < 8 {
+            return scored[Int.random(in: 1...min(2, scored.count - 1))].0
+        }
+        return best.0
+    }
+
+    private static func search(_ position: ChessPosition, depth: Int, alpha: Int, beta: Int, nodes: inout Int, budget: Int) -> Int {
+        nodes += 1
+        if Task.isCancelled || nodes >= budget || depth <= 0 { return evaluate(position) }
+        let moves = ordered(position.legalMoves(), in: position)
+        if moves.isEmpty { return position.inCheck(position.turn) ? -25_000 - depth : 0 }
+        var best = alpha
+        for move in moves {
+            if Task.isCancelled { break }
+            let score = -search(position.applying(move), depth: depth - 1, alpha: -beta, beta: -best, nodes: &nodes, budget: budget)
+            if score > best { best = score }
+            if best >= beta || nodes >= budget { break }
+        }
+        return best
+    }
+
+    private static func ordered(_ moves: [ChessMove], in position: ChessPosition) -> [ChessMove] {
+        moves.sorted { lhs, rhs in
+            let left = (position.board[lhs.to]?.kind.value ?? 0) * 10 - (position.board[lhs.from]?.kind.value ?? 0) + (lhs.promotion?.value ?? 0)
+            let right = (position.board[rhs.to]?.kind.value ?? 0) * 10 - (position.board[rhs.from]?.kind.value ?? 0) + (rhs.promotion?.value ?? 0)
+            return left > right
+        }
+    }
+
+    private static func evaluate(_ position: ChessPosition) -> Int {
+        var score = 0
+        for index in 0..<64 {
+            guard let piece = position.board[index] else { continue }
+            let row = index / 8, file = index % 8
+            var value = piece.kind.value
+            let center = 7 - (abs(3 - row) + abs(3 - file))
+            if piece.kind == .pawn { value += (piece.color == .white ? 6 - row : row - 1) * 7 + center * 2 }
+            if piece.kind == .knight || piece.kind == .bishop { value += center * 5 }
+            if piece.kind == .king && position.fullmove > 15 { value += center * 2 }
+            score += piece.color == .white ? value : -value
+        }
+        return position.turn == .white ? score : -score
+    }
+}
+
+// MARK: - Звук
+
+@MainActor private final class ChessAudio: ObservableObject {
+    @Published var musicEnabled = true
+    @Published var soundsEnabled = true
+    private var player: AVAudioPlayer?
+
+    func start() {
+        guard musicEnabled else { return }
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+        if player == nil, let url = Bundle.main.url(forResource: "chess_ambient", withExtension: "m4a") {
+            player = try? AVAudioPlayer(contentsOf: url)
+            player?.numberOfLoops = -1
+            player?.volume = 0.20
+            player?.prepareToPlay()
+        }
+        player?.play()
+    }
+
+    func stop() {
+        player?.pause()
+        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+    }
+    func updateMusic() { musicEnabled ? start() : stop() }
+    func move() { if soundsEnabled { AudioServicesPlaySystemSound(1104) } }
+    func capture() { if soundsEnabled { AudioServicesPlaySystemSound(1054) } }
+}
+
+// MARK: - Внешний вид
+
+private enum ChessBoardTheme: String, CaseIterable, Identifiable {
+    case classic = "Ореховое дерево"
+    case forest = "Лесная"
+    case ocean = "Океан"
+    case lavender = "Лавандовая"
+    case midnight = "Ночная"
+    var id: String { rawValue }
+
+    var light: Color {
+        switch self {
+        case .classic: Color(red: 0.91, green: 0.79, blue: 0.63)
+        case .forest: Color(red: 0.83, green: 0.88, blue: 0.76)
+        case .ocean: Color(red: 0.78, green: 0.88, blue: 0.92)
+        case .lavender: Color(red: 0.91, green: 0.86, blue: 0.95)
+        case .midnight: Color(red: 0.66, green: 0.69, blue: 0.77)
+        }
+    }
+    var dark: Color {
+        switch self {
+        case .classic: Color(red: 0.35, green: 0.20, blue: 0.12)
+        case .forest: Color(red: 0.28, green: 0.45, blue: 0.32)
+        case .ocean: Color(red: 0.20, green: 0.43, blue: 0.57)
+        case .lavender: Color(red: 0.48, green: 0.36, blue: 0.60)
+        case .midnight: Color(red: 0.20, green: 0.23, blue: 0.34)
+        }
+    }
+    var frameColors: [Color] {
+        switch self {
+        case .classic:
+            [Color(red: 0.56, green: 0.31, blue: 0.16), Color(red: 0.27, green: 0.13, blue: 0.075), Color(red: 0.66, green: 0.39, blue: 0.20)]
+        case .forest:
+            [Color(red: 0.28, green: 0.39, blue: 0.25), Color(red: 0.09, green: 0.17, blue: 0.12), Color(red: 0.40, green: 0.51, blue: 0.31)]
+        case .ocean:
+            [Color(red: 0.23, green: 0.46, blue: 0.59), Color(red: 0.07, green: 0.16, blue: 0.24), Color(red: 0.37, green: 0.64, blue: 0.75)]
+        case .lavender:
+            [Color(red: 0.46, green: 0.34, blue: 0.59), Color(red: 0.16, green: 0.10, blue: 0.25), Color(red: 0.67, green: 0.53, blue: 0.78)]
+        case .midnight:
+            [Color(red: 0.24, green: 0.29, blue: 0.41), Color(red: 0.055, green: 0.07, blue: 0.12), Color(red: 0.39, green: 0.45, blue: 0.60)]
+        }
+    }
+    var frameHighlight: Color {
+        switch self {
+        case .classic: Color(red: 0.91, green: 0.68, blue: 0.39)
+        case .forest: Color(red: 0.70, green: 0.83, blue: 0.57)
+        case .ocean: Color(red: 0.55, green: 0.82, blue: 0.94)
+        case .lavender: Color(red: 0.82, green: 0.70, blue: 0.98)
+        case .midnight: Color(red: 0.57, green: 0.69, blue: 0.94)
+        }
+    }
+}
+
+/// Тёмная шахматная сцена отделена от общего фона планировщика, как на референсе.
+private struct ChessNightBackground: View {
+    var body: some View {
+        ZStack {
+            Color(red: 0.012, green: 0.016, blue: 0.032)
+            RadialGradient(colors: [Color(red: 0.11, green: 0.10, blue: 0.14).opacity(0.80), .clear], center: .top, startRadius: 10, endRadius: 470)
+            RadialGradient(colors: [Color(red: 0.06, green: 0.10, blue: 0.19).opacity(0.65), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 360)
+            Canvas { context, size in
+                for index in 0..<46 {
+                    let x = CGFloat((index * 83 + 29) % max(1, Int(size.width)))
+                    let y = CGFloat((index * 47 + 17) % max(1, Int(size.height)))
+                    let radius: CGFloat = index.isMultiple(of: 7) ? 1.35 : 0.65
+                    let dot = Path(ellipseIn: CGRect(x: x, y: y, width: radius * 2, height: radius * 2))
+                    context.fill(dot, with: .color(Color.white.opacity(index.isMultiple(of: 7) ? 0.20 : 0.09)))
+                }
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+private struct ChessThemePreview: View {
+    let theme: ChessBoardTheme
+    let selected: Bool
+
+    var body: some View {
+        VStack(spacing: 5) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4), spacing: 0) {
+                ForEach(0..<16, id: \.self) { index in
+                    Rectangle()
+                        .fill(((index / 4 + index % 4).isMultiple(of: 2)) ? theme.light : theme.dark)
+                        .aspectRatio(1, contentMode: .fit)
+                }
+            }
+            .frame(width: 62, height: 62)
+            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            Text(theme.rawValue)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(selected ? .white : .secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+        }
+        .padding(8)
+        .frame(width: 82)
+        .background(selected ? Color.purple.opacity(0.20) : Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(selected ? Color.purple.opacity(0.95) : Color.white.opacity(0.12), lineWidth: selected ? 2 : 1))
+        .shadow(color: selected ? Color.purple.opacity(0.28) : .clear, radius: 9, y: 3)
+    }
+}
+
+private enum ChessPieceStyle: String, CaseIterable, Identifiable {
+    case ivory = "Слоновая кость"
+    case marble = "Мрамор"
+    case bronze = "Бронза"
+    case modern = "Современный"
+    var id: String { rawValue }
+
+    func gradient(for color: ChessColor) -> LinearGradient {
+        let colors: [Color]
+        switch (self, color) {
+        case (.ivory, .white): colors = [Color.white, Color(red: 0.80, green: 0.78, blue: 0.72), Color.white]
+        case (.ivory, .black): colors = [Color(red: 0.38, green: 0.40, blue: 0.45), Color(red: 0.08, green: 0.09, blue: 0.12), Color(red: 0.30, green: 0.31, blue: 0.35)]
+        case (.marble, .white): colors = [Color(red: 0.98, green: 0.96, blue: 0.91), Color(red: 0.72, green: 0.75, blue: 0.80), Color.white]
+        case (.marble, .black): colors = [Color(red: 0.58, green: 0.63, blue: 0.71), Color(red: 0.13, green: 0.16, blue: 0.22), Color(red: 0.39, green: 0.42, blue: 0.49)]
+        case (.bronze, .white): colors = [Color(red: 1.0, green: 0.88, blue: 0.63), Color(red: 0.68, green: 0.45, blue: 0.20), Color(red: 0.98, green: 0.79, blue: 0.45)]
+        case (.bronze, .black): colors = [Color(red: 0.75, green: 0.57, blue: 0.36), Color(red: 0.20, green: 0.12, blue: 0.08), Color(red: 0.50, green: 0.31, blue: 0.16)]
+        case (.modern, .white): colors = [Color.white, Color(red: 0.76, green: 0.85, blue: 0.95), Color(red: 0.91, green: 0.95, blue: 1.0)]
+        case (.modern, .black): colors = [Color(red: 0.43, green: 0.60, blue: 0.80), Color(red: 0.04, green: 0.12, blue: 0.22), Color(red: 0.24, green: 0.36, blue: 0.51)]
+        }
+        return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+// MARK: - Настоящая 3D-доска SceneKit
+
+/// Рендерер строит настоящую сцену из трёхмерной геометрии SceneKit.
+/// Фигуры не являются шрифтами, символами или плоскими SwiftUI-формами.
+@MainActor private struct Chess3DBoardView: UIViewRepresentable {
+    let position: ChessPosition
+    let playerColor: ChessColor
+    let theme: ChessBoardTheme
+    let pieceStyle: ChessPieceStyle
+    let selected: Int?
+    let targets: Set<Int>
+    let lastMove: ChessMove?
+    let hintMove: ChessMove?
+    let onSquareTap: (Int) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> SCNView {
+        let view = SCNView(frame: .zero)
+        view.scene = SCNScene()
+        view.backgroundColor = UIColor(red: 0.012, green: 0.018, blue: 0.035, alpha: 1)
+        view.autoenablesDefaultLighting = false
+        view.allowsCameraControl = true
+        view.showsStatistics = false
+        view.antialiasingMode = .multisampling2X
+        // Целевые 60 кадров/с во время ходов, анимаций и вращения камеры.
+        // В простое рендерер останавливается ниже через isPlaying = false, экономя заряд.
+        view.preferredFramesPerSecond = 60
+        view.isPlaying = false
+        view.accessibilityLabel = "Трёхмерная шахматная доска. Можно вращать двумя пальцами и нажимать на клетки."
+
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
+        tap.cancelsTouchesInView = false
+        tap.delegate = context.coordinator
+        view.addGestureRecognizer(tap)
+
+        context.coordinator.attach(view: view)
+        context.coordinator.buildScene(theme: theme)
+        context.coordinator.update(
+            position: position, playerColor: playerColor, theme: theme,
+            pieceStyle: pieceStyle, selected: selected, targets: targets,
+            lastMove: lastMove, hintMove: hintMove, onSquareTap: onSquareTap
+        )
+        return view
+    }
+
+    func updateUIView(_ uiView: SCNView, context: Context) {
+        context.coordinator.update(
+            position: position, playerColor: playerColor, theme: theme,
+            pieceStyle: pieceStyle, selected: selected, targets: targets,
+            lastMove: lastMove, hintMove: hintMove, onSquareTap: onSquareTap
+        )
+    }
+
+    @MainActor final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        private weak var view: SCNView?
+        private var scene = SCNScene()
+        private let boardRoot = SCNNode()
+        private var squareNodes: [Int: SCNNode] = [:]
+        private var overlayNodes: [Int: SCNNode] = [:]
+        private var pieceNodes: [UUID: SCNNode] = [:]
+        private var pieceKinds: [UUID: ChessKind] = [:]
+        private var currentTheme: ChessBoardTheme?
+        private var currentPieceStyle: ChessPieceStyle?
+        private var currentOrientation: ChessColor = .white
+        private var onSquareTap: ((Int) -> Void)?
+        private var animationToken = UUID()
+        private struct OverlayState: Equatable {
+            var selected: Int?
+            var targets: Set<Int>
+            var lastMove: ChessMove?
+            var hintMove: ChessMove?
+        }
+        private var lastOverlayState: OverlayState?
+
+        func attach(view: SCNView) {
+            self.view = view
+            if let scene = view.scene { self.scene = scene }
+        }
+
+        func buildScene(theme: ChessBoardTheme) {
+            scene = SCNScene()
+            scene.background.contents = UIColor(red: 0.012, green: 0.018, blue: 0.035, alpha: 1)
+            scene.rootNode.addChildNode(boardRoot)
+            boardRoot.name = "chess-board-root"
+            boardRoot.childNodes.forEach { $0.removeFromParentNode() }
+            squareNodes.removeAll()
+            overlayNodes.removeAll()
+            pieceNodes.removeAll()
+            pieceKinds.removeAll()
+            lastOverlayState = nil
+
+            buildGround()
+            buildLightingAndCamera()
+            buildBoard(theme: theme)
+            currentTheme = theme
+            view?.scene = scene
+        }
+
+        private func buildGround() {
+            let floor = SCNPlane(width: 36, height: 36)
+            floor.materials = [makeMaterial(color: UIColor(red: 0.018, green: 0.022, blue: 0.035, alpha: 1), roughness: 0.24, metalness: 0.10)]
+            let floorNode = SCNNode(geometry: floor)
+            floorNode.eulerAngles.x = -.pi / 2
+            floorNode.position = SCNVector3(0, -0.198, 0)
+            scene.rootNode.addChildNode(floorNode)
+        }
+
+        private func buildLightingAndCamera() {
+            let camera = SCNCamera()
+            camera.fieldOfView = 38
+            camera.zNear = 0.1
+            camera.zFar = 80
+            camera.wantsHDR = true
+            camera.bloomIntensity = 0.18
+            camera.bloomThreshold = 1.15
+            let cameraNode = SCNNode()
+            cameraNode.camera = camera
+            cameraNode.position = SCNVector3(0, 10.8, 12.8)
+            let lookAt = SCNLookAtConstraint(target: boardRoot)
+            lookAt.isGimbalLockEnabled = true
+            cameraNode.constraints = [lookAt]
+            scene.rootNode.addChildNode(cameraNode)
+
+            let ambient = SCNLight()
+            ambient.type = .ambient
+            ambient.color = UIColor(red: 0.63, green: 0.69, blue: 0.83, alpha: 1)
+            ambient.intensity = 360
+            let ambientNode = SCNNode()
+            ambientNode.light = ambient
+            scene.rootNode.addChildNode(ambientNode)
+
+            let keyLight = SCNLight()
+            keyLight.type = .directional
+            keyLight.color = UIColor(red: 1.0, green: 0.84, blue: 0.66, alpha: 1)
+            keyLight.intensity = 1050
+            keyLight.castsShadow = true
+            keyLight.shadowMode = .deferred
+            keyLight.shadowMapSize = CGSize(width: 1024, height: 1024)
+            keyLight.shadowRadius = 5
+            let keyNode = SCNNode()
+            keyNode.light = keyLight
+            keyNode.eulerAngles = SCNVector3(-0.88, -0.55, 0)
+            scene.rootNode.addChildNode(keyNode)
+
+            let fill = SCNLight()
+            fill.type = .omni
+            fill.color = UIColor(red: 0.38, green: 0.52, blue: 0.92, alpha: 1)
+            fill.intensity = 230
+            let fillNode = SCNNode()
+            fillNode.light = fill
+            fillNode.position = SCNVector3(-4.5, 5.0, 4.0)
+            scene.rootNode.addChildNode(fillNode)
+        }
+
+        private func buildBoard(theme: ChessBoardTheme) {
+            let wood = makeWoodMaterial(theme: theme)
+            let platform = SCNBox(width: 9.18, height: 0.38, length: 9.18, chamferRadius: 0.12)
+            platform.materials = [wood]
+            let platformNode = SCNNode(geometry: platform)
+            platformNode.position = SCNVector3(0, 0, 0)
+            boardRoot.addChildNode(platformNode)
+
+            // Светлая декоративная окантовка деревянного поля.
+            let trimMaterial = makeMaterial(color: UIColor(theme.frameHighlight), roughness: 0.3, metalness: 0.18)
+            addRail(width: 8.32, height: 0.035, length: 0.045, x: 0, z: -4.13, material: trimMaterial)
+            addRail(width: 8.32, height: 0.035, length: 0.045, x: 0, z: 4.13, material: trimMaterial)
+            addRail(width: 0.045, height: 0.035, length: 8.32, x: -4.13, z: 0, material: trimMaterial)
+            addRail(width: 0.045, height: 0.035, length: 8.32, x: 4.13, z: 0, material: trimMaterial)
+
+            for square in 0..<64 {
+                let row = square / 8
+                let file = square % 8
+                let node = SCNNode()
+                node.name = "chess-square-\(square)"
+                let tile = SCNBox(width: 0.995, height: 0.075, length: 0.995, chamferRadius: 0.012)
+                tile.materials = [squareMaterial(isLight: (row + file).isMultiple(of: 2), theme: theme)]
+                node.geometry = tile
+                node.position = SCNVector3(Float(file) - 3.5, 0.225, Float(row) - 3.5)
+                squareNodes[square] = node
+                boardRoot.addChildNode(node)
+            }
+            addCoordinates(theme: theme)
+        }
+
+        private func addRail(width: CGFloat, height: CGFloat, length: CGFloat, x: Float, z: Float, material: SCNMaterial) {
+            let geometry = SCNBox(width: width, height: height, length: length, chamferRadius: 0.012)
+            geometry.materials = [material]
+            let node = SCNNode(geometry: geometry)
+            node.position = SCNVector3(x, 0.205, z)
+            boardRoot.addChildNode(node)
+        }
+
+        private func addCoordinates(theme: ChessBoardTheme) {
+            let material = makeMaterial(color: UIColor(theme.frameHighlight), roughness: 0.42, metalness: 0.08)
+            for file in 0..<8 {
+                let letter = String(UnicodeScalar(65 + file)!)
+                let node = textNode(letter, material: material)
+                node.name = "chess-coordinate-file-\(file)"
+                node.position = SCNVector3(Float(file) - 3.5, 0.205, 4.31)
+                boardRoot.addChildNode(node)
+            }
+            for row in 0..<8 {
+                let number = String(8 - row)
+                let node = textNode(number, material: material)
+                node.name = "chess-coordinate-rank-\(row)"
+                node.position = SCNVector3(-4.30, 0.205, Float(row) - 3.5)
+                node.eulerAngles.y = -.pi / 2
+                boardRoot.addChildNode(node)
+            }
+        }
+
+        private func textNode(_ value: String, material: SCNMaterial) -> SCNNode {
+            let text = SCNText(string: value, extrusionDepth: 0.012)
+            text.font = UIFont.systemFont(ofSize: 24, weight: .heavy)
+            text.alignmentMode = "center"
+            text.flatness = 0.18
+            text.materials = [material]
+            let node = SCNNode(geometry: text)
+            node.scale = SCNVector3(0.005, 0.005, 0.005)
+            node.eulerAngles.x = -.pi / 2
+            return node
+        }
+
+        func update(
+            position: ChessPosition,
+            playerColor: ChessColor,
+            theme: ChessBoardTheme,
+            pieceStyle: ChessPieceStyle,
+            selected: Int?,
+            targets: Set<Int>,
+            lastMove: ChessMove?,
+            hintMove: ChessMove?,
+            onSquareTap: @escaping (Int) -> Void
+        ) {
+            self.onSquareTap = onSquareTap
+            guard view != nil else { return }
+            if currentTheme != theme {
+                // Перекраска материалов выполняется без пересоздания камеры или сцены.
+                rebuildBoardMaterials(theme: theme)
+                currentTheme = theme
+            }
+            if currentPieceStyle != pieceStyle {
+                pieceNodes.values.forEach { $0.removeFromParentNode() }
+                pieceNodes.removeAll()
+                pieceKinds.removeAll()
+                currentPieceStyle = pieceStyle
+            }
+            if currentOrientation != playerColor {
+                boardRoot.runAction(SCNAction.rotateTo(x: 0, y: playerColor == .white ? 0 : .pi, z: 0, duration: 0.24, usesShortestUnitArc: true))
+                currentOrientation = playerColor
+            }
+
+            let overlayState = OverlayState(selected: selected, targets: targets, lastMove: lastMove, hintMove: hintMove)
+            if overlayState != lastOverlayState {
+                updateOverlays(selected: selected, targets: targets, lastMove: lastMove, hintMove: hintMove)
+                lastOverlayState = overlayState
+            }
+            updatePieces(position: position, pieceStyle: pieceStyle)
+            wakeRenderer(for: 0.52)
+        }
+
+        private func rebuildBoardMaterials(theme: ChessBoardTheme) {
+            if let platformNode = boardRoot.childNodes.first(where: { $0.geometry is SCNBox && $0.name == nil }) {
+                platformNode.geometry?.materials = [makeWoodMaterial(theme: theme)]
+            }
+            for (square, node) in squareNodes {
+                let isLight = ((square / 8 + square % 8).isMultiple(of: 2))
+                node.geometry?.materials = [squareMaterial(isLight: isLight, theme: theme)]
+            }
+            for node in boardRoot.childNodes where node.name?.hasPrefix("chess-coordinate-") == true {
+                node.geometry?.materials = [makeMaterial(color: UIColor(theme.frameHighlight), roughness: 0.42, metalness: 0.08)]
+            }
+            for rail in boardRoot.childNodes where rail.name == nil && rail.geometry is SCNBox && rail.position.y > 0.18 {
+                rail.geometry?.materials = [makeMaterial(color: UIColor(theme.frameHighlight), roughness: 0.3, metalness: 0.18)]
+            }
+        }
+
+        private func updateOverlays(selected: Int?, targets: Set<Int>, lastMove: ChessMove?, hintMove: ChessMove?) {
+            overlayNodes.values.forEach { $0.removeFromParentNode() }
+            overlayNodes.removeAll()
+            for square in 0..<64 {
+                let isTarget = targets.contains(square)
+                let isSelected = selected == square
+                let isLastMove = lastMove?.from == square || lastMove?.to == square
+                let isHint = hintMove?.from == square || hintMove?.to == square
+                guard isTarget || isSelected || isLastMove || isHint else { continue }
+                let overlay = SCNNode()
+                overlay.name = "chess-square-\(square)"
+                if isTarget {
+                    let marker = SCNCylinder(radius: 0.115, height: 0.018)
+                    marker.radialSegmentCount = 28
+                    marker.firstMaterial = makeMaterial(color: UIColor.systemGreen.withAlphaComponent(0.72), roughness: 0.45, metalness: 0.05, emission: UIColor.systemGreen.withAlphaComponent(0.28))
+                    overlay.geometry = marker
+                    overlay.position.y = 0.275
+                } else {
+                    let color: UIColor = isSelected ? UIColor.systemCyan : (isHint ? UIColor.systemGreen : UIColor.systemYellow)
+                    let panel = SCNBox(width: 0.94, height: 0.012, length: 0.94, chamferRadius: 0.015)
+                    panel.firstMaterial = makeMaterial(color: color.withAlphaComponent(isSelected ? 0.40 : 0.24), roughness: 0.34, metalness: 0.05, emission: color.withAlphaComponent(0.15))
+                    overlay.geometry = panel
+                    overlay.position.y = 0.268
+                    if isSelected {
+                        addSelectionBorder(to: overlay, color: color)
+                    }
+                }
+                let file = square % 8
+                let row = square / 8
+                overlay.position.x = Float(file) - 3.5
+                overlay.position.z = Float(row) - 3.5
+                boardRoot.addChildNode(overlay)
+                overlayNodes[square] = overlay
+            }
+        }
+
+        private func addSelectionBorder(to parent: SCNNode, color: UIColor) {
+            let material = makeMaterial(color: color, roughness: 0.22, metalness: 0.1, emission: color)
+            let bars: [(CGFloat, CGFloat, Float, Float)] = [
+                (0.94, 0.025, 0, -0.47), (0.94, 0.025, 0, 0.47),
+                (0.025, 0.94, -0.47, 0), (0.025, 0.94, 0.47, 0)
+            ]
+            for (width, length, x, z) in bars {
+                let bar = SCNBox(width: width, height: 0.016, length: length, chamferRadius: 0.006)
+                bar.materials = [material]
+                let node = SCNNode(geometry: bar)
+                node.position = SCNVector3(x, 0.013, z)
+                parent.addChildNode(node)
+            }
+        }
+
+        private func updatePieces(position: ChessPosition, pieceStyle: ChessPieceStyle) {
+            var desired: [UUID: (ChessPiece, Int)] = [:]
+            for (square, piece) in position.board.enumerated() {
+                if let piece { desired[piece.id] = (piece, square) }
+            }
+
+            let removedIDs = pieceNodes.keys.filter { desired[$0] == nil }
+            for id in removedIDs {
+                if let node = pieceNodes[id] {
+                    node.runAction(.sequence([.fadeOut(duration: 0.15), .scale(to: 0.78, duration: 0.15), .removeFromParentNode()]))
+                }
+                pieceNodes.removeValue(forKey: id)
+                pieceKinds.removeValue(forKey: id)
+            }
+
+            for (id, payload) in desired {
+                let piece = payload.0
+                let square = payload.1
+                let target = boardPosition(square)
+                if let existing = pieceNodes[id], pieceKinds[id] == piece.kind {
+                    existing.name = "chess-piece-\(square)"
+                    let dx = existing.position.x - target.x
+                    let dy = existing.position.y - target.y
+                    let dz = existing.position.z - target.z
+                    let distance = sqrt(dx * dx + dy * dy + dz * dz)
+                    if distance > 0.04 {
+                        existing.runAction(SCNAction.move(to: target, duration: 0.25))
+                    } else {
+                        existing.position = target
+                    }
+                } else {
+                    pieceNodes[id]?.removeFromParentNode()
+                    let node = makePieceNode(piece: piece, style: pieceStyle)
+                    node.name = "chess-piece-\(square)"
+                    node.position = target
+                    node.opacity = 0
+                    node.scale = SCNVector3(0.84, 0.84, 0.84)
+                    boardRoot.addChildNode(node)
+                    node.runAction(.group([.fadeIn(duration: 0.18), .scale(to: 1.0, duration: 0.22)]))
+                    pieceNodes[id] = node
+                    pieceKinds[id] = piece.kind
+                }
+            }
+        }
+
+        private func boardPosition(_ square: Int) -> SCNVector3 {
+            SCNVector3(Float(square % 8) - 3.5, 0.2505, Float(square / 8) - 3.5)
+        }
+
+        private func makePieceNode(piece: ChessPiece, style: ChessPieceStyle) -> SCNNode {
+            let root = SCNNode()
+            root.name = "chess-piece"
+            let main = pieceMaterial(style: style, color: piece.color)
+            let accent = makeMaterial(
+                color: piece.color == .white ? UIColor(red: 0.98, green: 0.86, blue: 0.60, alpha: 1) : UIColor(red: 0.29, green: 0.36, blue: 0.50, alpha: 1),
+                roughness: 0.22, metalness: style == .bronze ? 0.62 : 0.28
+            )
+
+            let body = SCNNode(geometry: latheGeometry(profile: bodyProfile(for: piece.kind), material: main))
+            root.addChildNode(body)
+            addRing(to: root, y: 0.105, radius: 0.265, material: accent)
+            addRing(to: root, y: 0.485, radius: 0.178, material: accent)
+
+            switch piece.kind {
+            case .pawn:
+                addSphere(to: root, radius: 0.132, x: 0, y: 0.735, z: 0, material: main, scaleY: 1.02)
+                addRing(to: root, y: 0.615, radius: 0.105, material: accent)
+            case .rook:
+                addCylinder(to: root, radius: 0.205, height: 0.12, y: 0.655, material: main)
+                addRing(to: root, y: 0.72, radius: 0.205, material: accent)
+                for index in 0..<8 {
+                    let angle = Float(index) * .pi / 4
+                    let block = SCNBox(width: 0.105, height: 0.13, length: 0.105, chamferRadius: 0.012)
+                    block.materials = [main]
+                    let node = SCNNode(geometry: block)
+                    node.position = SCNVector3(cos(angle) * 0.145, 0.79, sin(angle) * 0.145)
+                    root.addChildNode(node)
+                }
+            case .bishop:
+                let mitre = SCNCone(topRadius: 0.018, bottomRadius: 0.155, height: 0.30)
+                mitre.radialSegmentCount = 36
+                mitre.materials = [main]
+                let head = SCNNode(geometry: mitre)
+                head.position.y = 0.735
+                root.addChildNode(head)
+                addSphere(to: root, radius: 0.075, x: 0, y: 0.91, z: 0, material: accent)
+                let slit = SCNBox(width: 0.018, height: 0.19, length: 0.025, chamferRadius: 0.008)
+                slit.firstMaterial = makeMaterial(color: UIColor.black.withAlphaComponent(0.72), roughness: 0.65, metalness: 0)
+                let slitNode = SCNNode(geometry: slit)
+                slitNode.position = SCNVector3(0.035, 0.755, 0.125)
+                slitNode.eulerAngles.z = -0.42
+                root.addChildNode(slitNode)
+            case .queen:
+                let crown = SCNCone(topRadius: 0.095, bottomRadius: 0.17, height: 0.19)
+                crown.radialSegmentCount = 40
+                crown.materials = [main]
+                let crownNode = SCNNode(geometry: crown)
+                crownNode.position.y = 0.735
+                root.addChildNode(crownNode)
+                addRing(to: root, y: 0.825, radius: 0.13, material: accent)
+                for index in 0..<7 {
+                    let angle = Float(index) * 2 * .pi / 7
+                    addSphere(to: root, radius: 0.045, x: cos(angle) * 0.13, y: 0.86, z: sin(angle) * 0.13, material: accent)
+                }
+                addSphere(to: root, radius: 0.075, x: 0, y: 0.92, z: 0, material: main)
+            case .king:
+                let crown = SCNCone(topRadius: 0.08, bottomRadius: 0.16, height: 0.18)
+                crown.materials = [main]
+                let crownNode = SCNNode(geometry: crown)
+                crownNode.position.y = 0.715
+                root.addChildNode(crownNode)
+                addSphere(to: root, radius: 0.085, x: 0, y: 0.83, z: 0, material: accent)
+                let vertical = SCNBox(width: 0.065, height: 0.30, length: 0.075, chamferRadius: 0.012)
+                vertical.materials = [accent]
+                let verticalNode = SCNNode(geometry: vertical)
+                verticalNode.position.y = 0.985
+                root.addChildNode(verticalNode)
+                let horizontal = SCNBox(width: 0.23, height: 0.065, length: 0.075, chamferRadius: 0.012)
+                horizontal.materials = [accent]
+                let horizontalNode = SCNNode(geometry: horizontal)
+                horizontalNode.position.y = 1.00
+                root.addChildNode(horizontalNode)
+            case .knight:
+                let path = UIBezierPath()
+                path.move(to: CGPoint(x: -0.22, y: 0.02))
+                path.addCurve(to: CGPoint(x: -0.13, y: 0.34), controlPoint1: CGPoint(x: -0.22, y: 0.13), controlPoint2: CGPoint(x: -0.18, y: 0.28))
+                path.addCurve(to: CGPoint(x: -0.02, y: 0.58), controlPoint1: CGPoint(x: -0.12, y: 0.48), controlPoint2: CGPoint(x: -0.07, y: 0.57))
+                path.addLine(to: CGPoint(x: -0.11, y: 0.76))
+                path.addLine(to: CGPoint(x: 0.12, y: 0.67))
+                path.addCurve(to: CGPoint(x: 0.27, y: 0.48), controlPoint1: CGPoint(x: 0.25, y: 0.65), controlPoint2: CGPoint(x: 0.30, y: 0.55))
+                path.addLine(to: CGPoint(x: 0.14, y: 0.38))
+                path.addCurve(to: CGPoint(x: 0.22, y: 0.12), controlPoint1: CGPoint(x: 0.18, y: 0.29), controlPoint2: CGPoint(x: 0.22, y: 0.20))
+                path.close()
+                let horse = SCNShape(path: path, extrusionDepth: 0.17)
+                horse.chamferRadius = 0.035
+                horse.materials = [main]
+                let horseNode = SCNNode(geometry: horse)
+                horseNode.position = SCNVector3(0, 0.42, -0.085)
+                root.addChildNode(horseNode)
+                addSphere(to: root, radius: 0.025, x: 0.13, y: 0.90, z: 0.095, material: accent)
+                let ear = SCNCone(topRadius: 0, bottomRadius: 0.055, height: 0.15)
+                ear.materials = [main]
+                let earNode = SCNNode(geometry: ear)
+                earNode.position = SCNVector3(-0.07, 0.90, 0)
+                earNode.eulerAngles.z = -0.20
+                root.addChildNode(earNode)
+            }
+            return root
+        }
+
+        private func bodyProfile(for kind: ChessKind) -> [(CGFloat, CGFloat)] {
+            var profile: [(CGFloat, CGFloat)] = [
+                (0.002, 0.012), (0.22, 0.012), (0.275, 0.035), (0.295, 0.075),
+                (0.285, 0.105), (0.235, 0.132), (0.18, 0.17), (0.145, 0.245),
+                (0.13, 0.34), (0.15, 0.405), (0.19, 0.445), (0.19, 0.475),
+                (0.15, 0.505), (0.12, 0.535), (0.115, 0.575)
+            ]
+            switch kind {
+            case .pawn: profile += [(0.095, 0.61), (0.075, 0.64)]
+            case .rook: profile += [(0.13, 0.61), (0.17, 0.64), (0.20, 0.67)]
+            case .bishop: profile += [(0.10, 0.62), (0.085, 0.65)]
+            case .queen: profile += [(0.10, 0.62), (0.13, 0.66), (0.15, 0.69)]
+            case .king: profile += [(0.10, 0.62), (0.13, 0.67), (0.15, 0.70)]
+            case .knight: profile += [(0.10, 0.62), (0.12, 0.66)]
+            }
+            profile.append((0.002, profile.last?.1 ?? 0.66))
+            return profile
+        }
+
+        private func latheGeometry(profile: [(CGFloat, CGFloat)], material: SCNMaterial) -> SCNGeometry {
+            let segments = 36
+            var vertices: [SCNVector3] = []
+            var normals: [SCNVector3] = []
+            vertices.reserveCapacity(profile.count * segments)
+            normals.reserveCapacity(profile.count * segments)
+            for ring in profile.indices {
+                let previous = profile[max(0, ring - 1)]
+                let next = profile[min(profile.count - 1, ring + 1)]
+                let dr = next.0 - previous.0
+                let dy = next.1 - previous.1
+                let length = max(0.0001, hypot(dr, dy))
+                let normalRadius = dy / length
+                let normalY = -dr / length
+                for segment in 0..<segments {
+                    let angle = CGFloat(segment) * 2 * .pi / CGFloat(segments)
+                    let cosine = cos(angle)
+                    let sine = sin(angle)
+                    vertices.append(SCNVector3(Float(profile[ring].0 * cosine), Float(profile[ring].1), Float(profile[ring].0 * sine)))
+                    normals.append(SCNVector3(Float(normalRadius * cosine), Float(normalY), Float(normalRadius * sine)))
+                }
+            }
+            var indices: [Int32] = []
+            indices.reserveCapacity((profile.count - 1) * segments * 6)
+            for ring in 0..<(profile.count - 1) {
+                for segment in 0..<segments {
+                    let next = (segment + 1) % segments
+                    let a = Int32(ring * segments + segment)
+                    let b = Int32(ring * segments + next)
+                    let c = Int32((ring + 1) * segments + segment)
+                    let d = Int32((ring + 1) * segments + next)
+                    indices.append(contentsOf: [a, c, b, b, c, d])
+                }
+            }
+            let vertexSource = SCNGeometrySource(vertices: vertices)
+            let normalSource = SCNGeometrySource(normals: normals)
+            let element = SCNGeometryElement(indices: indices, primitiveType: .triangles)
+            let geometry = SCNGeometry(sources: [vertexSource, normalSource], elements: [element])
+            geometry.materials = [material]
+            return geometry
+        }
+
+        private func addRing(to parent: SCNNode, y: CGFloat, radius: CGFloat, material: SCNMaterial) {
+            let geometry = SCNTorus(ringRadius: radius, pipeRadius: 0.018)
+            geometry.ringSegmentCount = 40
+            geometry.pipeSegmentCount = 10
+            geometry.materials = [material]
+            let node = SCNNode(geometry: geometry)
+            node.eulerAngles.x = .pi / 2
+            node.position.y = Float(y)
+            parent.addChildNode(node)
+        }
+
+        private func addSphere(to parent: SCNNode, radius: CGFloat, x: Float, y: Float, z: Float, material: SCNMaterial, scaleY: Float = 1) {
+            let geometry = SCNSphere(radius: radius)
+            geometry.segmentCount = 32
+            geometry.materials = [material]
+            let node = SCNNode(geometry: geometry)
+            node.position = SCNVector3(x, y, z)
+            node.scale = SCNVector3(1, scaleY, 1)
+            parent.addChildNode(node)
+        }
+
+        private func addCylinder(to parent: SCNNode, radius: CGFloat, height: CGFloat, y: Float, material: SCNMaterial) {
+            let geometry = SCNCylinder(radius: radius, height: height)
+            geometry.radialSegmentCount = 36
+            geometry.materials = [material]
+            let node = SCNNode(geometry: geometry)
+            node.position.y = y
+            parent.addChildNode(node)
+        }
+
+        private func squareMaterial(isLight: Bool, theme: ChessBoardTheme) -> SCNMaterial {
+            makeMaterial(color: UIColor(isLight ? theme.light : theme.dark), roughness: 0.42, metalness: 0.02)
+        }
+
+        private func makeWoodMaterial(theme: ChessBoardTheme) -> SCNMaterial {
+            let base = UIColor(theme.frameColors.first ?? theme.dark)
+            return makeMaterial(color: base, roughness: 0.30, metalness: 0.06)
+        }
+
+        private func pieceMaterial(style: ChessPieceStyle, color: ChessColor) -> SCNMaterial {
+            let value: UIColor
+            switch (style, color) {
+            case (.ivory, .white): value = UIColor(red: 0.94, green: 0.88, blue: 0.75, alpha: 1)
+            case (.ivory, .black): value = UIColor(red: 0.105, green: 0.095, blue: 0.085, alpha: 1)
+            case (.marble, .white): value = UIColor(red: 0.88, green: 0.91, blue: 0.94, alpha: 1)
+            case (.marble, .black): value = UIColor(red: 0.20, green: 0.25, blue: 0.33, alpha: 1)
+            case (.bronze, .white): value = UIColor(red: 0.79, green: 0.55, blue: 0.27, alpha: 1)
+            case (.bronze, .black): value = UIColor(red: 0.25, green: 0.15, blue: 0.09, alpha: 1)
+            case (.modern, .white): value = UIColor(red: 0.84, green: 0.91, blue: 1.0, alpha: 1)
+            case (.modern, .black): value = UIColor(red: 0.055, green: 0.13, blue: 0.24, alpha: 1)
+            }
+            return makeMaterial(color: value, roughness: style == .bronze ? 0.22 : 0.27, metalness: style == .bronze ? 0.50 : 0.10)
+        }
+
+        private func makeMaterial(color: UIColor, roughness: CGFloat, metalness: CGFloat, emission: UIColor? = nil) -> SCNMaterial {
+            let material = SCNMaterial()
+            material.lightingModel = .physicallyBased
+            material.diffuse.contents = color
+            material.roughness.contents = roughness
+            material.metalness.contents = metalness
+            material.specular.contents = UIColor.white.withAlphaComponent(0.72)
+            material.emission.contents = emission ?? UIColor.black
+            material.isDoubleSided = true
+            return material
+        }
+
+        private func wakeRenderer(for duration: TimeInterval) {
+            guard let view else { return }
+            let token = UUID()
+            animationToken = token
+            view.isPlaying = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self, weak view] in
+                guard let self, self.animationToken == token else { return }
+                view?.isPlaying = false
+            }
+        }
+
+        @objc func handleTap(_ gesture: UITapGestureRecognizer) {
+            guard let view, gesture.state == .ended else { return }
+            let point = gesture.location(in: view)
+            guard let hit = view.hitTest(point, options: nil).first else { return }
+            var node: SCNNode? = hit.node
+            while let current = node {
+                if let name = current.name {
+                    if name.hasPrefix("chess-piece-"), let square = Int(name.dropFirst("chess-piece-".count)) {
+                        onSquareTap?(square)
+                        return
+                    }
+                    if name.hasPrefix("chess-square-"), let square = Int(name.dropFirst("chess-square-".count)) {
+                        onSquareTap?(square)
+                        return
+                    }
+                }
+                node = current.parent
+            }
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            true
+        }
+    }
+}
+
+
+// MARK: - Экран шахмат
+
+@MainActor struct ChessHomeView: View {
+    var isActive: Bool = false
+    @Environment(\.scenePhase) private var scenePhase
+    @EnvironmentObject private var model: AppModel
+
+    @State private var position = ChessPosition.initial
+    @State private var legalCache = ChessPosition.initial.legalMoves()
+    @State private var history: [ChessPosition] = [.initial]
+    // Ключ каждой позиции рассчитывается один раз при добавлении в историю.
+    // Это не позволяет каждому обновлению SwiftUI заново генерировать все легальные ходы.
+    @State private var repetitionKeys: [String] = [ChessPosition.initial.repetitionKey]
+    @State private var selected: Int?
+    @State private var difficulty = 5
+    @State private var theme: ChessBoardTheme = .classic
+    @State private var pieceStyle: ChessPieceStyle = .ivory
+    @State private var playerColor: ChessColor = .white
+    @State private var thinking = false
+    @State private var gameStarted = false
+    @State private var showWelcome = false
+    @State private var showMateAnnouncement = false
+    @State private var promotionChoices: [ChessMove] = []
+    @State private var lastMove: ChessMove?
+    @State private var hintMove: ChessMove?
+    @State private var moveLog: [String] = []
+    @State private var botTaskID = UUID()
+    @State private var botComputation: Task<Void, Never>?
+    @State private var hintComputation: Task<Void, Never>?
+    @State private var whiteSeconds = 600
+    @State private var blackSeconds = 600
+    @State private var flagFallen: ChessColor?
+    @StateObject private var audio = ChessAudio()
+    private var legal: [ChessMove] { legalCache }
+    private var repetitionCount: Int {
+        guard let currentKey = repetitionKeys.last else { return 1 }
+        return repetitionKeys.reduce(into: 0) { count, key in
+            if key == currentKey { count += 1 }
+        }
+    }
+    private var gameOver: Bool { legalCache.isEmpty || repetitionCount >= 3 || position.halfmove >= 100 || position.isInsufficientMaterial() || flagFallen != nil }
+    private var humanTurn: Bool { position.turn == playerColor && !thinking && !gameOver }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if gameStarted { gameContent }
+                else { setupContent }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(ChessNightBackground())
+            .navigationTitle("Шахматы")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbarBackground(Color.black.opacity(0.48), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .tint(Color(red: 0.53, green: 0.37, blue: 1.0))
+            .preferredColorScheme(.dark)
+            .toolbar {
+                if gameStarted {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button { leaveGame() } label: { Image(systemName: "chevron.left") }
+                            .accessibilityLabel("К настройкам партии")
+                    }
+                }
+            }
+            .confirmationDialog("Выбери фигуру для превращения", isPresented: Binding(
+                get: { !promotionChoices.isEmpty },
+                set: { if !$0 { promotionChoices = [] } }
+            ), titleVisibility: .visible) {
+                ForEach(promotionChoices, id: \.self) { move in
+                    Button(promotionTitle(move.promotion)) { makeMove(move) }
+                }
+                Button("Отмена", role: .cancel) { promotionChoices = [] }
+            }
+            .onAppear {
+                if isActive { showChessWelcome(); audio.start() }
+            }
+            .onChange(of: isActive) { _, active in
+                if active { showChessWelcome(); audio.start() }
+                else {
+                    withAnimation(.easeOut(duration: 0.2)) { showWelcome = false }
+                    audio.stop()
+                    botTaskID = UUID()
+                    botComputation?.cancel()
+                    botComputation = nil
+                    hintComputation?.cancel()
+                    hintComputation = nil
+                    thinking = false
+                }
+            }
+            .onDisappear {
+                audio.stop()
+                botTaskID = UUID()
+                botComputation?.cancel()
+                botComputation = nil
+                hintComputation?.cancel()
+                hintComputation = nil
+                thinking = false
+            }
+            .onChange(of: audio.musicEnabled) { _, _ in audio.updateMusic() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active, isActive { audio.start() }
+                else if phase != .active { audio.stop() }
+            }
+            .task(id: gameStarted) { await runClock() }
+            .overlay(alignment: .top) {
+                if showWelcome {
+                    chessWelcomeToast
+                        .padding(.horizontal, 18)
+                        .padding(.top, 8)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .zIndex(20)
+                }
+            }
+            .overlay {
+                if showMateAnnouncement { mateAnnouncementLayer.zIndex(30) }
+            }
+        }
+    }
+
+    private var chessWelcomeToast: some View {
+        Text("Давай улучшим стратегическое мышление")
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(Color.white)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 14)
+            .background(
+                Capsule().fill(LinearGradient(
+                    colors: [model.data.background.accent,
+                             model.data.background.accent.mixed(with: .black, 0.35)],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                ))
+            )
+            .shadow(color: model.data.background.accent.opacity(0.35), radius: 12, y: 6)
+            .padding(.top, 10)
+            .frame(maxWidth: 370)
+            .allowsHitTesting(false)
+    }
+
+    private var mateAnnouncementLayer: some View {
+        ZStack {
+            Color.black.opacity(0.78).ignoresSafeArea()
+            VStack(spacing: 14) {
+                ZStack {
+                    Circle()
+                        .fill(RadialGradient(colors: [Color(red: 1.0, green: 0.72, blue: 0.28).opacity(0.34), .clear], center: .center, startRadius: 8, endRadius: 62))
+                        .frame(width: 112, height: 112)
+                    Image(systemName: "trophy.fill")
+                        .font(.system(size: 55, weight: .medium))
+                        .symbolEffect(.bounce, value: showMateAnnouncement)
+                        .foregroundStyle(LinearGradient(colors: [Color(red: 1.0, green: 0.87, blue: 0.42), Color(red: 0.91, green: 0.47, blue: 0.12)], startPoint: .top, endPoint: .bottom))
+                        .shadow(color: .orange.opacity(0.55), radius: 16, y: 5)
+                }
+                Text("Мат!")
+                    .font(.system(size: 34, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+                Text(position.turn.opposite == playerColor ? "Вы победили" : "Компьютер победил")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(Color(red: 0.88, green: 0.82, blue: 1.0))
+                Text("Партия завершена. Отличная игра!")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.70))
+                    .multilineTextAlignment(.center)
+                Button {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { showMateAnnouncement = false }
+                    resetAndContinue()
+                } label: {
+                    Label("Новая игра", systemImage: "arrow.clockwise")
+                        .font(.headline.weight(.bold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .foregroundStyle(.white)
+                        .background(LinearGradient(colors: [Color(red: 0.39, green: 0.18, blue: 0.88), Color(red: 0.28, green: 0.42, blue: 1.0)], startPoint: .leading, endPoint: .trailing), in: Capsule())
+                }
+                .buttonStyle(PressScaleButtonStyle())
+                Button {
+                    withAnimation(.easeOut(duration: 0.2)) { showMateAnnouncement = false }
+                    leaveGame()
+                } label: {
+                    Text("Назад в меню")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .foregroundStyle(.white.opacity(0.9))
+                        .background(Color.white.opacity(0.06), in: Capsule())
+                        .overlay(Capsule().stroke(Color.white.opacity(0.20), lineWidth: 1))
+                }
+                .buttonStyle(PressScaleButtonStyle())
+            }
+            .padding(24)
+            .frame(maxWidth: 330)
+            .background {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(red: 0.095, green: 0.09, blue: 0.16), Color(red: 0.025, green: 0.035, blue: 0.075)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+            .overlay(RoundedRectangle(cornerRadius: 28).stroke(LinearGradient(colors: [Color.white.opacity(0.34), Color.purple.opacity(0.58), Color.white.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
+            .shadow(color: .purple.opacity(0.27), radius: 28, y: 12)
+            .padding(24)
+            .transition(.scale(scale: 0.92).combined(with: .opacity))
+        }
+        .accessibilityAddTraits(.isModal)
+    }
+
+    private func showChessWelcome() {
+        withAnimation(.spring(response: 0.48, dampingFraction: 0.78)) { showWelcome = true }
+        Task {
+            try? await Task.sleep(nanoseconds: 2_700_000_000)
+            withAnimation(.easeInOut(duration: 0.35)) { showWelcome = false }
+        }
+    }
+
+    private var setupContent: some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                VStack(spacing: 9) {
+                    Image(systemName: "crown.fill")
+                        .font(.system(size: 66, weight: .medium))
+                        .foregroundStyle(LinearGradient(colors: [Color.purple, Color.blue], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .symbolEffect(.pulse, options: .repeating)
+                    Text("Давай улучшим\nстратегическое мышление")
+                        .font(.title2.bold()).multilineTextAlignment(.center)
+                    Text("Тренируй логику, планирование и внимание в шахматной партии.")
+                        .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }
+                .padding(.top, 22)
+
+                VStack(alignment: .leading, spacing: 14) {
+                    setupPicker(title: "Сложность соперника") {
+                        Picker("Сложность", selection: $difficulty) {
+                            ForEach(1...10, id: \.self) { level in
+                                Text("\(level) · \(difficultyName(level))").tag(level)
+                            }
+                        }.pickerStyle(.menu)
+                    }
+                    setupPicker(title: "Цвет фигур") {
+                        Picker("Ваш цвет", selection: $playerColor) {
+                            Text("Белые").tag(ChessColor.white)
+                            Text("Чёрные").tag(ChessColor.black)
+                        }.pickerStyle(.segmented)
+                    }
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text("Стиль доски")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 9) {
+                                ForEach(ChessBoardTheme.allCases) { option in
+                                    Button { withAnimation(.easeInOut(duration: 0.22)) { theme = option } } label: {
+                                        ChessThemePreview(theme: option, selected: theme == option)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("Тема доски: \(option.rawValue)")
+                                    .accessibilityAddTraits(theme == option ? .isSelected : [])
+                                }
+                            }
+                            .padding(.vertical, 3)
+                        }
+                    }
+                    setupPicker(title: "Стиль фигур") {
+                        Picker("Фигуры", selection: $pieceStyle) {
+                            ForEach(ChessPieceStyle.allCases) { Text($0.rawValue).tag($0) }
+                        }.pickerStyle(.menu)
+                    }
+                }
+                .padding(16)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Toggle(isOn: $audio.musicEnabled) {
+                        Label("Расслабляющая музыка", systemImage: "music.note")
+                    }
+                    Toggle(isOn: $audio.soundsEnabled) {
+                        Label("Звуки ходов", systemImage: "waveform")
+                    }
+                    Text("Музыка включается при входе в шахматы и выключается, когда ты уходишь из раздела.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(16)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+
+                Button(action: startGame) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "play.fill")
+                        Text("Начать игру")
+                    }
+                    .font(.headline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .foregroundStyle(.white)
+                    .background(LinearGradient(colors: [Color.purple, Color(red: 0.48, green: 0.30, blue: 0.82)], startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 16))
+                }
+                .buttonStyle(PressScaleButtonStyle())
+                .padding(.top, 2)
+                Text("После запуска останутся только доска, часы и управление партией. Контроль времени — 10 минут каждому.")
+                    .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            }
+            .padding(18)
+        }
+    }
+
+    private func setupPicker<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            content()
+        }
+    }
+
+    private var gameContent: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 9) {
+                clockCard(title: "КОМПЬЮТЕР", seconds: playerColor == .white ? blackSeconds : whiteSeconds,
+                          active: position.turn != playerColor && !gameOver,
+                          color: playerColor.opposite)
+                chessBoard
+                clockCard(title: "ВЫ", seconds: playerColor == .white ? whiteSeconds : blackSeconds,
+                          active: position.turn == playerColor && !gameOver,
+                          color: playerColor)
+                moveStatusCard
+                gameControls
+                if gameOver && !showMateAnnouncement {
+                    Text(flagFallen == nil ? position.status(using: legalCache, repetitionCount: repetitionCount) : "Время вышло. Победили \(flagFallen == .white ? "чёрные" : "белые")")
+                        .font(.headline).foregroundStyle(.orange).multilineTextAlignment(.center)
+                        .glassCard()
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
+            .padding(.bottom, 14)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var chessBoard: some View {
+        let targets = Set(legalCache.lazy.filter { $0.from == selected }.map(\.to))
+        return Chess3DBoardView(
+            position: position,
+            playerColor: playerColor,
+            theme: theme,
+            pieceStyle: pieceStyle,
+            selected: selected,
+            targets: targets,
+            lastMove: lastMove,
+            hintMove: hintMove,
+            onSquareTap: tapSquare
+        )
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: .infinity)
+        .background(Color.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(theme.frameHighlight.opacity(0.46), lineWidth: 1.2))
+        .shadow(color: .black.opacity(0.58), radius: 20, x: 0, y: 12)
+        .accessibilityLabel("Настоящая трёхмерная шахматная доска")
+    }
+
+    private var moveStatusCard: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 7) {
+                Image(systemName: "info.circle.fill").foregroundStyle(Color.cyan)
+                Text(thinking ? "Компьютер обдумывает ход…" : (position.turn == .white ? "Ход белых" : "Ход чёрных"))
+                    .font(.subheadline.weight(.semibold))
+                Spacer(minLength: 0)
+                if thinking { ProgressView().controlSize(.small) }
+            }
+            if !moveLog.isEmpty {
+                Text(moveLog.suffix(8).joined(separator: "    "))
+                    .font(.caption.monospaced().weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            } else {
+                Text(position.status(using: legalCache, repetitionCount: repetitionCount))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .glassCard(cornerRadius: 15)
+    }
+
+    private var gameControls: some View {
+        HStack(spacing: 8) {
+            Button { undo() } label: {
+                Label("Назад", systemImage: "arrow.uturn.backward")
+                    .font(.caption.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 11)
+            }
+            .buttonStyle(.bordered).disabled(history.count < 2 || thinking)
+            Button { requestHint() } label: {
+                Label("Подсказка", systemImage: "lightbulb")
+                    .font(.caption.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 11)
+            }
+            .buttonStyle(.bordered).disabled(!humanTurn)
+            Button { resetAndContinue() } label: {
+                Label("Новая", systemImage: "arrow.clockwise")
+                    .font(.caption.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 11)
+            }
+            .buttonStyle(.borderedProminent)
+        }
+    }
+
+    private func clockCard(title: String, seconds: Int, active: Bool, color: ChessColor) -> some View {
+        HStack(spacing: 11) {
+            ZStack {
+                Circle().fill(color == .white
+                    ? LinearGradient(colors: [.white, Color(red: 0.78, green: 0.75, blue: 0.68)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    : LinearGradient(colors: [Color(red: 0.35, green: 0.39, blue: 0.49), Color(red: 0.025, green: 0.035, blue: 0.07)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                Circle().stroke(Color.white.opacity(0.54), lineWidth: 1)
+                Image(systemName: color == playerColor ? "person.fill" : "cpu.fill")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(color == .white ? Color(red: 0.20, green: 0.22, blue: 0.28) : .white)
+            }
+            .frame(width: 36, height: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.caption.weight(.bold)).tracking(0.5)
+                Text(color == .white ? "Светлые фигуры" : "Тёмные фигуры")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 4)
+            Text(timeText(seconds))
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(seconds <= 30 ? Color.red : Color.primary)
+            if active {
+                Circle().fill(Color.green).frame(width: 7, height: 7)
+                    .shadow(color: .green.opacity(0.75), radius: 5)
+                    .symbolEffect(.pulse, options: .repeating)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 9)
+        .background {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(red: 0.025, green: 0.045, blue: 0.105).opacity(0.86))
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(active ? 0.34 : 0.16), lineWidth: active ? 1.3 : 1))
+        .shadow(color: active ? Color.blue.opacity(0.18) : .black.opacity(0.20), radius: 9, y: 4)
+    }
+
+    private func timeText(_ seconds: Int) -> String {
+        String(format: "%02d:%02d", max(0, seconds) / 60, max(0, seconds) % 60)
+    }
+
+    private func runClock() async {
+        guard gameStarted else { return }
+        while !Task.isCancelled && gameStarted && !gameOver {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            guard !Task.isCancelled, gameStarted, !gameOver else { break }
+            if position.turn == .white {
+                if whiteSeconds <= 1 { whiteSeconds = 0; flagFallen = .white }
+                else { whiteSeconds -= 1 }
+            } else {
+                if blackSeconds <= 1 { blackSeconds = 0; flagFallen = .black }
+                else { blackSeconds -= 1 }
+            }
+        }
+    }
+
+    private func startGame() {
+        resetPosition()
+        gameStarted = true
+        audio.start()
+        startBotIfNeeded()
+    }
+
+    private func resetPosition() {
+        botTaskID = UUID()
+        botComputation?.cancel()
+        botComputation = nil
+        hintComputation?.cancel()
+        hintComputation = nil
+        thinking = false
+        position = .initial
+        legalCache = position.legalMoves()
+        history = [position]
+        repetitionKeys = [position.repetitionKey]
+        selected = nil
+        lastMove = nil
+        hintMove = nil
+        promotionChoices = []
+        moveLog = []
+        whiteSeconds = 600
+        blackSeconds = 600
+        flagFallen = nil
+        showMateAnnouncement = false
+    }
+
+    private func resetAndContinue() {
+        resetPosition()
+        startBotIfNeeded()
+    }
+
+    private func leaveGame() {
+        botTaskID = UUID()
+        botComputation?.cancel()
+        botComputation = nil
+        hintComputation?.cancel()
+        hintComputation = nil
+        thinking = false
+        gameStarted = false
+        promotionChoices = []
+        showMateAnnouncement = false
+        audio.start()
+    }
+
+    private func tapSquare(_ square: Int) {
+        guard humanTurn else { return }
+        if let from = selected {
+            let choices = legal.filter { $0.from == from && $0.to == square }
+            if choices.count > 1 {
+                promotionChoices = choices
+                return
+            }
+            if let move = choices.first { makeMove(move); return }
+        }
+        if let piece = position.board[square], piece.color == playerColor {
+            withAnimation(.easeInOut(duration: 0.14)) { selected = selected == square ? nil : square }
+        } else {
+            selected = nil
+        }
+    }
+
+    private func makeMove(_ move: ChessMove) {
+        guard humanTurn else { return }
+        hintComputation?.cancel()
+        hintComputation = nil
+        let captured = position.board[move.to] != nil || move.enPassant
+        moveLog.append("\(squareName(move.from))\(captured ? "×" : "–")\(squareName(move.to))")
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) {
+            position = position.applying(move)
+            legalCache = position.legalMoves()
+            history.append(position)
+            repetitionKeys.append(position.repetitionKey)
+            lastMove = move
+            selected = nil
+            hintMove = nil
+            promotionChoices = []
+        }
+        if captured { audio.capture() } else { audio.move() }
+        announceCheckmateIfNeeded()
+        startBotIfNeeded()
+    }
+
+    private func startBotIfNeeded() {
+        guard gameStarted, position.turn != playerColor, !gameOver, !thinking else { return }
+        thinking = true
+        let snapshot = position
+        let level = difficulty
+        botComputation?.cancel()
+        let taskID = UUID()
+        botTaskID = taskID
+        botComputation = Task.detached(priority: .userInitiated) {
+            // Пауза перед поиском создаёт ощущение обдумывания, а отмена
+            // не позволяет продолжать вычисление после ухода с экрана.
+            let thinkingDelay = UInt64(550_000_000 + level * 45_000_000)
+            do { try await Task.sleep(nanoseconds: thinkingDelay) }
+            catch { return }
+            guard !Task.isCancelled else { return }
+            let move = ChessEngine.bestMove(in: snapshot, level: level)
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                guard self.botTaskID == taskID else { return }
+                defer {
+                    self.botComputation = nil
+                    self.thinking = false
+                }
+                if let move, self.position == snapshot, self.gameStarted {
+                    let captured = self.position.board[move.to] != nil || move.enPassant
+                    self.moveLog.append("\(self.squareName(move.from))\(captured ? "×" : "–")\(self.squareName(move.to))")
+                    withAnimation(.spring(response: 0.40, dampingFraction: 0.78)) {
+                        self.position = self.position.applying(move)
+                        self.legalCache = self.position.legalMoves()
+                        self.history.append(self.position)
+                        self.repetitionKeys.append(self.position.repetitionKey)
+                        self.lastMove = move
+                    }
+                    if captured { self.audio.capture() } else { self.audio.move() }
+                    self.announceCheckmateIfNeeded()
+                }
+            }
+        }
+    }
+
+    private func announceCheckmateIfNeeded() {
+        guard legalCache.isEmpty, position.inCheck(position.turn), !showMateAnnouncement else { return }
+        withAnimation(.spring(response: 0.48, dampingFraction: 0.78)) { showMateAnnouncement = true }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        AudioServicesPlaySystemSound(1025)
+    }
+
+    private func undo() {
+        guard history.count > 1, !thinking else { return }
+        botTaskID = UUID()
+        hintComputation?.cancel()
+        hintComputation = nil
+        history.removeLast()
+        if repetitionKeys.count > 1 { repetitionKeys.removeLast() }
+        if !moveLog.isEmpty { moveLog.removeLast() }
+        if history.count > 1 {
+            history.removeLast()
+            if repetitionKeys.count > 1 { repetitionKeys.removeLast() }
+            if !moveLog.isEmpty { moveLog.removeLast() }
+        }
+        position = history.last ?? .initial
+        legalCache = position.legalMoves()
+        selected = nil
+        lastMove = nil
+        hintMove = nil
+        startBotIfNeeded()
+    }
+
+    private func requestHint() {
+        let snapshot = position
+        let level = min(7, max(3, difficulty))
+        hintMove = nil
+        hintComputation?.cancel()
+        hintComputation = Task.detached(priority: .utility) {
+            let move = ChessEngine.bestMove(in: snapshot, level: level)
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                guard self.position == snapshot, self.gameStarted, let move else { return }
+                self.hintMove = move
+                self.hintComputation = nil
+            }
+        }
+    }
+
+    private func squareName(_ square: Int) -> String {
+        "\(String(UnicodeScalar(97 + square % 8)!))\(8 - square / 8)"
+    }
+
+    private func promotionTitle(_ kind: ChessKind?) -> String {
+        switch kind {
+        case .queen: "Ферзь"
+        case .rook: "Ладья"
+        case .bishop: "Слон"
+        case .knight: "Конь"
+        default: "Фигура"
+        }
+    }
+
+    private func difficultyName(_ level: Int) -> String {
+        ["Учебный", "Очень лёгкий", "Лёгкий", "Ниже среднего", "Средний", "Уверенный", "Сильный", "Очень сильный", "Мастер", "Эксперт"][level - 1]
+    }
+}
