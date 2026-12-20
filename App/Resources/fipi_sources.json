@@ -1,7 +1,7 @@
 {
   "title": "Официальные источники ФИПИ",
   "checked": "2026-12-20",
-  "note": "Прямые QID/ZID ссылки в fipi_task_links_2026.json сверены с официальными навигаторами ФИПИ 2026. Сами QID/ZID — внутренние идентификаторы открытого банка, а не номера позиций КИМ. Локальные тренировочные задачи приложения — авторские аналоги.",
+  "note": "Прямые QID/ZID ссылки в fipi_task_links_2026.json сверены с таблицами заданий/групп в официальных навигаторах ФИПИ-2026. QID/ZID — внутренние идентификаторы банка, а не номера позиций КИМ. Локальные тренировочные задачи приложения — авторские аналоги.",
   "official_pages": {
     "oge_bank_landing": "https://fipi.ru/oge/otkrytyy-bank-zadaniy-oge",
     "ege_bank_landing": "https://fipi.ru/ege/otkrytyy-bank-zadaniy-ege",
@@ -65,6 +65,7 @@
     "ege_math_basic_algebra": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/Mat_baz_3_algebra.pdf",
     "ege_math_profile_equations": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/Mat_prof_3%20uravnenia.pdf",
     "oge_2027_documents": "https://fipi.ru/oge/demoversii-specifikacii-kodifikatory",
-    "ege_2027_documents": "https://fipi.ru/ege/demoversii-specifikacii-kodifikatory"
+    "ege_2027_documents": "https://fipi.ru/ege/demoversii-specifikacii-kodifikatory",
+    "oge_math_triangles": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/Ma-9_3_3ugolniki.pdf"
   }
 }
