@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify FIPI QID/ZID direct links against official navigator PDF tables."""
+"""Verify FIPI QID/ZID links against official navigator PDF tables."""
 import json
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -140,13 +140,60 @@ EXPECTED = {
         "ids": ["A37D67","E20B60","59CF4E","978344","992B4F","913047","633B4B","3F9748","1BC48B","812F49","439BFB","F139F2","116CF0","FD1E8F","1F02FE","253AF7","9B5088","45B944","426640","094344"],
         "source": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/Ma-9_3_3ugolniki.pdf",
     },
+    "Русский язык ОГЭ · синтаксис": {
+        "exam": "ОГЭ",
+        "subject": "russian",
+        "project": "2F5EE3B12FE2A0EA40B06BF61A015416",
+        "parameter": "qid",
+        "ids": ["D8AAB6","B749DC","0A9E3C","70DF1E","E493AB","9AF75E","C2B595","5CCA94","F44AE2","9B6EB7","14C905","C525C2","A42059","4F8C83","333A60","B927E2"],
+        "source": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/ru-9_5_grammatika._sintaksis.pdf",
+    },
+    "Русский язык ОГЭ · языковые нормы": {
+        "exam": "ОГЭ",
+        "subject": "russian",
+        "project": "2F5EE3B12FE2A0EA40B06BF61A015416",
+        "parameter": "qid",
+        "ids": ["BF440A","9FDF00","9C7608","E64802","C3A37F","96F17B","0CD9B8","2DE2BC","D8D7B0","EFC7B6","B30645","201048","1BBA05","5BB60F","CD4775","D2912F","3925D9","03BD51","B4DAA0","4B8BC2"],
+        "source": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/ru-9_9_jazykovye_normy.pdf",
+    },
+    "Русский язык ЕГЭ · речь и текст": {
+        "exam": "ЕГЭ",
+        "subject": "russian",
+        "project": "F6298F3470D898D043E18BC680F60434",
+        "parameter": "qid",
+        "ids": ["266217","A909B0","0B0920","CC4CDC","44C186","64553F","AFF3EE","FFD919","0BDB24","248224","B1925D","797DD6","C56F78","FEE245","0DC4FD","B4B5B8","1A9B45","cB7468","FF987c","3e89D7"],
+        "source": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/ru-8-rech.pdf",
+    },
+    "Физика ОГЭ · механические явления": {
+        "exam": "ОГЭ",
+        "subject": "physics",
+        "project": "B24AFED7DE6AB5BC461219556CCA4F9B",
+        "parameter": "qid",
+        "ids": ["FAF147","5770CB","D7DEF8","446805","34DAB9","4E3D1F","BB1221","EB66DE","47AEA4","246CE1","19DFFD","C570FD","15BA02","93272E","0E99DF","0AAFAF","34A3AC","1E409F","220AE8","B81C6C","315847","439EF7","5CC9FC","EF977E","334F70","CE49BA","0973AD","801785","207D36","A2AB4E","6AB044","DC91F0","B7F106","AB3D71","773DB3","598FB6","48F625","26B927","48CFAC","66348A","7FC786","901180","964A65","81CE62","4E696E","41D7E0","F031EB","210F90","ECF2C1","F2EB40","F23E41","01A441","BEB240","269E46","163060","8C0CE6","E8733D","C62340","CE6366","E07548","AA8F40","5B6946","4BF745","574B42","7F5A40","B4A73B","04BD3F","8DE883","72B468","709280","11DF89","EC7483","A57C8D","B0C9FC"],
+        "source": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/fi-9_1_mehanicheskie_javlenija.pdf",
+    },
+    "Физика ОГЭ · тепловые явления": {
+        "exam": "ОГЭ",
+        "subject": "physics",
+        "project": "B24AFED7DE6AB5BC461219556CCA4F9B",
+        "parameter": "qid",
+        "ids": ["8C10DA","8529A0","5158A9","E86B6C","E64CD6","266A17","7066F3","68C5D8","74EDFD","FF47F3","BF928D","19048B","FF693E","39E460","0D9588","0D0B2F","45170B","988805","62AC06","F7D67A","519BB3","23578D","CBFB37","0A683C","E05E85","A19483","82B23C","E0B4E0","F7D390","EEBAAF","C28058","11F555","97F749","3CFAC1","62F78F","047983","BD443F","BE1836","DA333E","E57861","548BE8","B44462","F1C923","450724","8E3E8D","79AF80","502B30","142575","01FB46","D9EE45","CBD544","1C82FB","FBCD06","AFFC36"],
+        "source": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/fi-9_2_teplovye_javlenija.pdf",
+    },
+    "Физика ОГЭ · квантовые явления": {
+        "exam": "ОГЭ",
+        "subject": "physics",
+        "project": "B24AFED7DE6AB5BC461219556CCA4F9B",
+        "parameter": "qid",
+        "ids": ["5CBE40","491879","3D179D","574367","02ED46","134644","EA3D46","643D4C","9D23F9","BF3204","606C06","F51272","690DBD","B44B1D","84F6CA","131A98","F03741","BC3604","D91021","19BA45","C66A0B","715B48","19270C","E28022"],
+        "source": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/fi-9_4_kvantovye_javlenija.pdf",
+    },
 }
 groups = catalog.get("groups")
 if not isinstance(groups, list) or len(groups) != len(EXPECTED):
     raise SystemExit(f"Expected {len(EXPECTED)} groups, found {len(groups) if isinstance(groups, list) else 'invalid'}.")
 
 seen_titles = set()
-seen_urls = set()
 count = 0
 
 for group in groups:
@@ -166,30 +213,32 @@ for group in groups:
         raise SystemExit(f"Navigator must be an official FIPI PDF: {group.get('source_url')!r}")
     expected_path_marker = "/navigator-ege/2026/" if spec["exam"] == "ЕГЭ" else "/navigator-oge/"
     if expected_path_marker not in pdf.path:
-        raise SystemExit(f"Wrong exam-year navigator path: {group.get('source_url')!r}")
+        raise SystemExit(f"Wrong navigator exam/year path: {group.get('source_url')!r}")
 
     links = group.get("links")
     if not isinstance(links, list) or not links:
         raise SystemExit(f"Group has no direct links: {title!r}")
 
     actual_ids = []
+    local_urls = set()
     for item in links:
         url = item.get("url", "")
         parsed = urlparse(url)
         query = parse_qs(parsed.query)
         expected_host = "ege.fipi.ru" if spec["exam"] == "ЕГЭ" else "oge.fipi.ru"
+        other_parameter = "qid" if spec["parameter"] == "zid" else "zid"
         if (
             parsed.scheme != "https"
             or parsed.hostname != expected_host
             or parsed.path != "/bank/index.php"
             or query.get("proj") != [spec["project"]]
-            or not query.get(spec["parameter"])
-            or query.get("qid" if spec["parameter"] == "zid" else "zid")
+            or query.get(spec["parameter"]) is None
+            or query.get(other_parameter)
         ):
             raise SystemExit(f"Direct bank URL has the wrong host/project/ID type: {url!r}")
-        if url in seen_urls:
-            raise SystemExit(f"Duplicate direct bank URL: {url}")
-        seen_urls.add(url)
+        if url in local_urls:
+            raise SystemExit(f"Duplicate URL inside group {title!r}: {url}")
+        local_urls.add(url)
         actual_ids.append(query[spec["parameter"]][0])
         count += 1
 
@@ -199,8 +248,8 @@ for group in groups:
 if seen_titles != set(EXPECTED):
     raise SystemExit("One or more expected FIPI groups are missing.")
 
-if count != 183:
-    raise SystemExit(f"Expected 183 direct links, found {count}.")
+if count != 391:
+    raise SystemExit(f"Expected 391 direct links, found {count}.")
 
 required_sources = {
     "ege_english_reading",
@@ -208,6 +257,12 @@ required_sources = {
     "ege_math_basic_algebra",
     "ege_math_profile_equations",
     "oge_math_triangles",
+    "oge_russian_syntax",
+    "oge_russian_language_norms",
+    "ege_russian_speech",
+    "oge_physics_mechanics",
+    "oge_physics_thermal",
+    "oge_physics_quantum",
 }
 available = sources.get("official_navigators_2026", {})
 missing = sorted(required_sources - set(available))
