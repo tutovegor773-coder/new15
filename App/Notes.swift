@@ -112,11 +112,16 @@ struct NotesView: View {
     @State private var preview: PreviewItem?
     @State private var searchText = ""
     @State private var showOverdueOnly = false
+    @AppStorage("notes.pinned.ids.v1") private var pinnedIDsRaw = ""
+
+    private var pinnedIDs: Set<String> {
+        Set(pinnedIDsRaw.split(separator: "\n").map(String.init))
+    }
 
     private var shown: [Note] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let today = Calendar.current.startOfDay(for: Date())
-        return model.data.notes.filter { note in
+        let filtered = model.data.notes.enumerated().filter { _, note in
             let matchesStatus: Bool
             switch filter {
             case 0: matchesStatus = !note.done
@@ -135,6 +140,37 @@ struct NotesView: View {
             ].joined(separator: " ").lowercased()
             return searchable.contains(query)
         }
+        return filtered
+            .sorted { lhs, rhs in
+                let leftPinned = pinnedIDs.contains(lhs.element.id)
+                let rightPinned = pinnedIDs.contains(rhs.element.id)
+                if leftPinned != rightPinned { return leftPinned }
+                return lhs.offset < rhs.offset
+            }
+            .map(\.element)
+    }
+
+    private func isPinned(_ note: Note) -> Bool {
+        pinnedIDs.contains(note.id)
+    }
+
+    private func togglePinned(_ note: Note) {
+        var ids = pinnedIDs
+        if ids.contains(note.id) {
+            ids.remove(note.id)
+        } else {
+            ids.insert(note.id)
+        }
+        pinnedIDsRaw = ids.sorted().joined(separator: "\n")
+    }
+
+    private func delete(_ note: Note) {
+        model.deleteNote(note)
+        if pinnedIDs.contains(note.id) {
+            var ids = pinnedIDs
+            ids.remove(note.id)
+            pinnedIDsRaw = ids.sorted().joined(separator: "\n")
+        }
     }
 
     var body: some View {
@@ -147,6 +183,11 @@ struct NotesView: View {
                         Text("Все").tag(2)
                     }
                     .pickerStyle(.segmented)
+                    if !pinnedIDs.isEmpty {
+                        Label("Закреплено заметок: \(pinnedIDs.count)", systemImage: "pin.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .listRowBackground(Color.clear)
 
@@ -178,8 +219,17 @@ struct NotesView: View {
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
-                        .swipeActions {
-                            Button(role: .destructive) { model.deleteNote(note) } label: {
+                        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                            Button {
+                                withAnimation(.snappy) { togglePinned(note) }
+                            } label: {
+                                Label(isPinned(note) ? "Открепить" : "Закрепить",
+                                      systemImage: isPinned(note) ? "pin.slash.fill" : "pin.fill")
+                            }
+                            .tint(.orange)
+                        }
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) { delete(note) } label: {
                                 Label("Удалить", systemImage: "trash")
                             }
                         }
