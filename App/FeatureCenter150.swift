@@ -106,10 +106,13 @@ struct FeatureCenter150View: View {
                     Text("\(completed.count) из 150 отмечено выполненными · \(favorites.count) в избранном")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                .padding(16).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20))
+                .padding(16).liquidGlassSurface(cornerRadius: 20, tint: Color(red: 0.48, green: 0.68, blue: 1.0))
 
                 TextField("Найти инструмент…", text: $search)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .liquidGlassSurface(cornerRadius: 14)
                 Toggle("Только избранное", isOn: $showOnlyFavorites)
                     .font(.subheadline)
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -133,7 +136,7 @@ struct FeatureCenter150View: View {
                                 if favorites.contains(item.id) { Image(systemName: "star.fill").foregroundStyle(.yellow) }
                                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                             }
-                            .padding(12).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                            .padding(12).liquidGlassSurface(cornerRadius: 16, tint: Color.accentColor)
                         }
                         .buttonStyle(.plain)
                     }
@@ -154,7 +157,9 @@ struct FeatureCenter150View: View {
     @ViewBuilder private func groupChip(_ name: String) -> some View {
         Button { selectedGroup = name } label: {
             Text(name).font(.caption.weight(.semibold)).padding(.horizontal, 12).padding(.vertical, 8)
-                .background(selectedGroup == name ? Color.accentColor : Color.secondary.opacity(0.12), in: Capsule())
+                .background(selectedGroup == name ? Color.accentColor.opacity(0.88) : Color.clear, in: Capsule())
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().stroke(Color.white.opacity(selectedGroup == name ? 0.42 : 0.18), lineWidth: 0.8))
                 .foregroundStyle(selectedGroup == name ? Color.white : Color.primary)
         }
     }
