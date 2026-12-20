@@ -1517,7 +1517,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
 
     private var gameContent: some View {
         GeometryReader { proxy in
-            let reservedHeight: CGFloat = gameOver && !showMateAnnouncement ? 290 : 250
+            let reservedHeight: CGFloat = gameOver && !showMateAnnouncement ? 330 : 280
             let boardSide = max(150, min(proxy.size.width - 24, min(380, proxy.size.height - reservedHeight)))
 
             VStack(spacing: 7) {
