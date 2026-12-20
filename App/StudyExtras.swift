@@ -1936,6 +1936,43 @@ struct ExamTaskCatalogView: View {
     private var exam: ExamKind { kind == "ОГЭ" ? .oge : .ege }
     private var tasks: [ExamTaskCard] { ExamTaskLibrary.tasks(subject: subject, kind: exam) }
     @State private var cardsAppeared = false
+    @State private var taskSearch = ""
+    @State private var showSavedOnly = false
+    @AppStorage("fipi.saved.taskIDs.v1") private var savedTaskIDs = ""
+
+    private var savedIDs: Set<String> {
+        Set(savedTaskIDs.split(separator: "\n").map(String.init))
+    }
+
+    private var shownTasks: [ExamTaskCard] {
+        let query = taskSearch.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return tasks.filter { task in
+            guard !showSavedOnly || savedIDs.contains(task.id) else { return false }
+            guard !query.isEmpty else { return true }
+            let searchable = [
+                task.displayNumber ?? "",
+                String(task.number),
+                task.title,
+                task.skill,
+                task.example
+            ].joined(separator: " ").lowercased()
+            return searchable.contains(query)
+        }
+    }
+
+    private func isSaved(_ task: ExamTaskCard) -> Bool {
+        savedIDs.contains(task.id)
+    }
+
+    private func toggleSaved(_ task: ExamTaskCard) {
+        var ids = savedIDs
+        if ids.contains(task.id) {
+            ids.remove(task.id)
+        } else {
+            ids.insert(task.id)
+        }
+        savedTaskIDs = ids.sorted().joined(separator: "\n")
+    }
 
     var body: some View {
         ScrollView {
@@ -1960,6 +1997,7 @@ struct ExamTaskCatalogView: View {
                     }
                     .buttonStyle(PressScaleButtonStyle())
                 }
+
                 NavigationLink { ExamSecondPartGuideView(subject: subject, kind: exam) } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "text.alignleft")
@@ -1981,34 +2019,111 @@ struct ExamTaskCatalogView: View {
 
                 Text("Все позиции КИМ · 2027 · \(tasks.count) заданий")
                     .font(.title3.bold())
-                Text("Для каждой позиции есть пять учебных вариантов с условием, разбором и ответом. Это авторские тренировочные аналоги, а не дословные тексты ФИПИ. Номера позиций и границы экзаменационных разделов сверяются с материалами ФИПИ-2027. Для точного оригинального задания открой официальный банк по предмету и выбери нужную линию: внутренний ID карточки банка не равен номеру КИМ.")
+                Text("Для каждой позиции есть учебные варианты с условием, разбором и ответом. Это авторские тренировочные аналоги, а не дословные тексты ФИПИ. Номера позиций сверяются с материалами ФИПИ-2027. Для точного оригинального задания открой официальный банк по предмету: внутренний ID карточки банка не равен номеру КИМ.")
                     .font(.footnote).foregroundStyle(.secondary)
                     .formulaCard()
-                ForEach(tasks.indices, id: \.self) { index in
-                    let task = tasks[index]
-                    NavigationLink {
-                        ExamTaskDetailView(subject: subject, kind: exam, task: task)
-                    } label: {
-                        HStack(spacing: 12) {
-                            Text(task.displayNumber ?? "\(task.number)").font(.title2.bold()).foregroundStyle(subject.color).frame(width: 52)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(task.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                                Text(task.skill).font(.caption).foregroundStyle(.secondary)
+
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        TextField("Номер, название темы или навык", text: $taskSearch)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if !taskSearch.isEmpty {
+                            Button { taskSearch = "" } label: {
+                                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                             }
-                            Spacer()
-                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Очистить поиск")
+                        }
+                    }
+                    Toggle(isOn: $showSavedOnly) {
+                        Label("Только сохранённые задания", systemImage: "bookmark.fill")
+                    }
+                    .tint(subject.color)
+                    HStack {
+                        Text("Найдено: \(shownTasks.count) из \(tasks.count)")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        if !savedIDs.isEmpty {
+                            Text("В закладках: \(savedIDs.count)")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .formulaCard()
+
+                if shownTasks.isEmpty {
+                    ContentUnavailableView(
+                        showSavedOnly ? "Сохранённых заданий пока нет" : "Ничего не найдено",
+                        systemImage: showSavedOnly ? "bookmark" : "magnifyingglass",
+                        description: Text(showSavedOnly
+                            ? "Нажми на значок закладки у любого задания, чтобы добавить его сюда."
+                            : "Попробуй другой номер, название или навык.")
+                    )
+                    .padding(.vertical, 16)
+                } else {
+                    ForEach(Array(shownTasks.enumerated()), id: \.element.id) { index, task in
+                        HStack(spacing: 8) {
+                            NavigationLink {
+                                ExamTaskDetailView(subject: subject, kind: exam, task: task)
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Text(task.displayNumber ?? "\(task.number)")
+                                        .font(.title2.bold())
+                                        .foregroundStyle(subject.color)
+                                        .frame(width: 52)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(task.title)
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(.primary)
+                                        Text(task.skill)
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(2)
+                                    }
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+
+                            Button { toggleSaved(task) } label: {
+                                Image(systemName: isSaved(task) ? "bookmark.fill" : "bookmark")
+                                    .font(.title3.weight(.semibold))
+                                    .foregroundStyle(isSaved(task) ? subject.color : Color.secondary)
+                                    .frame(width: 38, height: 42)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(isSaved(task) ? "Убрать из сохранённых" : "Сохранить задание")
                         }
                         .formulaCard()
+                        .opacity(cardsAppeared ? 1 : 0)
+                        .offset(y: cardsAppeared ? 0 : 14)
+                        .animation(.spring(response: 0.46, dampingFraction: 0.78)
+                            .delay(Double(index) * 0.035), value: cardsAppeared)
                     }
-                    .buttonStyle(PressScaleButtonStyle())
-                    .opacity(cardsAppeared ? 1 : 0)
-                    .offset(y: cardsAppeared ? 0 : 16)
-                    .animation(.spring(response: 0.48, dampingFraction: 0.78).delay(Double(index) * 0.045), value: cardsAppeared)
                 }
-                Text("Официальные источники") .font(.headline).padding(.top, 4)
-                StudyWebLinkRow(link: StudyWebLink(title: "Навигатор ФИПИ · \(exam.rawValue)", subtitle: "Теория и рекомендации по темам предмета", url: exam.navigatorURL))
-                StudyWebLinkRow(link: StudyWebLink(title: "Открытый банк ФИПИ · \(subject.title) · \(exam.rawValue)", subtitle: "Банк по предмету; отфильтруй задания по линии КИМ и теме", url: exam.bankURL(for: subject)))
-                StudyWebLinkRow(link: StudyWebLink(title: "Демоверсия и спецификация · 2027", subtitle: "Проверь актуальную структуру и номера заданий", url: exam.demoURL))
+
+                Text("Официальные источники").font(.headline).padding(.top, 4)
+                StudyWebLinkRow(link: StudyWebLink(
+                    title: "Навигатор ФИПИ · \(exam.rawValue)",
+                    subtitle: "Теория и рекомендации по темам предмета",
+                    url: exam.navigatorURL
+                ))
+                StudyWebLinkRow(link: StudyWebLink(
+                    title: "Открытый банк ФИПИ · \(subject.title) · \(exam.rawValue)",
+                    subtitle: "Банк по предмету; отфильтруй задания по линии КИМ и теме",
+                    url: exam.bankURL(for: subject)
+                ))
+                StudyWebLinkRow(link: StudyWebLink(
+                    title: "Демоверсия и спецификация · 2027",
+                    subtitle: "Проверь актуальную структуру и номера заданий",
+                    url: exam.demoURL
+                ))
             }
             .padding()
         }
