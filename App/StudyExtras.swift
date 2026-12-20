@@ -2063,7 +2063,8 @@ struct ExamTaskCatalogView: View {
                     )
                     .padding(.vertical, 16)
                 } else {
-                    ForEach(Array(shownTasks.enumerated()), id: \.element.id) { index, task in
+                    ForEach(shownTasks.indices, id: \.self) { index in
+                        let task = shownTasks[index]
                         HStack(spacing: 8) {
                             NavigationLink {
                                 ExamTaskDetailView(subject: subject, kind: exam, task: task)
