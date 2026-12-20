@@ -142,8 +142,8 @@ struct NotesView: View {
         }
         return filtered
             .sorted { lhs, rhs in
-                let leftPinned = pinnedIDs.contains(lhs.element.id)
-                let rightPinned = pinnedIDs.contains(rhs.element.id)
+                let leftPinned = pinnedIDs.contains(lhs.element.id.uuidString)
+                let rightPinned = pinnedIDs.contains(rhs.element.id.uuidString)
                 if leftPinned != rightPinned { return leftPinned }
                 return lhs.offset < rhs.offset
             }
@@ -151,24 +151,24 @@ struct NotesView: View {
     }
 
     private func isPinned(_ note: Note) -> Bool {
-        pinnedIDs.contains(note.id)
+        pinnedIDs.contains(note.id.uuidString)
     }
 
     private func togglePinned(_ note: Note) {
         var ids = pinnedIDs
-        if ids.contains(note.id) {
-            ids.remove(note.id)
+        if ids.contains(note.id.uuidString) {
+            ids.remove(note.id.uuidString)
         } else {
-            ids.insert(note.id)
+            ids.insert(note.id.uuidString)
         }
         pinnedIDsRaw = ids.sorted().joined(separator: "\n")
     }
 
     private func delete(_ note: Note) {
         model.deleteNote(note)
-        if pinnedIDs.contains(note.id) {
+        if pinnedIDs.contains(note.id.uuidString) {
             var ids = pinnedIDs
-            ids.remove(note.id)
+            ids.remove(note.id.uuidString)
             pinnedIDsRaw = ids.sorted().joined(separator: "\n")
         }
     }
