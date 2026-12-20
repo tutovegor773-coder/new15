@@ -125,7 +125,7 @@ enum StudySubject: String, CaseIterable, Identifiable {
     var gradesText: String { "\(grades.first ?? 7)–\(grades.last ?? 11) классы" }
 
     /// Предметы, для которых уже есть вопросы.
-    var isReady: Bool { self == .physics || self == .russian || self == .history || self == .math || self == .social }
+    var isReady: Bool { true }
 }
 
 enum StudyLibrary {
@@ -442,7 +442,7 @@ struct StudyHomeView: View {
                                 .animation(.spring(response: 0.5, dampingFraction: 0.76).delay(0.18 + Double(index) * 0.055), value: homeAppeared)
                         }
                     }
-                    Text("Физика, русский язык, математика, история и обществознание доступны для занятий. Материалы и тренажёры постепенно расширяются.")
+                    Text("По всем шести предметам доступны учебные разделы по классам: темы, объяснения, примеры и тренировки.")
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
                 .padding()
@@ -573,23 +573,21 @@ struct StudyHomeView: View {
     }
 
     @ViewBuilder private func subjectTile(_ s: StudySubject) -> some View {
-        if s.isReady {
-            if s == .russian {
-                NavigationLink { RussianHomeView() } label: { tileBody(s, subtitle: "ЕГЭ · словарные слова · темы 7–11") }
-                    .buttonStyle(PressScaleButtonStyle())
-            } else {
-                NavigationLink { GradeListView(subject: s) } label: { tileBody(s, subtitle: s.gradesText) }
-                    .buttonStyle(PressScaleButtonStyle())
+        if s == .russian {
+            NavigationLink { RussianHomeView() } label: {
+                tileBody(s, subtitle: "ЕГЭ · словарные слова · темы 7–11")
             }
-        } else if s == .english {
-            // Английский пока без локального курса, но официальные материалы ОГЭ/ЕГЭ уже доступны.
-            NavigationLink { ExamPrepView(subject: s) } label: { tileBody(s, subtitle: "Навигаторы и материалы ФИПИ") }
-                .buttonStyle(PressScaleButtonStyle())
+            .buttonStyle(PressScaleButtonStyle())
         } else {
-            tileBody(s, subtitle: "Скоро").opacity(0.55)
+            let subtitle = s == .english
+                ? "Грамматика · лексика · чтение · практика"
+                : s.gradesText
+            NavigationLink { GradeListView(subject: s) } label: {
+                tileBody(s, subtitle: subtitle)
+            }
+            .buttonStyle(PressScaleButtonStyle())
         }
     }
-
     private func tileBody(_ s: StudySubject, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Image(systemName: s.icon).font(.title2).foregroundStyle(s.color)

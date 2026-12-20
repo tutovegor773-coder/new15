@@ -1,0 +1,334 @@
+{
+  "subject": "english",
+  "grade": 9,
+  "topics": [
+    {
+      "id": "en9-perfect",
+      "title": "Present Perfect и Past Simple",
+      "icon": "clock.arrow.circlepath",
+      "summary": "Present Perfect связывает прошлое с настоящим: важен результат или опыт. Past Simple указывает на завершённое действие в конкретное время прошлого.",
+      "questions": [
+        {
+          "id": "en9-perf-1",
+          "q": "I ___ never ___ to Spain.",
+          "options": [
+            "have / been",
+            "has / be",
+            "did / been",
+            "have / went"
+          ],
+          "answer": 0,
+          "explain": "С I используется have, третья форма be — been."
+        },
+        {
+          "id": "en9-perf-2",
+          "q": "We ___ this film last weekend.",
+          "options": [
+            "have watched",
+            "watch",
+            "watched",
+            "has watched"
+          ],
+          "answer": 2,
+          "explain": "Last weekend — завершённый период в прошлом."
+        },
+        {
+          "id": "en9-perf-3",
+          "q": "She has ___ finished her homework.",
+          "options": [
+            "yet",
+            "just",
+            "yesterday",
+            "ago"
+          ],
+          "answer": 1,
+          "explain": "Just употребляется с Present Perfect и означает «только что»."
+        },
+        {
+          "id": "en9-perf-4",
+          "q": "Have you ever ___ sushi?",
+          "options": [
+            "eat",
+            "ate",
+            "eaten",
+            "eating"
+          ],
+          "answer": 2,
+          "explain": "После have требуется третья форма eaten."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "Have/has + V3 — результат или опыт; Past Simple — событие в конкретный момент прошлого."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "I have ___ been to Spain.",
+          "steps": "never",
+          "answer": "Never используется с Present Perfect для описания отсутствия опыта."
+        }
+      ],
+      "article": [
+        {
+          "id": "en9-perfect-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Present Perfect: have/has + третья форма глагола. Частые маркеры: already, just, yet, ever, never, since, for.",
+            "Past Simple: вторая форма глагола или -ed. Он употребляется с yesterday, last year, in 2022, two hours ago.",
+            "Present Perfect обычно не используют с завершённым указанием времени в прошлом: I saw him yesterday."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en9-past-cont",
+      "title": "Past Continuous: действие в процессе в прошлом",
+      "icon": "clock.arrow.2.circlepath",
+      "summary": "Past Continuous описывает действие, которое было в процессе в определённый момент прошлого, или фон, на котором произошло другое событие.",
+      "questions": [
+        {
+          "id": "en9-pc-1",
+          "q": "At 7 yesterday evening, I ___ dinner.",
+          "options": [
+            "cook",
+            "cooked",
+            "was cooking",
+            "am cooking"
+          ],
+          "answer": 2,
+          "explain": "В этот момент действие было в процессе."
+        },
+        {
+          "id": "en9-pc-2",
+          "q": "They ___ football when it started to snow.",
+          "options": [
+            "played",
+            "were playing",
+            "are playing",
+            "have played"
+          ],
+          "answer": 1,
+          "explain": "Игра была фоновым длительным действием."
+        },
+        {
+          "id": "en9-pc-3",
+          "q": "She was reading while I ___ to music.",
+          "options": [
+            "listened",
+            "was listening",
+            "listen",
+            "have listened"
+          ],
+          "answer": 1,
+          "explain": "Два параллельных длительных действия выражаются Past Continuous."
+        },
+        {
+          "id": "en9-pc-4",
+          "q": "Choose the correct question.",
+          "options": [
+            "Was they sleeping?",
+            "Were they sleeping?",
+            "Did they sleeping?",
+            "Are they slept?"
+          ],
+          "answer": 1,
+          "explain": "С they используется were."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "Was/were + V-ing — действие в процессе в прошлом."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "I ___ when my friend called.",
+          "steps": "was studying",
+          "answer": "Учёба уже шла, звонок произошёл в определённый момент."
+        }
+      ],
+      "article": [
+        {
+          "id": "en9-past-cont-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Форма: was/were + глагол-ing. I was reading at 8 p.m. yesterday.",
+            "Часто сочетается с Past Simple: I was walking home when it started to rain. Длительное действие — Past Continuous, короткое событие — Past Simple.",
+            "While часто вводит длительное действие, when — событие, которое его прерывает."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en9-future",
+      "title": "Будущее: will, going to и Present Continuous",
+      "icon": "calendar.badge.clock",
+      "summary": "Выбор конструкции будущего времени зависит от того, является ли решение спонтанным, планом или договорённостью.",
+      "questions": [
+        {
+          "id": "en9-fut-1",
+          "q": "The phone is ringing. I ___ answer it.",
+          "options": [
+            "am going to",
+            "will",
+            "was",
+            "have"
+          ],
+          "answer": 1,
+          "explain": "Это решение, принятое в момент речи."
+        },
+        {
+          "id": "en9-fut-2",
+          "q": "Look at the sky! It ___ rain.",
+          "options": [
+            "will be",
+            "is going to",
+            "rains",
+            "has"
+          ],
+          "answer": 1,
+          "explain": "Прогноз основан на видимых признаках."
+        },
+        {
+          "id": "en9-fut-3",
+          "q": "We ___ the dentist at 10 tomorrow. The appointment is booked.",
+          "options": [
+            "see",
+            "are seeing",
+            "saw",
+            "have seen"
+          ],
+          "answer": 1,
+          "explain": "Договорённость выражается Present Continuous."
+        },
+        {
+          "id": "en9-fut-4",
+          "q": "I promise I ___ tell anyone.",
+          "options": [
+            "won't",
+            "am not",
+            "didn't",
+            "haven't"
+          ],
+          "answer": 0,
+          "explain": "Обещание в будущем выражается won't."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "Will — решение сейчас; going to — намерение или видимые признаки; Present Continuous — договорённость."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "The appointment is booked. We ___ the doctor tomorrow.",
+          "steps": "are seeing",
+          "answer": "Заранее согласованная встреча выражается Present Continuous."
+        }
+      ],
+      "article": [
+        {
+          "id": "en9-future-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Will выражает решение в момент речи, обещание или прогноз: I'll help you. I think it will rain.",
+            "Be going to выражает намерение или прогноз по заметным признакам: Look at those clouds! It's going to rain.",
+            "Present Continuous обозначает заранее согласованную встречу: We are meeting our teacher at five."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en9-cond",
+      "title": "Zero, First и Second Conditional",
+      "icon": "arrow.triangle.branch",
+      "summary": "Условные предложения описывают связь между условием и результатом: закономерность, вероятное будущее или воображаемую ситуацию.",
+      "questions": [
+        {
+          "id": "en9-cond-1",
+          "q": "If you mix blue and yellow, you ___ green.",
+          "options": [
+            "get",
+            "will get",
+            "got",
+            "would get"
+          ],
+          "answer": 0,
+          "explain": "Общий факт — Zero Conditional."
+        },
+        {
+          "id": "en9-cond-2",
+          "q": "If she studies, she ___ the test.",
+          "options": [
+            "passes",
+            "passed",
+            "will pass",
+            "would passed"
+          ],
+          "answer": 2,
+          "explain": "First Conditional использует will + глагол в главной части."
+        },
+        {
+          "id": "en9-cond-3",
+          "q": "If I ___ rich, I would buy a house.",
+          "options": [
+            "am",
+            "was",
+            "were",
+            "will be"
+          ],
+          "answer": 2,
+          "explain": "В гипотетическом условии традиционно используется were."
+        },
+        {
+          "id": "en9-cond-4",
+          "q": "Choose the correct First Conditional.",
+          "options": [
+            "If it will rain, we stay home.",
+            "If it rains, we will stay home.",
+            "If it rained, we will stay home.",
+            "If it rain, we will stay home."
+          ],
+          "answer": 1,
+          "explain": "После if используется Present Simple."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "После if в обычном First Conditional не ставится will: If I see him, I will tell him."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "If I finish early, I ___ you.",
+          "steps": "will call",
+          "answer": "First Conditional: Present Simple после if и will в главной части."
+        }
+      ],
+      "article": [
+        {
+          "id": "en9-cond-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Zero: If + Present Simple, Present Simple. If you heat ice, it melts.",
+            "First: If + Present Simple, will + начальная форма. If it rains, we will stay home.",
+            "Second: If + Past Simple, would + начальная форма. If I had more time, I would travel."
+          ],
+          "bullets": []
+        }
+      ]
+    }
+  ]
+}

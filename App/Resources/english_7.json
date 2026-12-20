@@ -1,0 +1,333 @@
+{
+  "subject": "english",
+  "grade": 7,
+  "topics": [
+    {
+      "id": "en7-to-be",
+      "title": "Глагол to be и личные местоимения",
+      "icon": "person",
+      "summary": "To be означает «быть», «находиться» или используется для описания признака. Формы am, is, are зависят от подлежащего.",
+      "questions": [
+        {
+          "id": "en7-be-1",
+          "q": "She ___ my sister.",
+          "options": [
+            "am",
+            "is",
+            "are",
+            "be"
+          ],
+          "answer": 1,
+          "explain": "С she используется is."
+        },
+        {
+          "id": "en7-be-2",
+          "q": "Choose the correct negative sentence.",
+          "options": [
+            "They not are at home.",
+            "They isn't at home.",
+            "They aren't at home.",
+            "They am not at home."
+          ],
+          "answer": 2,
+          "explain": "С they используется are not — aren't."
+        },
+        {
+          "id": "en7-be-3",
+          "q": "Choose the correct question.",
+          "options": [
+            "Are you ready?",
+            "You are ready?",
+            "Is you ready?",
+            "Am you ready?"
+          ],
+          "answer": 0,
+          "explain": "В вопросе to be ставится перед подлежащим."
+        },
+        {
+          "id": "en7-be-4",
+          "q": "I ___ from Lithuania.",
+          "options": [
+            "is",
+            "are",
+            "am",
+            "be"
+          ],
+          "answer": 2,
+          "explain": "С I используется am."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "I am; he/she/it is; you/we/they are. После вопросительного слова сохраняется порядок: Where are you?"
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "Complete: They ___ my friends.",
+          "steps": "are",
+          "answer": "С they используется are."
+        }
+      ],
+      "article": [
+        {
+          "id": "en7-to-be-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "I am; he, she, it is; you, we, they are. Например: I am a student. She is happy. They are at school.",
+            "В вопросе am/is/are ставится перед подлежащим: Are you ready? В отрицании добавляется not: He is not tired. Краткие формы: isn't, aren't."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en7-present",
+      "title": "Present Simple: привычки и факты",
+      "icon": "calendar",
+      "summary": "Present Simple используют для привычек, регулярных действий и фактов. В третьем лице единственного числа к глаголу обычно добавляется -s или -es.",
+      "questions": [
+        {
+          "id": "en7-pres-1",
+          "q": "My brother ___ to school every day.",
+          "options": [
+            "go",
+            "goes",
+            "going",
+            "is go"
+          ],
+          "answer": 1,
+          "explain": "В третьем лице единственного числа go превращается в goes."
+        },
+        {
+          "id": "en7-pres-2",
+          "q": "___ your parents work on Saturdays?",
+          "options": [
+            "Does",
+            "Do",
+            "Are",
+            "Is"
+          ],
+          "answer": 1,
+          "explain": "Your parents соответствует they, поэтому нужен do."
+        },
+        {
+          "id": "en7-pres-3",
+          "q": "She doesn't ___ coffee.",
+          "options": [
+            "likes",
+            "liking",
+            "like",
+            "liked"
+          ],
+          "answer": 2,
+          "explain": "После doesn't нужен глагол в начальной форме."
+        },
+        {
+          "id": "en7-pres-4",
+          "q": "Choose the correct sentence.",
+          "options": [
+            "I always am go to school.",
+            "I always go to school.",
+            "I go always to school do.",
+            "I am always go to school."
+          ],
+          "answer": 1,
+          "explain": "Наречие частотности ставится перед смысловым глаголом."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "После does/doesn't смысловой глагол используется без окончания -s: Does he play? He doesn't play."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "Исправь вопрос: Does she likes music?",
+          "steps": "Does she like music?",
+          "answer": "После does используется начальная форма like."
+        }
+      ],
+      "article": [
+        {
+          "id": "en7-present-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "I play, but he plays. После ch, sh, ss, x и o часто добавляется -es: watches, goes.",
+            "В вопросах и отрицаниях нужны do/does: Do you read? Does she read? She doesn't read. После does смысловой глагол возвращается к начальной форме.",
+            "Маркеры частотности: always, usually, often, sometimes, never. Обычно они стоят перед смысловым глаголом."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en7-articles",
+      "title": "Артикли a, an и the",
+      "icon": "book.closed",
+      "summary": "A/an употребляются с исчисляемым существительным в единственном числе при первом упоминании. The указывает на конкретный, уже известный предмет.",
+      "questions": [
+        {
+          "id": "en7-art-1",
+          "q": "I have ___ orange.",
+          "options": [
+            "a",
+            "an",
+            "the",
+            "—"
+          ],
+          "answer": 1,
+          "explain": "Orange начинается с гласного звука, поэтому нужен an."
+        },
+        {
+          "id": "en7-art-2",
+          "q": "We saw a film. ___ film was funny.",
+          "options": [
+            "A",
+            "An",
+            "The",
+            "—"
+          ],
+          "answer": 2,
+          "explain": "При повторном упоминании используется the."
+        },
+        {
+          "id": "en7-art-3",
+          "q": "Choose the natural sentence about things in general.",
+          "options": [
+            "The music is important in life.",
+            "Music is important in life.",
+            "A music is important in life.",
+            "An music is important in life."
+          ],
+          "answer": 1,
+          "explain": "Music — неисчисляемое слово в общем значении; артикль не нужен."
+        },
+        {
+          "id": "en7-art-4",
+          "q": "She is ___ honest person.",
+          "options": [
+            "a",
+            "an",
+            "the only possible article is the",
+            "—"
+          ],
+          "answer": 1,
+          "explain": "В honest буква h не произносится, слово начинается с гласного звука."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "A/an — первое упоминание одного предмета; the — конкретный предмет; нулевой артикль — общее значение."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "I saw a dog. ___ dog was black.",
+          "steps": "The",
+          "answer": "При повторном упоминании того же предмета используется the."
+        }
+      ],
+      "article": [
+        {
+          "id": "en7-articles-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "A ставится перед согласным звуком: a book, a university. An — перед гласным звуком: an apple, an hour. Важен звук, а не буква.",
+            "The употребляется, когда понятно, о каком предмете идёт речь, или предмет уникален: Close the door. The Sun is a star.",
+            "Перед множественным числом и неисчисляемыми существительными в общем значении артикль часто не нужен: I like music. Cats are cute."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en7-there",
+      "title": "There is / There are и предлоги места",
+      "icon": "map",
+      "summary": "There is и there are сообщают, что в определённом месте находится предмет или несколько предметов.",
+      "questions": [
+        {
+          "id": "en7-there-1",
+          "q": "___ a computer in my room.",
+          "options": [
+            "There are",
+            "There is",
+            "It are",
+            "They is"
+          ],
+          "answer": 1,
+          "explain": "Computer — единственное число."
+        },
+        {
+          "id": "en7-there-2",
+          "q": "___ three windows in the classroom.",
+          "options": [
+            "There is",
+            "There are",
+            "It is",
+            "There am"
+          ],
+          "answer": 1,
+          "explain": "С множественным числом используется there are."
+        },
+        {
+          "id": "en7-there-3",
+          "q": "The shoes are ___ the bed.",
+          "options": [
+            "under",
+            "between",
+            "in front",
+            "next"
+          ],
+          "answer": 0,
+          "explain": "Under означает «под»."
+        },
+        {
+          "id": "en7-there-4",
+          "q": "Choose the correct question.",
+          "options": [
+            "Are there a library?",
+            "There are a library?",
+            "Is there a library?",
+            "Does there a library?"
+          ],
+          "answer": 2,
+          "explain": "Library — единственное число, поэтому Is there."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "There is + один предмет; there are + несколько предметов. Выбирай форму по существительному после неё."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "The book is ___ the desk.",
+          "steps": "on",
+          "answer": "On показывает, что книга находится на поверхности стола."
+        }
+      ],
+      "article": [
+        {
+          "id": "en7-there-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "There is употребляется с единственным числом и неисчисляемыми словами: There is a desk. There is some water.",
+            "There are употребляется с множественным числом: There are two chairs. В вопросе: Is there...? Are there...?",
+            "Предлоги места: in — внутри; on — на поверхности; under — под; next to — рядом; between — между; behind — позади."
+          ],
+          "bullets": []
+        }
+      ]
+    }
+  ]
+}
