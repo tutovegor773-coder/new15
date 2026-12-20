@@ -91,21 +91,62 @@ struct BackgroundPicker: View {
 // MARK: - Стеклянная карточка
 
 extension View {
-    /// Полупрозрачная карточка со скруглением — единый стиль блоков приложения.
+    /// Layered translucent surface with a soft specular edge and a restrained tint.
+    /// Uses APIs available from iOS 17, so older supported iPhones keep the same visual language.
+    func liquidGlassSurface(cornerRadius: CGFloat = 18, tint: Color = .white) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        return self
+            .background(.ultraThinMaterial, in: shape)
+            .background {
+                shape.fill(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.17),
+                            tint.opacity(0.055),
+                            Color.white.opacity(0.025)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            }
+            .overlay {
+                shape.stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.52),
+                            Color.white.opacity(0.10),
+                            tint.opacity(0.22)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+            }
+            .overlay(alignment: .top) {
+                shape.trim(from: 0.04, to: 0.46)
+                    .stroke(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.58), Color.white.opacity(0.02)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        style: StrokeStyle(lineWidth: 0.8, lineCap: .round)
+                    )
+                    .blur(radius: 0.25)
+                    .allowsHitTesting(false)
+            }
+            .clipShape(shape)
+            .shadow(color: Color.black.opacity(0.12), radius: 16, x: 0, y: 8)
+    }
+
+    /// Shared glass card used by the app's larger content blocks.
     func glassCard(cornerRadius: CGFloat = 18) -> some View {
         self
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Color(red: 0.035, green: 0.055, blue: 0.12).opacity(0.82))
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(LinearGradient(colors: [Color.white.opacity(0.25), Color.blue.opacity(0.24), Color.purple.opacity(0.18)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
-            }
-            .shadow(color: Color.blue.opacity(0.10), radius: 14, x: 0, y: 7)
+            .liquidGlassSurface(cornerRadius: cornerRadius, tint: Color(red: 0.52, green: 0.68, blue: 1.0))
     }
 }
 
