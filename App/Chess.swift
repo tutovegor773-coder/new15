@@ -1215,6 +1215,21 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
     @State private var lastMove: ChessMove?
     @State private var hintMove: ChessMove?
     @State private var moveLog: [String] = []
+
+    private var gameMoveRecord: String {
+        var lines = [
+            "SchoolPlanner — запись партии",
+            "Координатная запись ходов: поле отправления → поле назначения.",
+            ""
+        ]
+        for index in stride(from: 0, to: moveLog.count, by: 2) {
+            let white = moveLog[index]
+            let black = index + 1 < moveLog.count ? moveLog[index + 1] : ""
+            lines.append("\(index / 2 + 1). \(white)\(black.isEmpty ? "" : "   \(black)")")
+        }
+        return lines.joined(separator: "\n")
+    }
+
     @State private var botTaskID = UUID()
     @State private var botComputation: Task<Void, Never>?
     @State private var hintComputation: Task<Void, Never>?
@@ -1458,7 +1473,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                     }
                 }
                 .padding(16)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .liquidGlassSurface(cornerRadius: 22, tint: Color.cyan)
 
                 VStack(alignment: .leading, spacing: 12) {
                     Toggle(isOn: $audio.musicEnabled) {
@@ -1471,7 +1486,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .padding(16)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .liquidGlassSurface(cornerRadius: 22, tint: Color.cyan)
 
                 Button(action: startGame) {
                     HStack(spacing: 10) {
@@ -1569,14 +1584,29 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                 Image(systemName: "info.circle.fill").foregroundStyle(Color.cyan)
                 Text(thinking ? "Компьютер обдумывает ход…" : (position.turn == .white ? "Ход белых" : "Ход чёрных"))
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
                 Spacer(minLength: 0)
                 if thinking { ProgressView().controlSize(.small) }
+                if !moveLog.isEmpty {
+                    ShareLink(item: gameMoveRecord) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.cyan)
+                            .frame(width: 32, height: 30)
+                            .background(Color.cyan.opacity(0.12), in: Circle())
+                    }
+                    .accessibilityLabel("Поделиться записью ходов")
+                    .buttonStyle(.plain)
+                }
             }
             if !moveLog.isEmpty {
                 Text(moveLog.suffix(8).joined(separator: "    "))
                     .font(.caption.monospaced().weight(.medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                Text("Показаны последние ходы · кнопка со стрелкой экспортирует всю партию")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
             } else {
                 Text(position.status(using: legalCache, repetitionCount: repetitionCount))
                     .font(.caption).foregroundStyle(.secondary)
@@ -1634,13 +1664,39 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 9)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .background {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color(red: 0.025, green: 0.045, blue: 0.105).opacity(0.86))
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .fill(LinearGradient(
+                    colors: [
+                        Color.white.opacity(0.15),
+                        Color.blue.opacity(active ? 0.15 : 0.07),
+                        Color.black.opacity(0.12)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ))
         }
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(active ? 0.34 : 0.16), lineWidth: active ? 1.3 : 1))
-        .shadow(color: active ? Color.blue.opacity(0.18) : .black.opacity(0.20), radius: 9, y: 4)
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(
+                    LinearGradient(
+                        colors: [Color.white.opacity(active ? 0.48 : 0.28), Color.cyan.opacity(0.18), Color.white.opacity(0.08)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: active ? 1.25 : 1
+                )
+        }
+        .overlay(alignment: .top) {
+            Capsule()
+                .fill(LinearGradient(colors: [Color.white.opacity(0.48), .clear], startPoint: .leading, endPoint: .trailing))
+                .frame(height: 1)
+                .padding(.horizontal, 18)
+                .padding(.top, 1)
+                .allowsHitTesting(false)
+        }
+        .shadow(color: active ? Color.blue.opacity(0.24) : .black.opacity(0.20), radius: 13, y: 5)
     }
 
     private func timeText(_ seconds: Int) -> String {

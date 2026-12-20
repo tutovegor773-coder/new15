@@ -101,44 +101,61 @@ extension View {
                 shape.fill(
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(0.17),
-                            tint.opacity(0.055),
-                            Color.white.opacity(0.025)
+                            Color.white.opacity(0.19),
+                            tint.opacity(0.12),
+                            Color.white.opacity(0.035),
+                            Color.black.opacity(0.07)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
+            }
+            .overlay(alignment: .topLeading) {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [Color.white.opacity(0.24), tint.opacity(0.055), .clear],
+                            center: .topLeading,
+                            startRadius: 0,
+                            endRadius: 190
+                        )
+                    )
+                    .frame(width: 250, height: 190)
+                    .blur(radius: 13)
+                    .offset(x: -72, y: -82)
+                    .allowsHitTesting(false)
             }
             .overlay {
                 shape.stroke(
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(0.52),
-                            Color.white.opacity(0.10),
-                            tint.opacity(0.22)
+                            Color.white.opacity(0.66),
+                            tint.opacity(0.30),
+                            Color.white.opacity(0.12),
+                            tint.opacity(0.18)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    lineWidth: 1
+                    lineWidth: 1.15
                 )
             }
             .overlay(alignment: .top) {
-                shape.trim(from: 0.04, to: 0.46)
-                    .stroke(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.58), Color.white.opacity(0.02)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        style: StrokeStyle(lineWidth: 0.8, lineCap: .round)
-                    )
-                    .blur(radius: 0.25)
+                Capsule()
+                    .fill(LinearGradient(
+                        colors: [Color.white.opacity(0.80), Color.white.opacity(0.08), .clear],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    ))
+                    .frame(height: 1.5)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 1)
                     .allowsHitTesting(false)
             }
             .clipShape(shape)
-            .shadow(color: Color.black.opacity(0.12), radius: 16, x: 0, y: 8)
+            .shadow(color: Color.black.opacity(0.18), radius: 18, x: 0, y: 9)
+            .shadow(color: tint.opacity(0.10), radius: 24, x: 0, y: 4)
     }
 
     /// Shared glass card used by the app's larger content blocks.

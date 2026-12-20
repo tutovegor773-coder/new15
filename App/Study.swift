@@ -415,6 +415,23 @@ struct StudyHomeView: View {
                     .opacity(homeAppeared ? 1 : 0)
                     .offset(y: homeAppeared ? 0 : 10)
                     .animation(.spring(response: 0.5, dampingFraction: 0.8).delay(0.10), value: homeAppeared)
+                    NavigationLink { FocusTimerView() } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "timer")
+                                .font(.title2)
+                                .foregroundStyle(.cyan)
+                                .frame(width: 42, height: 42)
+                                .background(Color.cyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Таймер концентрации").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                                Text("25 минут · 50 минут · короткий перерыв").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                        }
+                        .formulaCard()
+                    }
+                    .buttonStyle(PressScaleButtonStyle())
                     StudyWebLinkRow(link: FIPIStudyLinks.mySchool)
                         .opacity(homeAppeared ? 1 : 0)
                         .offset(y: homeAppeared ? 0 : 12)
@@ -713,15 +730,74 @@ struct TopicListView: View {
     @ObservedObject private var store = StudyStore.shared
     let subject: StudySubject
     let grade: Int
+    @State private var searchText = ""
+    @State private var showUnsolvedOnly = false
+
+    private var course: PracticeCourse? { StudyLibrary.course(subject, grade: grade) }
+
+    private var filteredTopics: [PracticeTopic] {
+        guard let course else { return [] }
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return course.topics.filter { topic in
+            let solved = store.solved(in: topic.questions)
+            guard !showUnsolvedOnly || solved < topic.questions.count else { return false }
+            guard !query.isEmpty else { return true }
+
+            let theory = (topic.article ?? []).flatMap { section in
+                [section.heading] + (section.paragraphs ?? []) + (section.bullets ?? [])
+            }.joined(separator: " ")
+            let questionText = topic.questions.map(\.q).joined(separator: " ")
+            let searchable = ([topic.title, topic.summary, theory, questionText]
+                .joined(separator: " "))
+                .lowercased()
+            return searchable.contains(query)
+        }
+    }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
-                if let course = StudyLibrary.course(subject, grade: grade) {
+                if let course {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        TextField("Найти тему или вопрос", text: $searchText)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if !searchText.isEmpty {
+                            Button { searchText = "" } label: {
+                                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                            }
+                            .accessibilityLabel("Очистить поиск")
+                        }
+                    }
+                    .padding(12)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+
+                    Toggle(isOn: $showUnsolvedOnly) {
+                        Label("Только неосвоенные темы", systemImage: "book.closed")
+                            .font(.subheadline)
+                    }
+                    .tint(subject.color)
+                    .padding(.horizontal, 4)
+
                     actions(course)
-                    ForEach(course.topics) { topic in
-                        NavigationLink { TopicDetailView(topic: topic, subject: subject) } label: { topicRow(topic) }
+
+                    if filteredTopics.isEmpty {
+                        ContentUnavailableView(
+                            searchText.isEmpty ? "Все темы освоены" : "Ничего не найдено",
+                            systemImage: searchText.isEmpty ? "checkmark.seal" : "magnifyingglass",
+                            description: Text(searchText.isEmpty
+                                ? "Сними фильтр или вернись к уже пройденным темам."
+                                : "Попробуй изменить запрос или отключить фильтр неосвоенных тем.")
+                        )
+                        .padding(.vertical, 16)
+                    } else {
+                        ForEach(filteredTopics) { topic in
+                            NavigationLink { TopicDetailView(topic: topic, subject: subject) } label: {
+                                topicRow(topic)
+                            }
                             .buttonStyle(PressScaleButtonStyle())
+                        }
                     }
                 } else {
                     ContentUnavailableView("Тем пока нет", systemImage: "tray")
@@ -736,12 +812,23 @@ struct TopicListView: View {
     @ViewBuilder private func actions(_ course: PracticeCourse) -> some View {
         let all = course.allQuestions
         let mistakes = store.wrong(in: all)
+        let due = store.dueForReview(in: all)
+
         NavigationLink {
             PracticeSessionView(title: "Блиц · \(grade) класс", questions: Array(all.shuffled().prefix(10)))
         } label: {
             actionRow("Блиц: 10 случайных вопросов", "Вопросы по всем темам класса", "bolt.fill", Color.yellow)
         }
         .buttonStyle(.plain)
+
+        if !due.isEmpty {
+            NavigationLink {
+                PracticeSessionView(title: "Повторение по плану", questions: due)
+            } label: {
+                actionRow("Повторение по плану", "Наступил срок для \(due.count) вопросов", "arrow.clockwise.circle.fill", Color.cyan)
+            }
+            .buttonStyle(.plain)
+        }
 
         if !mistakes.isEmpty {
             NavigationLink {
@@ -766,13 +853,20 @@ struct TopicListView: View {
     }
 
     private func topicRow(_ topic: PracticeTopic) -> some View {
-        HStack(spacing: 12) {
+        let solved = store.solved(in: topic.questions)
+        let total = topic.questions.count
+        return HStack(spacing: 12) {
             Image(systemName: topic.icon).font(.title3).foregroundStyle(subject.color).frame(width: 34)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text(topic.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
-                Text("Верно: \(store.solved(in: topic.questions)) из \(topic.questions.count)")
-                    .font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Text("Верно: \(solved) из \(total)")
+                        .font(.caption).foregroundStyle(.secondary)
+                    ProgressView(value: Double(solved), total: Double(max(total, 1)))
+                        .tint(subject.color)
+                        .frame(maxWidth: 90)
+                }
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").foregroundStyle(.secondary)
