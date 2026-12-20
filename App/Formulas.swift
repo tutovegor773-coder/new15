@@ -12,42 +12,24 @@ private struct FormulaCardSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         let isDark = colorScheme == .dark
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         return content
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.ultraThinMaterial, in: shape)
             .background {
-                shape.fill(
-                    LinearGradient(
-                        colors: isDark
-                            ? [Color.white.opacity(0.105), Color(red: 0.05, green: 0.22, blue: 0.42).opacity(0.22), Color.purple.opacity(0.11)]
-                            : [Color.white.opacity(0.70), Color(red: 0.78, green: 0.88, blue: 1.0).opacity(0.28)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(isDark ? Color(red: 0.025, green: 0.045, blue: 0.105).opacity(0.84) : Color.white.opacity(0.60))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             .overlay {
-                shape.stroke(
-                    LinearGradient(
-                        colors: isDark
-                            ? [Color.white.opacity(0.40), Color.cyan.opacity(0.20), Color.purple.opacity(0.22), Color.white.opacity(0.08)]
-                            : [Color.white.opacity(0.95), Color.blue.opacity(0.16), Color.white.opacity(0.52)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(
+                        isDark
+                            ? LinearGradient(colors: [Color.white.opacity(0.22), Color.blue.opacity(0.22), Color.purple.opacity(0.17)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                            : LinearGradient(colors: [Color.white.opacity(0.78), Color.blue.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        lineWidth: 1
+                    )
             }
-            .overlay(alignment: .top) {
-                Capsule()
-                    .fill(LinearGradient(colors: [Color.white.opacity(isDark ? 0.36 : 0.90), .clear], startPoint: .leading, endPoint: .trailing))
-                    .frame(height: 1)
-                    .padding(.horizontal, 22)
-                    .padding(.top, 1)
-            }
-            .shadow(color: Color.black.opacity(isDark ? 0.25 : 0.07), radius: 15, x: 0, y: 7)
+            .shadow(color: Color.black.opacity(isDark ? 0.18 : 0.06), radius: 12, x: 0, y: 5)
     }
 }
 

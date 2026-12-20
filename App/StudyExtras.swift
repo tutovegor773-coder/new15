@@ -866,6 +866,13 @@ struct ExamPrepView: View {
                     examTile("Задания ЕГЭ", "Позиции КИМ, локальные примеры и ссылки на официальный банк", icon: "graduationcap.fill", color: .purple)
                 }.buttonStyle(PressScaleButtonStyle())
 
+                NavigationLink { FIPIDirectTaskExamplesView(subject: subject, kind: .oge) } label: {
+                    examTile("Прямые задания ФИПИ · ОГЭ", "Официальные ссылки из навигаторов ФИПИ", icon: "link", color: .cyan)
+                }.buttonStyle(PressScaleButtonStyle())
+                NavigationLink { FIPIDirectTaskExamplesView(subject: subject, kind: .ege) } label: {
+                    examTile("Прямые задания ФИПИ · ЕГЭ", "Карточки банка и подборки по типам заданий", icon: "arrow.up.right.square", color: .indigo)
+                }.buttonStyle(PressScaleButtonStyle())
+
                 Text("Все предметы ОГЭ и ЕГЭ").font(.headline).padding(.top, 4)
                 StudyWebLinkRow(link: StudyWebLink(title: "Предметы ОГЭ · официальный список ФИПИ", subtitle: "Русский язык, математика, физика, химия, информатика, биология, история, география, обществознание, литература, английский, немецкий, французский и испанский языки", url: "https://fipi.ru/oge/demoversii-specifikacii-kodifikatory"))
                 StudyWebLinkRow(link: StudyWebLink(title: "Предметы ЕГЭ · официальный список ФИПИ", subtitle: "Открой утверждённые документы по выбранному предмету и проверь актуальную структуру КИМ", url: "https://fipi.ru/ege/demoversii-specifikacii-kodifikatory"))
@@ -884,6 +891,11 @@ struct ExamPrepView: View {
                 StudyWebLinkRow(link: FIPIStudyLinks.egeVideoConsultations)
 
                 if subject == .math {
+                    StudyWebLinkRow(link: StudyWebLink(
+                        title: "Банк ФИПИ · ЕГЭ · базовая математика",
+                        subtitle: "Отдельный проект открытого банка для базового уровня.",
+                        url: "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8"
+                    ))
                     Text("Каталог номеров ЕГЭ по математике").font(.headline).padding(.top, 4)
                     NavigationLink { MathTaskIndexView(level: .base) } label: {
                         examTile("Базовый уровень", "21 номер · пример, разбор и мини-тест", icon: "list.number", color: .orange)
@@ -1017,6 +1029,165 @@ private enum ExamKind: String, Identifiable {
         case (.ege, _):
             return "https://ege.fipi.ru/bank/"
         }
+    }
+}
+
+
+// MARK: - Прямые задания открытого банка из навигаторов ФИПИ
+
+private struct FIPIDirectTaskLink: Decodable, Identifiable {
+    let title: String
+    let url: String
+    var id: String { url }
+    var isTaskSet: Bool {
+        url.contains("&zid=") || url.contains("?zid=")
+    }
+}
+
+private struct FIPIDirectTaskGroup: Decodable, Identifiable {
+    let exam: String
+    let subject: String
+    let title: String
+    let sourceTitle: String
+    let sourceURL: String
+    let note: String
+    let links: [FIPIDirectTaskLink]
+
+    var id: String { "\(exam)|\(subject)|\(title)" }
+
+    enum CodingKeys: String, CodingKey {
+        case exam, subject, title, links, note
+        case sourceTitle = "source_title"
+        case sourceURL = "source_url"
+    }
+}
+
+private struct FIPIDirectTaskCatalogFile: Decodable {
+    let catalogYear: Int
+    let groups: [FIPIDirectTaskGroup]
+
+    enum CodingKeys: String, CodingKey {
+        case groups
+        case catalogYear = "catalog_year"
+    }
+}
+
+private enum FIPIDirectTaskCatalog {
+    private static let allGroups: [FIPIDirectTaskGroup] = {
+        guard
+            let url = Bundle.main.url(forResource: "fipi_task_links_2026", withExtension: "json"),
+            let data = try? Data(contentsOf: url),
+            let decoded = try? JSONDecoder().decode(FIPIDirectTaskCatalogFile.self, from: data)
+        else { return [] }
+        return decoded.groups
+    }()
+
+    static func groups(subject: StudySubject, kind: ExamKind) -> [FIPIDirectTaskGroup] {
+        allGroups.filter { $0.subject == subject.rawValue && $0.exam == kind.rawValue }
+    }
+}
+
+private struct FIPIDirectTaskExamplesView: View {
+    let subject: StudySubject
+    let kind: ExamKind
+
+    @State private var search = ""
+
+    private var groups: [FIPIDirectTaskGroup] {
+        let all = FIPIDirectTaskCatalog.groups(subject: subject, kind: kind)
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !query.isEmpty else { return all }
+        return all.compactMap { group in
+            let links = group.links.filter { $0.title.lowercased().contains(query) }
+            if group.title.lowercased().contains(query) {
+                return group
+            }
+            guard !links.isEmpty else { return nil }
+            return FIPIDirectTaskGroup(
+                exam: group.exam,
+                subject: group.subject,
+                title: group.title,
+                sourceTitle: group.sourceTitle,
+                sourceURL: group.sourceURL,
+                note: group.note,
+                links: links
+            )
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 13) {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("\(subject.title) · \(kind.rawValue)")
+                        .font(.title2.bold())
+                    Text("Прямые ссылки на задания открытого банка, которые ФИПИ указывает в своих навигаторах подготовки.")
+                        .font(.subheadline)
+                    Text("Подборки основаны на навигаторах ФИПИ 2026 года. Это примеры для тренировки, а не утверждение, что задания или их нумерация совпадают с КИМ-2027.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .formulaCard()
+
+                TextField("Поиск по номеру или типу задания", text: $search)
+                    .textFieldStyle(.roundedBorder)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+
+                if groups.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Подтверждённые прямые ссылки пока не добавлены", systemImage: "info.circle")
+                            .font(.headline)
+                        Text("Для этого предмета используй официальный банк по предмету и проверяй соответствие номера позиции по спецификации нужного года. Приложение не придумывает QID.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .formulaCard()
+                } else {
+                    ForEach(groups) { group in
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(group.title).font(.headline)
+                            Text(group.note).font(.footnote).foregroundStyle(.secondary)
+
+                            ForEach(group.links) { item in
+                                StudyWebLinkRow(link: StudyWebLink(
+                                    title: item.title,
+                                    subtitle: item.isTaskSet
+                                        ? "Официальная подборка заданий из навигатора ФИПИ-2026"
+                                        : "Прямая карточка открытого банка · источник: \(group.sourceTitle)",
+                                    url: item.url
+                                ))
+                            }
+
+                            StudyWebLinkRow(link: StudyWebLink(
+                                title: "Открыть исходный навигатор ФИПИ",
+                                subtitle: group.sourceTitle,
+                                url: group.sourceURL
+                            ))
+                        }
+                        .formulaCard()
+                    }
+                }
+
+                Text("Официальные документы на 2027 год")
+                    .font(.headline)
+                    .padding(.top, 4)
+                StudyWebLinkRow(link: StudyWebLink(
+                    title: "Демоверсия и спецификация · \(kind.rawValue) · 2027",
+                    subtitle: "Проверяй актуальную структуру, номера позиций и критерии.",
+                    url: kind.demoURL
+                ))
+                StudyWebLinkRow(link: StudyWebLink(
+                    title: "Открытый банк ФИПИ · \(kind.rawValue)",
+                    subtitle: "Официальный динамический банк заданий.",
+                    url: kind.bankURL(for: subject)
+                ))
+            }
+            .padding()
+        }
+        .background(BackgroundView())
+        .navigationTitle("Задания ФИПИ")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

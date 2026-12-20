@@ -1501,43 +1501,26 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
     }
 
     private var gameContent: some View {
-        GeometryReader { proxy in
-            let reservedHeight: CGFloat = gameOver && !showMateAnnouncement ? 290 : 250
-            let boardSide = max(150, min(proxy.size.width - 24, min(380, proxy.size.height - reservedHeight)))
-
-            VStack(spacing: 7) {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 9) {
                 clockCard(title: "КОМПЬЮТЕР", seconds: playerColor == .white ? blackSeconds : whiteSeconds,
                           active: position.turn != playerColor && !gameOver,
                           color: playerColor.opposite)
-                    .frame(maxWidth: .infinity)
-
                 chessBoard
-                    .frame(width: boardSide, height: boardSide)
-                    .layoutPriority(1)
-
                 clockCard(title: "ВЫ", seconds: playerColor == .white ? whiteSeconds : blackSeconds,
                           active: position.turn == playerColor && !gameOver,
                           color: playerColor)
-                    .frame(maxWidth: .infinity)
-
                 moveStatusCard
-                    .frame(maxWidth: .infinity)
-
                 gameControls
-
                 if gameOver && !showMateAnnouncement {
                     Text(flagFallen == nil ? position.status(using: legalCache, repetitionCount: repetitionCount) : "Время вышло. Победили \(flagFallen == .white ? "чёрные" : "белые")")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.orange)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
+                        .font(.headline).foregroundStyle(.orange).multilineTextAlignment(.center)
                         .glassCard()
                 }
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-            .clipped()
+            .padding(.top, 8)
+            .padding(.bottom, 14)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
