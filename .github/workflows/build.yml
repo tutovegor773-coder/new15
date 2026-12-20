@@ -3,7 +3,7 @@ name: SchoolPlanner iOS build
 on:
   workflow_dispatch:
   push:
-    branches: [main, master, schoolplanner-v11-150-features]
+    branches: [main, master, schoolplanner-v12-150-liquid-glass]
   pull_request:
     branches: [main, master]
 
