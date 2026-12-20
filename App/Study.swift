@@ -202,9 +202,13 @@ enum NotificationIcon {
 final class StudyStore: ObservableObject {
     static let shared = StudyStore()
 
-    /// 1 — на последний ответ дан верный, 0 — неверный.
+    /// 1 — последний ответ верный, 0 — неверный.
     @Published private(set) var results: [String: Int]
     @Published private(set) var todayCount: Int
+    /// Время следующего повторения для каждого вопроса (Unix time).
+    @Published private(set) var reviewDates: [String: TimeInterval]
+    /// Текущий интервал интервального повторения в днях.
+    private var reviewIntervals: [String: Int]
     private var todayDay: String
     private var lastDay: String
     private var streakValue: Int
@@ -213,6 +217,8 @@ final class StudyStore: ObservableObject {
         let d = UserDefaults.standard
         results = (d.dictionary(forKey: "study.results") as? [String: Int]) ?? [:]
         todayCount = d.integer(forKey: "study.todayCount")
+        reviewDates = (d.dictionary(forKey: "study.reviewDates") as? [String: TimeInterval]) ?? [:]
+        reviewIntervals = (d.dictionary(forKey: "study.reviewIntervals") as? [String: Int]) ?? [:]
         todayDay = d.string(forKey: "study.todayDay") ?? ""
         lastDay = d.string(forKey: "study.lastDay") ?? ""
         streakValue = d.integer(forKey: "study.streak")
@@ -229,17 +235,24 @@ final class StudyStore: ObservableObject {
     }
 
     var answeredToday: Int { todayDay == DayKey.string(Date()) ? todayCount : 0 }
-
     var totalCorrect: Int { results.values.filter { $0 == 1 }.count }
     var wrongCount: Int { results.values.filter { $0 == 0 }.count }
 
     func solved(in list: [PracticeQuestion]) -> Int { list.filter { results[$0.id] == 1 }.count }
-
     func wrong(in list: [PracticeQuestion]) -> [PracticeQuestion] { list.filter { results[$0.id] == 0 } }
+
+    /// Возвращает вопросы, срок повторения которых уже наступил.
+    func dueForReview(in list: [PracticeQuestion], now: Date = Date()) -> [PracticeQuestion] {
+        let timestamp = now.timeIntervalSince1970
+        return list
+            .filter { (reviewDates[$0.id] ?? .infinity) <= timestamp }
+            .sorted { (reviewDates[$0.id] ?? .infinity) < (reviewDates[$1.id] ?? .infinity) }
+    }
 
     func record(_ id: String, correct: Bool) {
         let d = UserDefaults.standard
-        let today = DayKey.string(Date())
+        let now = Date()
+        let today = DayKey.string(now)
         if todayDay != today {
             streakValue = (lastDay == Self.yesterdayKey()) ? streakValue + 1 : 1
             lastDay = today
@@ -248,8 +261,18 @@ final class StudyStore: ObservableObject {
         }
         todayCount += 1
         results[id] = correct ? 1 : 0
+
+        // Успешное воспроизведение удваивает интервал: 1 → 2 → 4 → 8 → 16 → 30 дней.
+        // Ошибка сбрасывает интервал до одного дня, чтобы вопрос вернулся раньше.
+        let previous = reviewIntervals[id] ?? 0
+        let interval = correct ? min(previous == 0 ? 1 : previous * 2, 30) : 1
+        reviewIntervals[id] = interval
+        reviewDates[id] = now.addingTimeInterval(TimeInterval(interval) * 86_400).timeIntervalSince1970
+
         d.set(results, forKey: "study.results")
         d.set(todayCount, forKey: "study.todayCount")
+        d.set(reviewDates, forKey: "study.reviewDates")
+        d.set(reviewIntervals, forKey: "study.reviewIntervals")
         d.set(todayDay, forKey: "study.todayDay")
         d.set(lastDay, forKey: "study.lastDay")
         d.set(streakValue, forKey: "study.streak")
@@ -257,11 +280,14 @@ final class StudyStore: ObservableObject {
 
     func resetAll() {
         let d = UserDefaults.standard
-        for key in ["study.results", "study.todayCount", "study.todayDay", "study.lastDay", "study.streak"] {
+        for key in ["study.results", "study.todayCount", "study.reviewDates", "study.reviewIntervals",
+                    "study.todayDay", "study.lastDay", "study.streak"] {
             d.removeObject(forKey: key)
         }
         results = [:]
         todayCount = 0
+        reviewDates = [:]
+        reviewIntervals = [:]
         todayDay = ""
         lastDay = ""
         streakValue = 0
@@ -331,6 +357,10 @@ struct StudyHomeView: View {
     @State private var homeAppeared = false
     private let cols = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
+    private var dueReviewQuestions: [PracticeQuestion] {
+        store.dueForReview(in: StudyLibrary.allQuestions())
+    }
+
     private var greeting: String {
         switch Calendar.current.component(.hour, from: Date()) {
         case 5..<12: return "Доброе утро"
@@ -352,6 +382,26 @@ struct StudyHomeView: View {
                         .opacity(homeAppeared ? 1 : 0)
                         .scaleEffect(homeAppeared ? 1 : 0.96)
                         .animation(.spring(response: 0.55, dampingFraction: 0.78).delay(0.06), value: homeAppeared)
+                    if !dueReviewQuestions.isEmpty {
+                        NavigationLink {
+                            PracticeSessionView(title: "Повторение по плану", questions: dueReviewQuestions)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "arrow.clockwise.circle.fill")
+                                    .font(.title2)
+                                    .foregroundStyle(.cyan)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Повторить по плану").font(.subheadline.weight(.bold)).foregroundStyle(.primary)
+                                    Text("\(dueReviewQuestions.count) вопросов готовы к повторению")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                            }
+                            .formulaCard()
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
+                    }
                     HStack(spacing: 10) {
                         NavigationLink { ExamPrepView(subject: .math) } label: {
                             quickAccessTile("ОГЭ / ЕГЭ", subtitle: "Задания", icon: "star.fill", tint: .orange)

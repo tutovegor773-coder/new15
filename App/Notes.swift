@@ -110,14 +110,30 @@ struct NotesView: View {
     @State private var filter = 0          // 0 — актуальные, 1 — выполненные, 2 — все
     @State private var editing: Note?
     @State private var preview: PreviewItem?
+    @State private var searchText = ""
+    @State private var showOverdueOnly = false
 
     private var shown: [Note] {
-        model.data.notes.filter { n in
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let today = Calendar.current.startOfDay(for: Date())
+        return model.data.notes.filter { note in
+            let matchesStatus: Bool
             switch filter {
-            case 0: return !n.done
-            case 1: return n.done
-            default: return true
+            case 0: matchesStatus = !note.done
+            case 1: matchesStatus = note.done
+            default: matchesStatus = true
             }
+            guard matchesStatus else { return false }
+
+            if showOverdueOnly {
+                guard !note.done, let date = note.date, date < today else { return false }
+            }
+            guard !query.isEmpty else { return true }
+            let searchable = [
+                note.title, note.text, note.subject,
+                note.attachments.map(\.title).joined(separator: " ")
+            ].joined(separator: " ").lowercased()
+            return searchable.contains(query)
         }
     }
 
@@ -134,12 +150,21 @@ struct NotesView: View {
                 }
                 .listRowBackground(Color.clear)
 
+                Section {
+                    Toggle(isOn: $showOverdueOnly) {
+                        Label("Только просроченные", systemImage: "calendar.badge.exclamationmark")
+                    }
+                    .disabled(filter == 1)
+                }
+                .listRowBackground(Color.clear)
+
                 if shown.isEmpty {
                     VStack(spacing: 10) {
-                        Image(systemName: "note.text").font(.system(size: 44)).foregroundStyle(.secondary)
-                        Text(filter == 1 ? "Выполненных заметок пока нет" : "Заметок пока нет")
+                        Image(systemName: searchText.isEmpty && !showOverdueOnly ? "note.text" : "magnifyingglass")
+                            .font(.system(size: 44)).foregroundStyle(.secondary)
+                        Text(emptyTitle)
                             .font(.headline)
-                        Text("Нажмите «+», чтобы записать домашнее задание или напоминание. К заметке можно прикрепить фото и файлы.")
+                        Text(emptyMessage)
                             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
@@ -148,18 +173,19 @@ struct NotesView: View {
                     .listRowSeparator(.hidden)
                 }
 
-                ForEach(shown) { n in
-                    NoteCard(note: n, onOpen: { editing = n }, onPreview: { preview = PreviewItem(url: $0) })
+                ForEach(shown) { note in
+                    NoteCard(note: note, onOpen: { editing = note }, onPreview: { preview = PreviewItem(url: $0) })
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
                         .swipeActions {
-                            Button(role: .destructive) { model.deleteNote(n) } label: {
+                            Button(role: .destructive) { model.deleteNote(note) } label: {
                                 Label("Удалить", systemImage: "trash")
                             }
                         }
                 }
             }
+            .searchable(text: $searchText, prompt: "Поиск по заметкам и предметам")
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(BackgroundView())
@@ -182,6 +208,18 @@ struct NotesView: View {
             .sheet(item: $editing) { NoteEditor(note: $0) }
             .sheet(item: $preview) { QuickLookView(url: $0.url).ignoresSafeArea() }
         }
+    }
+
+    private var emptyTitle: String {
+        if !searchText.isEmpty { return "Ничего не найдено" }
+        if showOverdueOnly { return "Просроченных заметок нет" }
+        return filter == 1 ? "Выполненных заметок пока нет" : "Заметок пока нет"
+    }
+
+    private var emptyMessage: String {
+        if !searchText.isEmpty { return "Попробуй изменить запрос или выбери другой фильтр." }
+        if showOverdueOnly { return "Все заметки с датой сейчас выполнены или ещё не просрочены." }
+        return "Нажмите «+», чтобы записать домашнее задание или напоминание. К заметке можно прикрепить фото и файлы."
     }
 }
 
