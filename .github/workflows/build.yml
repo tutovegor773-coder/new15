@@ -146,10 +146,23 @@ jobs:
           test -f "$APP/english_10.json"
           test -f "$APP/english_11.json"
           test -f "$APP/Assets.car"
-
-          ldid -SApp/SchoolPlanner.entitlements "$APP/SchoolPlanner"
           test -d "$APP/PlugIns/SchoolPlannerWidget.appex"
           WIDGET="$APP/PlugIns/SchoolPlannerWidget.appex"
+
+          # Check generated Info.plist values, not only project.yml settings.
+          EXPECTED_VERSION="$(grep "^    MARKETING_VERSION:" project.yml | head -n 1 | cut -d '"' -f 2)"
+          EXPECTED_BUILD="$(grep "^    CURRENT_PROJECT_VERSION:" project.yml | head -n 1 | cut -d '"' -f 2)"
+          APP_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")"
+          APP_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")"
+          WIDGET_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$WIDGET/Info.plist")"
+          WIDGET_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$WIDGET/Info.plist")"
+          test "$APP_VERSION" = "$EXPECTED_VERSION"
+          test "$APP_BUILD" = "$EXPECTED_BUILD"
+          test "$WIDGET_VERSION" = "$EXPECTED_VERSION"
+          test "$WIDGET_BUILD" = "$EXPECTED_BUILD"
+          echo "App and widget versions: $APP_VERSION ($APP_BUILD)"
+
+          ldid -SApp/SchoolPlanner.entitlements "$APP/SchoolPlanner"
           ldid -SWidget/SchoolPlannerWidget.entitlements "$WIDGET/SchoolPlannerWidget"
           ldid -e "$APP/SchoolPlanner"
           ldid -e "$WIDGET/SchoolPlannerWidget"
