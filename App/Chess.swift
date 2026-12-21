@@ -1311,12 +1311,11 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                 else if phase != .active { audio.stop() }
             }
             .task(id: gameStarted) { await runClock() }
-            .overlay(alignment: .top) {
-                if showWelcome {
+            .overlay {
+                if showWelcome && !gameStarted {
                     chessWelcomeToast
-                        .padding(.horizontal, 18)
-                        .padding(.top, 8)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .padding(.horizontal, 24)
+                        .transition(.scale(scale: 0.94).combined(with: .opacity))
                         .zIndex(20)
                 }
             }
@@ -1327,25 +1326,37 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
     }
 
     private var chessWelcomeToast: some View {
-        Text("Давай улучшим стратегическое мышление")
-            .font(.subheadline.weight(.bold))
-            .foregroundStyle(Color.white)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 22)
-            .padding(.vertical, 14)
-            .background(
-                Capsule().fill(LinearGradient(
-                    colors: [model.data.background.accent,
-                             model.data.background.accent.mixed(with: .black, 0.35)],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                ))
-            )
-            .shadow(color: model.data.background.accent.opacity(0.35), radius: 12, y: 6)
-            .padding(.top, 10)
-            .frame(maxWidth: 370)
-            .allowsHitTesting(false)
+        VStack(spacing: 12) {
+            Image(systemName: "crown.fill")
+                .font(.system(size: 38, weight: .semibold))
+                .foregroundStyle(LinearGradient(colors: [Color(red: 0.88, green: 0.70, blue: 1.0), .cyan], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .shadow(color: .purple.opacity(0.55), radius: 14)
+            Text("Давай улучшим\nстратегическое мышление")
+                .font(.title3.weight(.bold))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.white)
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { showWelcome = false }
+                startGame()
+            } label: {
+                Label("Начать игру", systemImage: "play.fill")
+                    .font(.headline.weight(.bold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .foregroundStyle(.white)
+                    .background(LinearGradient(colors: [Color.purple, Color(red: 0.35, green: 0.43, blue: 1.0)], startPoint: .leading, endPoint: .trailing), in: Capsule())
+            }
+            .buttonStyle(PressScaleButtonStyle())
+            Button("Настроить партию") {
+                withAnimation(.easeOut(duration: 0.2)) { showWelcome = false }
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.white.opacity(0.82))
+        }
+        .padding(20)
+        .frame(maxWidth: 310)
+        .liquidGlassSurface(cornerRadius: 26, tint: .purple)
+        .shadow(color: .purple.opacity(0.28), radius: 28, y: 12)
     }
 
     private var mateAnnouncementLayer: some View {
@@ -1413,14 +1424,134 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
     }
 
     private func showChessWelcome() {
+        guard !gameStarted else { return }
         withAnimation(.spring(response: 0.48, dampingFraction: 0.78)) { showWelcome = true }
-        Task {
-            try? await Task.sleep(nanoseconds: 2_700_000_000)
-            withAnimation(.easeInOut(duration: 0.35)) { showWelcome = false }
-        }
+    }
+
+    private var setupBoardPreview: some View {
+        Chess3DBoardView(
+            position: .initial,
+            playerColor: playerColor,
+            theme: theme,
+            pieceStyle: pieceStyle,
+            selected: nil,
+            targets: [],
+            lastMove: nil,
+            hintMove: nil,
+            onSquareTap: { _ in }
+        )
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: .infinity)
+        .background(Color.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(theme.frameHighlight.opacity(0.46), lineWidth: 1.2))
+        .shadow(color: .black.opacity(0.58), radius: 20, x: 0, y: 12)
+        .accessibilityLabel("Предпросмотр закреплённой трёхмерной шахматной доски")
     }
 
     private var setupContent: some View {
+        GeometryReader { proxy in
+            let boardSide = max(210, min(proxy.size.width - 18, proxy.size.height * 0.49))
+
+            VStack(spacing: 8) {
+                setupBoardPreview
+                    .frame(width: boardSide, height: boardSide)
+                    .layoutPriority(2)
+
+                VStack(spacing: 8) {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Сложность соперника")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Picker("Сложность", selection: $difficulty) {
+                                ForEach(1...10, id: \.self) { level in
+                                    Text("\(level) · \(difficultyName(level))").tag(level)
+                                }
+                            }
+                            .pickerStyle(.menu)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Цвет фигур")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Picker("Ваш цвет", selection: $playerColor) {
+                                Text("Белые").tag(ChessColor.white)
+                                Text("Чёрные").tag(ChessColor.black)
+                            }
+                            .pickerStyle(.segmented)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Стиль доски")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(ChessBoardTheme.allCases) { option in
+                                    Button { withAnimation(.easeInOut(duration: 0.22)) { theme = option } } label: {
+                                        ChessThemePreview(theme: option, selected: theme == option)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("Тема доски: \(option.rawValue)")
+                                }
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
+
+                    HStack {
+                        Text("Стиль фигур")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Picker("Фигуры", selection: $pieceStyle) {
+                            ForEach(ChessPieceStyle.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.menu)
+                    }
+
+                    HStack(spacing: 12) {
+                        Toggle(isOn: $audio.musicEnabled) {
+                            Label("Музыка", systemImage: "music.note")
+                        }
+                        Toggle(isOn: $audio.soundsEnabled) {
+                            Label("Звуки", systemImage: "waveform")
+                        }
+                    }
+                    .font(.caption.weight(.medium))
+
+                    Button(action: startGame) {
+                        Label("Начать игру", systemImage: "play.fill")
+                            .font(.headline.weight(.bold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .foregroundStyle(.white)
+                            .background(LinearGradient(colors: [Color.purple, Color(red: 0.43, green: 0.34, blue: 0.90)], startPoint: .leading, endPoint: .trailing), in: Capsule())
+                    }
+                    .buttonStyle(PressScaleButtonStyle())
+                }
+                .padding(11)
+                .liquidGlassSurface(cornerRadius: 22, tint: .purple)
+                .frame(maxWidth: boardSide)
+                .frame(maxWidth: .infinity)
+
+                Text("10 минут каждому · музыка и звуки настраиваются отдельно")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .clipped()
+        }
+    }
+
+
         ScrollView {
             VStack(spacing: 18) {
                 VStack(spacing: 9) {

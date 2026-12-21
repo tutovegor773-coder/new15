@@ -13,8 +13,9 @@ required = {
     "revolved 3D piece bodies": "latheGeometry(profile:",
     "extruded horse head": "SCNShape(path: path, extrusionDepth:",
     "3D camera": "SCNCamera()",
-    "real lighting": "keyLight.castsShadow = true",
     "fixed camera controls": "view.allowsCameraControl = false",
+    "infinite space floor": "SCNFloor()",
+    "real lighting": "keyLight.castsShadow = true",
     "60 FPS target": "view.preferredFramesPerSecond = 60",
     "idle rendering pause": "view.isPlaying = false",
 }
@@ -26,6 +27,21 @@ if "ChessPieceSilhouette" in text or "ChessPieceView" in text:
     missing.append("legacy 2D chess-piece renderer still present")
 if missing:
     raise SystemExit("3D chess validation failed: " + ", ".join(missing))
+
+# The setup screen also keeps a full 3D board visible above compact settings.
+setup_start = text.index("private var setupBoardPreview: some View {")
+setup_end = text.index("private var gameContent: some View {", setup_start)
+setup_view = text[setup_start:setup_end]
+setup_requirements = {
+    "3D preview board": "Chess3DBoardView(",
+    "compact setup controls": "Стиль доски",
+    "start action on the setup screen": "Button(action: startGame)",
+}
+missing_setup = [label for label, token in setup_requirements.items() if token not in setup_view]
+if missing_setup:
+    raise SystemExit("Chess setup validation failed: " + ", ".join(missing_setup))
+for label in setup_requirements:
+    print(f"Chess setup OK: {label}")
 
 # The in-game board must remain fixed; only setupContent is allowed to scroll.
 game_start = text.index("private var gameContent: some View {")
