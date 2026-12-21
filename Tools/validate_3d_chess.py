@@ -28,16 +28,23 @@ if "ChessPieceSilhouette" in text or "ChessPieceView" in text:
 if missing:
     raise SystemExit("3D chess validation failed: " + ", ".join(missing))
 
-# The setup screen also keeps a full 3D board visible above compact settings.
-setup_start = text.index("private var setupBoardPreview: some View {")
-setup_end = text.index("private var gameContent: some View {", setup_start)
+# The setup screen is intentionally board-free. The large 3D board appears
+# only after the user starts a game; validate the setup controls separately.
+setup_start = text.index("private var setupContent: some View {")
+setup_end = text.index("private func setupPicker", setup_start)
 setup_view = text[setup_start:setup_end]
 setup_requirements = {
-    "3D preview board": "Chess3DBoardView(",
-    "compact setup controls": "Стиль доски",
+    "board-free setup screen": "Твой следующий ход",
+    "compact board theme controls": "Оформление доски",
+    "difficulty selector": "Picker(\"Сложность\", selection: $difficulty)",
+    "player color selector": "Picker(\"Ваш цвет\", selection: $playerColor)",
+    "piece style selector": "Picker(\"Стиль фигур\", selection: $pieceStyle)",
+    "music and sound toggles": "Toggle(isOn: $audio.musicEnabled)",
     "start action on the setup screen": "Button(action: startGame)",
 }
 missing_setup = [label for label, token in setup_requirements.items() if token not in setup_view]
+if "Chess3DBoardView(" in setup_view:
+    missing_setup.append("setup screen must not render a chessboard preview")
 if missing_setup:
     raise SystemExit("Chess setup validation failed: " + ", ".join(missing_setup))
 for label in setup_requirements:
