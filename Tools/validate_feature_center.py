@@ -33,16 +33,19 @@ integration_files = {
         'FeatureCategoryLink(group: "История и общество"',
     ],
     "App/Views.swift": [
-        "FeatureCenter150View()",
         'FeatureCenter150View(initialGroup: "Планирование")',
+        'FeatureCategoryLink(group: "Планирование"',
         'FeatureCategoryLink(group: "Память и концентрация"',
     ],
-    "App/Notes.swift": ['FeatureCenter150View(initialGroup: "Личное пространство")'],
-    "App/Chess.swift": ['FeatureCenter150View(initialGroup: "Шахматы")'],
+    "App/Notes.swift": ['FeatureCategoryLink(group: "Личное пространство"'],
+    "App/Chess.swift": ['FeatureCategoryLink(group: "Шахматы"'],
 }
 for path, tokens in integration_files.items():
     content = Path(path).read_text(encoding="utf-8")
     missing_tokens = [token for token in tokens if token not in content]
     if missing_tokens:
         raise SystemExit(f"Feature tools are not integrated in {path}: " + ", ".join(missing_tokens))
-print("Feature category entry points: OK across study, today, week, notes, chess and More")
+more = Path("App/Views.swift").read_text(encoding="utf-8")
+if "150 инструментов" in more:
+    raise SystemExit("The standalone 150-tools tile must be removed from More")
+print("Feature category entry points: OK across study, today, week, notes and chess; no central hub tile")
