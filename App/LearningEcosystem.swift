@@ -2562,9 +2562,10 @@ private struct TutorConnectionSettingsView: View {
                     TextField("Название модели", text: $model)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    SecureField("API-ключ", text: $key)
-                    Text("Ключ хранится в системном Keychain. Для публичного сервиса используй собственный защищённый сервер-посредник; не встраивай секреты в исходники приложения.")
+                    SecureField("Токен доступа Worker", text: $key)
+                    Text("Рекомендуемый вариант SchoolPlanner: укажи адрес своего Cloudflare Worker с путём /v1/chat/completions, имя модели из настроек сервера и токен доступа приложения. Ключ настоящего ИИ-провайдера хранится только на сервере. В поле ниже вводится токен Worker, а не ключ провайдера.")
                         .font(.caption).foregroundStyle(.secondary)
+                    Link("Инструкция по запуску сервера", destination: URL(string: "https://github.com/tutovegor773-coder/new15/blob/schoolplanner-v12-150-liquid-glass/AI_TUTOR_DEPLOY.md")!)
                     Button {
                         testConnection()
                     } label: {
