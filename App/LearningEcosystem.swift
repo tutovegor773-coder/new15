@@ -2394,9 +2394,15 @@ private enum TutorConfiguration {
     }
 
     static func save(endpoint: String, model: String, key: String) -> Bool {
-        UserDefaults.standard.set(endpoint.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "schoolplanner.tutor.endpoint")
-        UserDefaults.standard.set(model.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "schoolplanner.tutor.model")
-        return TutorKeychain.save(key.trimmingCharacters(in: .whitespacesAndNewlines))
+        let cleanEndpoint = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanModel = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanEndpoint.isEmpty, !cleanModel.isEmpty, !cleanKey.isEmpty else { return false }
+        // Сначала сохраняем секрет; настройки не меняются, если Keychain отклонил запись.
+        guard TutorKeychain.save(cleanKey) else { return false }
+        UserDefaults.standard.set(cleanEndpoint, forKey: "schoolplanner.tutor.endpoint")
+        UserDefaults.standard.set(cleanModel, forKey: "schoolplanner.tutor.model")
+        return true
     }
 }
 
