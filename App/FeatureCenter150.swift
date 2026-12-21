@@ -306,6 +306,8 @@ private struct SP150DetailView: View {
     @State private var duration = 25
     @State private var priority = "Средний"
     @State private var reminderEnabled = true
+    @State private var examSubject: StudySubject = .math
+    @State private var isResultSaved = false
     @State private var toolOutput: String?
 
     private var prompts: (String, String, String) {
@@ -336,6 +338,13 @@ private struct SP150DetailView: View {
                 Section("Рабочая область") {
                     TextField(prompts.0, text: $firstValue)
                     TextField(prompts.1, text: $secondValue)
+                    if item.group == "Экзамены" {
+                        Picker("Предмет", selection: $examSubject) {
+                            ForEach(StudySubject.allCases) { subject in
+                                Text(subject.title).tag(subject)
+                            }
+                        }
+                    }
                     if ["Планирование", "Личное пространство", "Экзамены"].contains(item.group) {
                         DatePicker("Дата или срок", selection: $dueDate, displayedComponents: .date)
                     }
@@ -377,6 +386,24 @@ private struct SP150DetailView: View {
                 if let toolOutput {
                     Section("Результат работы") {
                         Text(toolOutput).font(.body).textSelection(.enabled)
+                        Button {
+                            let name = firstValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                            let safeName = name.isEmpty ? item.title : name
+                            model.saveNote(Note(
+                                title: "Результат: \(item.title) — \(safeName)",
+                                text: toolOutput,
+                                subject: item.group,
+                                kind: .material
+                            ))
+                            isResultSaved = true
+                        } label: {
+                            Label(isResultSaved ? "Сохранено в материалы" : "Сохранить результат в материалы",
+                                  systemImage: isResultSaved ? "checkmark.circle.fill" : "bookmark")
+                        }
+                        .disabled(isResultSaved)
+                        ShareLink(item: toolOutput) {
+                            Label("Поделиться результатом", systemImage: "square.and.arrow.up")
+                        }
                     }
                 }
 
@@ -412,7 +439,7 @@ private struct SP150DetailView: View {
                 NavigationLink { ChemistrySimulationView() } label: { Label("Химическая модель реакции", systemImage: "testtube.2") }
             }
         case "Экзамены":
-            NavigationLink { ExamPrepView(subject: .math) } label: { Label("Открыть подготовку к ОГЭ и ЕГЭ", systemImage: "graduationcap") }
+            NavigationLink { ExamPrepView(subject: examSubject) } label: { Label("Открыть подготовку к ОГЭ и ЕГЭ", systemImage: "graduationcap") }
         case "Математика":
             NavigationLink { ExamPrepView(subject: .math) } label: { Label("Открыть задания по математике", systemImage: "function") }
         case "Языки":
@@ -439,6 +466,8 @@ private struct SP150DetailView: View {
     }
 
     private func runTool() {
+        isResultSaved = false
+        toolOutput = nil
         let a = firstValue.trimmingCharacters(in: .whitespacesAndNewlines)
         let b = secondValue.trimmingCharacters(in: .whitespacesAndNewlines)
         let extra = details.trimmingCharacters(in: .whitespacesAndNewlines)

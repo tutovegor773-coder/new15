@@ -1842,16 +1842,16 @@ struct ChessTacticsView: View {
         )
     ]
 
-    @State private var puzzleIndex = 0
+    @AppStorage("schoolplanner.chess.tactics.index.v1") private var puzzleIndex = 0
     @State private var position = ChessPosition.initial
     @State private var selectedSquare: Int?
     @State private var solved = false
     @State private var feedback = ""
-    @State private var solvedCount = 0
+    @AppStorage("schoolplanner.chess.tactics.solved.v1") private var solvedCount = 0
     @State private var engineLine: String?
     @State private var isFindingMate = false
 
-    private var puzzle: ChessPuzzle { puzzles[puzzleIndex] }
+    private var puzzle: ChessPuzzle { puzzles[min(max(puzzleIndex, 0), puzzles.count - 1)] }
     private var legalMoves: [ChessMove] { position.legalMoves() }
 
     var body: some View {
@@ -1950,6 +1950,7 @@ struct ChessTacticsView: View {
     }
 
     private func loadPuzzle() {
+        puzzleIndex = min(max(puzzleIndex, 0), puzzles.count - 1)
         position = ChessPosition(fenString: puzzle.fen) ?? .initial
         selectedSquare = nil
         solved = false

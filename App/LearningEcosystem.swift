@@ -517,6 +517,13 @@ private struct DailyAttemptStat: Identifiable {
     var accuracy: Double { total == 0 ? 0 : Double(correct) / Double(total) * 100 }
 }
 
+private struct StudyRepeatedError: Identifiable {
+    let id: String
+    let subject: String
+    let topic: String
+    let misses: Int
+}
+
 struct StudyAnalyticsView: View {
     @ObservedObject private var store = StudyStore.shared
     @StateObject private var flashcards = FlashcardStore.shared
@@ -606,6 +613,26 @@ struct StudyAnalyticsView: View {
                   let value = totals[day], value.total > 0 else { return nil }
             return DailyAttemptStat(day: day, correct: value.correct, total: value.total)
         }
+    }
+
+    private var repeatedErrors: [StudyRepeatedError] {
+        let grouped = Dictionary(grouping: store.attempts, by: \.questionID)
+        return grouped.compactMap { entry -> StudyRepeatedError? in
+            let questionID = entry.key
+            let attempts = entry.value
+            guard let latest = attempts.max(by: { $0.date < $1.date }),
+                  !latest.isCorrect else { return nil }
+            let misses = attempts.filter { !$0.isCorrect }.count
+            guard misses >= 2 else { return nil }
+            let legacy = Self.topicLookup[questionID]
+            return StudyRepeatedError(
+                id: questionID,
+                subject: latest.subject ?? legacy?.subject ?? "Общее",
+                topic: latest.topic ?? legacy?.topic ?? "Другие задания",
+                misses: misses
+            )
+        }
+        .sorted { $0.misses > $1.misses }
     }
 
     private var attemptsInPeriod: Int {
@@ -742,6 +769,29 @@ struct StudyAnalyticsView: View {
                         }
                         .padding(16).liquidGlassSurface(cornerRadius: 18, tint: .purple)
                     }
+
+                    if !repeatedErrors.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Повторяющиеся ошибки").font(.headline)
+                            Text("Показываются задания с двумя и более неверными попытками, если последний сохранённый ответ пока неверный.")
+                                .font(.caption).foregroundStyle(.secondary)
+                            ForEach(Array(repeatedErrors.prefix(5))) { item in
+                                HStack(alignment: .top) {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(item.topic).font(.subheadline.weight(.semibold))
+                                        Text(item.subject).font(.caption2).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Text("\(item.misses) ошибок")
+                                        .font(.caption.bold().monospacedDigit()).foregroundStyle(.orange)
+                                }
+                                .padding(10)
+                                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+                            }
+                        }
+                        .padding(16).liquidGlassSurface(cornerRadius: 18, tint: .orange)
+                    }
+
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Карточки").font(.headline)
@@ -1286,6 +1336,11 @@ private enum LabExperiment: String, CaseIterable, Identifiable {
     case pressure = "Давление"
     case density = "Плотность"
     case heat = "Количество теплоты"
+    case oscillations = "Гармонические колебания"
+    case wave = "Механическая волна"
+    case optics = "Отражение света"
+    case magnetism = "Магнитное поле тока"
+    case parallelCircuit = "Параллельное соединение проводников"
     var id: String { rawValue }
 
     var question: String {
@@ -1297,6 +1352,11 @@ private enum LabExperiment: String, CaseIterable, Identifiable {
         case .pressure: "Что произойдёт с давлением, если площадь опоры удвоить при прежней силе?"
         case .density: "Как изменится плотность, если масса увеличится вдвое при постоянном объёме?"
         case .heat: "Как изменится количество теплоты при удвоении изменения температуры?"
+        case .oscillations: "Как изменится период колебаний, если частоту увеличить в два раза?"
+        case .wave: "Как изменится длина волны при удвоении частоты, если скорость распространения постоянна?"
+        case .optics: "Чему равен угол отражения света от плоского зеркала?"
+        case .magnetism: "Как изменится магнитная индукция около прямого проводника, если силу тока удвоить?"
+        case .parallelCircuit: "Чему равен общий ток в параллельной цепи?"
         }
     }
 
@@ -1309,6 +1369,10 @@ private enum LabExperiment: String, CaseIterable, Identifiable {
         case .pressure: ["Уменьшится вдвое", "Удвоится", "Не изменится"]
         case .density: ["Увеличится вдвое", "Уменьшится вдвое", "Не изменится"]
         case .heat: ["Удвоится", "Уменьшится вдвое", "Не изменится"]
+        case .oscillations, .wave: ["Уменьшится вдвое", "Удвоится", "Не изменится"]
+        case .optics: ["Равен углу падения", "В два раза больше", "Всегда равен 90°"]
+        case .magnetism: ["Удвоится", "Уменьшится вдвое", "Не изменится"]
+        case .parallelCircuit: ["Iобщ = I1 + I2", "Iобщ = I1 − I2", "Ток в ветвях всегда нулевой"]
         }
     }
 
@@ -1318,6 +1382,10 @@ private enum LabExperiment: String, CaseIterable, Identifiable {
         case .newton, .ohm, .pressure: "Уменьшится вдвое"
         case .hooke, .heat: "Удвоится"
         case .density: "Увеличится вдвое"
+        case .oscillations, .wave: "Уменьшится вдвое"
+        case .optics: "Равен углу падения"
+        case .magnetism: "Удвоится"
+        case .parallelCircuit: "Iобщ = I1 + I2"
         }
     }
 
@@ -1330,6 +1398,11 @@ private enum LabExperiment: String, CaseIterable, Identifiable {
         case .pressure: "Давление на поверхность равно силе, действующей перпендикулярно поверхности, делённой на площадь: p = F/S."
         case .density: "Плотность вещества — отношение массы к объёму: ρ = m/V."
         case .heat: "Для нагревания без фазового перехода количество теплоты: Q = c·m·ΔT."
+        case .oscillations: "Для идеального гармонического колебания смещение меняется по закону x = A·cos(2πft). Период T = 1/f."
+        case .wave: "Длина волны равна расстоянию, которое волна проходит за один период: λ = v/f."
+        case .optics: "Закон отражения света: угол отражения равен углу падения; падающий луч, отражённый луч и нормаль лежат в одной плоскости."
+        case .magnetism: "Для длинного прямого проводника в вакууме B = μ₀I/(2πr). Чем больше ток, тем сильнее магнитное поле; с расстоянием оно ослабевает."
+        case .parallelCircuit: "При параллельном соединении напряжение на ветвях одинаково, а общий ток равен сумме токов ветвей. Эквивалентное сопротивление двух резисторов: R = R₁R₂/(R₁+R₂)."
         }
     }
 }
@@ -1461,6 +1534,80 @@ private struct PhysicsExperimentVisualization: View {
                     let y = tube.minY + CGFloat(tick) * tube.height / 4
                     line(CGPoint(x: tube.maxX + 8, y: y), CGPoint(x: tube.maxX + 22, y: y), pale, 2)
                 }
+
+            case .oscillations:
+                let axisY = center.y
+                line(CGPoint(x: 18, y: axisY), CGPoint(x: w - 18, y: axisY), pale, 2, dashed: true)
+                let phase = Double(progress) * 2 * Double.pi * 2
+                let displacement = CGFloat(cos(phase)) * h * 0.22
+                let springStart = CGPoint(x: 18, y: axisY)
+                let massX = w * 0.72
+                var spring = Path()
+                spring.move(to: springStart)
+                for step in 0...18 {
+                    let x = springStart.x + (massX - 40 - springStart.x) * CGFloat(step) / 18
+                    let y = step == 0 || step == 18 ? axisY : axisY + (step.isMultiple(of: 2) ? -11 : 11)
+                    spring.addLine(to: CGPoint(x: x, y: y))
+                }
+                context.stroke(spring, with: .color(bright), lineWidth: 3)
+                context.fill(Path(ellipseIn: CGRect(x: massX - 23, y: axisY + displacement - 23, width: 46, height: 46)), with: .color(accent))
+                line(CGPoint(x: massX, y: axisY - h * 0.30), CGPoint(x: massX, y: axisY + h * 0.30), pale, 1, dashed: true)
+
+            case .wave:
+                var wavePath = Path()
+                for step in 0...100 {
+                    let x = w * CGFloat(step) / 100
+                    let phase = Double(step) / 100 * 4 * Double.pi + Double(progress) * 2 * Double.pi
+                    let y = center.y - CGFloat(sin(phase)) * h * 0.24
+                    if step == 0 { wavePath.move(to: CGPoint(x: x, y: y)) }
+                    else { wavePath.addLine(to: CGPoint(x: x, y: y)) }
+                }
+                context.stroke(wavePath, with: .color(bright), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                for index in 0..<5 {
+                    let phase = Double(index) * Double.pi / 2 + Double(progress) * 2 * Double.pi
+                    let x = w * CGFloat(index + 1) / 6
+                    let y = center.y - CGFloat(sin(phase)) * h * 0.24
+                    context.fill(Path(ellipseIn: CGRect(x: x - 5, y: y - 5, width: 10, height: 10)), with: .color(accent))
+                }
+                context.draw(Text("λ").font(.caption.bold()).foregroundColor(.white), at: CGPoint(x: w * 0.25, y: center.y - h * 0.30))
+
+            case .optics:
+                let mirrorY = h * 0.72
+                let hit = CGPoint(x: center.x, y: mirrorY)
+                line(CGPoint(x: w * 0.12, y: mirrorY), CGPoint(x: w * 0.88, y: mirrorY), .white.opacity(0.7), 5)
+                line(CGPoint(x: center.x, y: h * 0.12), CGPoint(x: center.x, y: h * 0.90), pale, 2, dashed: true)
+                arrow(CGPoint(x: w * 0.18, y: h * 0.18), hit, accent)
+                arrow(hit, CGPoint(x: w * 0.82, y: h * 0.18), bright)
+                context.draw(Text("α").font(.caption.bold()).foregroundColor(.white), at: CGPoint(x: w * 0.40, y: h * 0.58))
+                context.draw(Text("β").font(.caption.bold()).foregroundColor(.white), at: CGPoint(x: w * 0.60, y: h * 0.58))
+
+            case .magnetism:
+                for ring in 1...4 {
+                    let radius = CGFloat(ring) * min(w, h) * 0.085
+                    let rect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+                    context.stroke(Path(ellipseIn: rect), with: .color(bright.opacity(0.78 - Double(ring) * 0.12)), lineWidth: 2)
+                }
+                context.fill(Path(ellipseIn: CGRect(x: center.x - 17, y: center.y - 17, width: 34, height: 34)), with: .color(accent))
+                context.draw(Text("I").font(.caption.bold()).foregroundColor(.white), at: center)
+                let angle = Double(progress) * 2 * Double.pi
+                let marker = CGPoint(x: center.x + CGFloat(cos(angle)) * w * 0.34,
+                                      y: center.y + CGFloat(sin(angle)) * h * 0.34)
+                context.fill(Path(ellipseIn: CGRect(x: marker.x - 5, y: marker.y - 5, width: 10, height: 10)), with: .color(.yellow))
+
+            case .parallelCircuit:
+                let left = w * 0.18, right = w * 0.82
+                let top = h * 0.22, bottom = h * 0.78
+                line(CGPoint(x: left, y: top), CGPoint(x: right, y: top), pale, 4)
+                line(CGPoint(x: left, y: bottom), CGPoint(x: right, y: bottom), pale, 4)
+                line(CGPoint(x: left, y: top), CGPoint(x: left, y: bottom), pale, 4)
+                line(CGPoint(x: right, y: top), CGPoint(x: right, y: bottom), pale, 4)
+                let branchX1 = w * 0.42, branchX2 = w * 0.62
+                line(CGPoint(x: branchX1, y: top), CGPoint(x: branchX1, y: bottom), bright, 3)
+                line(CGPoint(x: branchX2, y: top), CGPoint(x: branchX2, y: bottom), bright, 3)
+                context.fill(Path(roundedRect: CGRect(x: branchX1 - 17, y: center.y - 22, width: 34, height: 44), cornerRadius: 5), with: .color(accent))
+                context.fill(Path(roundedRect: CGRect(x: branchX2 - 17, y: center.y - 22, width: 34, height: 44), cornerRadius: 5), with: .color(accent))
+                let pulse = (progress * w).truncatingRemainder(dividingBy: w)
+                context.fill(Path(ellipseIn: CGRect(x: left + pulse, y: top - 4, width: 8, height: 8)), with: .color(.yellow))
             }
         }
         .frame(height: 230)
@@ -1487,6 +1634,16 @@ struct PhysicsLabView: View {
     @State private var heatedMass = 1.0
     @State private var specificHeatCapacity = 4200.0
     @State private var temperatureChange = 10.0
+    @State private var oscillationAmplitude = 0.25
+    @State private var oscillationFrequency = 1.5
+    @State private var waveSpeed = 4.0
+    @State private var waveFrequency = 2.0
+    @State private var incidentAngle = 30.0
+    @State private var magneticCurrent = 2.0
+    @State private var magneticDistance = 0.1
+    @State private var branchResistanceA = 10.0
+    @State private var branchResistanceB = 20.0
+    @State private var circuitVoltage = 12.0
     @State private var animationProgress: CGFloat = 0
     @State private var isAnimating = false
     @State private var selectedAnswer: String?
@@ -1519,6 +1676,33 @@ struct PhysicsLabView: View {
         case .heat:
             return ("Q = c · m · ΔT", String(format: "Q = %.0f Дж", specificHeatCapacity * heatedMass * temperatureChange),
                     "Модель нагревания без фазового перехода и потерь тепла в окружающую среду.")
+        case .oscillations:
+            let time = Double(animationProgress) * 4
+            let displacement = oscillationAmplitude * cos(2 * Double.pi * oscillationFrequency * time)
+            return ("x = A · cos(2πft)",
+                    String(format: "T = %.2f с · x(t) = %.3f м", 1 / oscillationFrequency, displacement),
+                    "Положение груза меняется периодически. При увеличении частоты период уменьшается.")
+        case .wave:
+            return ("λ = v / f",
+                    String(format: "λ = %.2f м · T = %.2f с", waveSpeed / waveFrequency, 1 / waveFrequency),
+                    "При постоянной скорости распространения увеличение частоты приводит к уменьшению длины волны.")
+        case .optics:
+            return ("β = α",
+                    String(format: "Угол падения = %.1f° · угол отражения = %.1f°", incidentAngle, incidentAngle),
+                    "Для плоского зеркала угол отражения равен углу падения. Углы отсчитывают от нормали.")
+        case .magnetism:
+            let field = 2e-7 * magneticCurrent / magneticDistance
+            return ("B = μ₀I / (2πr)",
+                    String(format: "B = %.2f мкТл", field * 1_000_000),
+                    "Модель магнитного поля длинного прямого проводника в вакууме. На малом расстоянии приближение идеализировано.")
+        case .parallelCircuit:
+            let equivalent = branchResistanceA * branchResistanceB / (branchResistanceA + branchResistanceB)
+            let totalCurrent = circuitVoltage / equivalent
+            let currentA = circuitVoltage / branchResistanceA
+            let currentB = circuitVoltage / branchResistanceB
+            return ("1/R = 1/R₁ + 1/R₂",
+                    String(format: "Rобщ = %.2f Ом · Iобщ = %.2f А · I₁ + I₂ = %.2f А", equivalent, totalCurrent, currentA + currentB),
+                    "При параллельном соединении напряжение на каждой ветви одинаковое, а токи ветвей складываются.")
         }
     }
 
@@ -1583,6 +1767,21 @@ struct PhysicsLabView: View {
                             slider("Масса", value: $heatedMass, range: 0.1...5, unit: "кг")
                             slider("Удельная теплоёмкость", value: $specificHeatCapacity, range: 100...4500, unit: "Дж/(кг·°C)")
                             slider("Изменение температуры", value: $temperatureChange, range: 1...100, unit: "°C")
+                        case .oscillations:
+                            slider("Амплитуда", value: $oscillationAmplitude, range: 0.05...0.8, unit: "м")
+                            slider("Частота", value: $oscillationFrequency, range: 0.2...5, unit: "Гц")
+                        case .wave:
+                            slider("Скорость волны", value: $waveSpeed, range: 0.5...20, unit: "м/с")
+                            slider("Частота", value: $waveFrequency, range: 0.2...10, unit: "Гц")
+                        case .optics:
+                            slider("Угол падения", value: $incidentAngle, range: 5...85, unit: "°")
+                        case .magnetism:
+                            slider("Сила тока", value: $magneticCurrent, range: 0.1...20, unit: "А")
+                            slider("Расстояние от проводника", value: $magneticDistance, range: 0.01...0.5, unit: "м")
+                        case .parallelCircuit:
+                            slider("Напряжение источника", value: $circuitVoltage, range: 1...48, unit: "В")
+                            slider("Сопротивление ветви 1", value: $branchResistanceA, range: 1...100, unit: "Ом")
+                            slider("Сопротивление ветви 2", value: $branchResistanceB, range: 1...100, unit: "Ом")
                         }
                     }
                     .padding(16)

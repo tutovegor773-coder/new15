@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static integration checks for the SchoolPlanner 10.38 learning workflows."""
+"""Static integration checks for the SchoolPlanner 10.39 learning workflows."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,6 +46,9 @@ checks = {
         "FlashcardStore.shared.add(front:",
         "estimatedMinutes: duration",
         "ChemistrySimulationView()",
+        "examSubject: StudySubject = .math",
+        "Сохранить результат в материалы",
+        "estimatedMinutes: duration",
         "model.saveNote(",
     ],
     "App/LearningEcosystem.swift": [
@@ -57,7 +60,15 @@ checks = {
         "static func setSelected(_ index: Int)",
         "static func setPlayback(paused: Bool, speed: Double)",
         "PhysicsExperimentVisualization(experiment:",
+        "case .oscillations:",
+        "case .wave:",
+        "case .optics:",
+        "case .magnetism:",
+        "case .parallelCircuit:",
         "struct ChemistrySimulationView",
+        "StudyRepeatedError",
+        "private var repeatedErrors: [StudyRepeatedError]",
+        "solarQuizOption(_ option: String)",
         "for attempt in store.attempts",
     ],
     "App/Chess.swift": [
@@ -66,6 +77,7 @@ checks = {
         "static func forcedMateLine",
         "struct ChessTacticsView",
         "private func analyzeForcedMate()",
+        "schoolplanner.chess.tactics.solved.v1",
     ],
 }
 
@@ -89,6 +101,10 @@ if "subject = try c.decodeIfPresent(String.self, forKey: .subject)" not in study
     raise SystemExit("Legacy StudyAttempt subject migration is missing.")
 if "topic = try c.decodeIfPresent(String.self, forKey: .topic)" not in study:
     raise SystemExit("Legacy StudyAttempt topic migration is missing.")
+
+project = read("project.yml")
+if 'TARGETED_DEVICE_FAMILY: "1,2"' not in project:
+    raise SystemExit("iPhone and iPad device families must both be targeted.")
 
 eco = read("App/LearningEcosystem.swift")
 if "var molarMassB: Double { self == .water ? 32 : 2 }" not in eco:
