@@ -349,6 +349,83 @@ enum StudyReminders {
     }
 }
 
+
+
+/// Компактный анимированный глаз в стиле ока Гора.
+private struct BlinkingEyeBadge: View {
+    @State private var blink = false
+    private let accent = LinearGradient(
+        colors: [Color(red: 0.38, green: 0.70, blue: 1.0), Color(red: 0.43, green: 0.35, blue: 0.98)],
+        startPoint: .topLeading, endPoint: .bottomTrailing
+    )
+
+    var body: some View {
+        ZStack {
+            Circle().fill(.ultraThinMaterial)
+            Circle().fill(Color.white.opacity(0.055))
+            Circle().stroke(Color.white.opacity(0.28), lineWidth: 1)
+            eyeArtwork.padding(10)
+                .scaleEffect(y: blink ? 0.055 : 1, anchor: .center)
+                .overlay {
+                    if blink { Capsule().fill(accent).frame(width: 26, height: 2) }
+                }
+        }
+        .frame(width: 56, height: 56)
+        .shadow(color: Color.blue.opacity(0.14), radius: 9, y: 3)
+        .accessibilityLabel("Мигающий глаз SchoolPlanner")
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_800_000_000)
+                guard !Task.isCancelled else { break }
+                withAnimation(.easeInOut(duration: 0.11)) { blink = true }
+                try? await Task.sleep(nanoseconds: 130_000_000)
+                withAnimation(.spring(response: 0.18, dampingFraction: 0.48)) { blink = false }
+            }
+        }
+    }
+
+    private var eyeArtwork: some View {
+        GeometryReader { proxy in
+            let w = proxy.size.width, h = proxy.size.height
+            ZStack {
+                Path { p in
+                    p.move(to: CGPoint(x: w * 0.08, y: h * 0.43))
+                    p.addCurve(to: CGPoint(x: w * 0.92, y: h * 0.43),
+                               control1: CGPoint(x: w * 0.34, y: h * 0.03),
+                               control2: CGPoint(x: w * 0.69, y: h * 0.03))
+                }.stroke(accent, style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+                Path { p in
+                    p.move(to: CGPoint(x: w * 0.08, y: h * 0.53))
+                    p.addCurve(to: CGPoint(x: w * 0.92, y: h * 0.53),
+                               control1: CGPoint(x: w * 0.30, y: h * 0.13),
+                               control2: CGPoint(x: w * 0.70, y: h * 0.13))
+                    p.addCurve(to: CGPoint(x: w * 0.08, y: h * 0.53),
+                               control1: CGPoint(x: w * 0.68, y: h * 0.93),
+                               control2: CGPoint(x: w * 0.30, y: h * 0.93))
+                }.stroke(accent, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+                Circle().fill(accent).frame(width: w * 0.27, height: w * 0.27)
+                    .position(x: w * 0.50, y: h * 0.53)
+                Path { p in
+                    p.move(to: CGPoint(x: w * 0.11, y: h * 0.55))
+                    p.addCurve(to: CGPoint(x: w * 0.19, y: h * 0.94),
+                               control1: CGPoint(x: w * 0.02, y: h * 0.79),
+                               control2: CGPoint(x: w * 0.11, y: h * 0.96))
+                    p.addCurve(to: CGPoint(x: w * 0.32, y: h * 0.78),
+                               control1: CGPoint(x: w * 0.29, y: h * 0.94),
+                               control2: CGPoint(x: w * 0.32, y: h * 0.84))
+                }.stroke(accent, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                Path { p in
+                    p.move(to: CGPoint(x: w * 0.68, y: h * 0.72))
+                    p.addCurve(to: CGPoint(x: w * 0.76, y: h * 0.96),
+                               control1: CGPoint(x: w * 0.69, y: h * 0.82),
+                               control2: CGPoint(x: w * 0.78, y: h * 0.88))
+                }.stroke(accent, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+            }
+        }
+    }
+}
+
+
 // MARK: Главный экран
 
 struct StudyHomeView: View {
@@ -483,12 +560,7 @@ struct StudyHomeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "graduationcap.fill")
-                            .font(.system(size: 23, weight: .semibold))
-                            .foregroundStyle(LinearGradient(colors: [Color(red: 0.38, green: 0.70, blue: 1.0), Color(red: 0.43, green: 0.35, blue: 0.98)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        Text("SchoolPlanner").font(.headline.weight(.bold)).foregroundStyle(.primary)
-                    }
+                    BlinkingEyeBadge()
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showReminders = true } label: { Image(systemName: "bell.badge") }
