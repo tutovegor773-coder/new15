@@ -449,6 +449,20 @@ struct StudyHomeView: View {
                         .formulaCard()
                     }
                     .buttonStyle(PressScaleButtonStyle())
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Инструменты по разделам")
+                            .font(.headline)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                FeatureCategoryLink(group: "Учёба", title: "Учёба", icon: "book.fill", tint: .cyan)
+                                FeatureCategoryLink(group: "Экзамены", title: "Экзамены", icon: "graduationcap.fill", tint: .orange)
+                                FeatureCategoryLink(group: "Математика", title: "Математика", icon: "function", tint: .blue)
+                                FeatureCategoryLink(group: "Естественные науки", title: "Науки", icon: "atom", tint: .green)
+                                FeatureCategoryLink(group: "Языки", title: "Языки", icon: "globe", tint: .teal)
+                                FeatureCategoryLink(group: "История и общество", title: "История", icon: "globe.europe.africa.fill", tint: .brown)
+                            }
+                        }
+                    }
                     LazyVGrid(columns: cols, spacing: 12) {
                         ForEach(StudySubject.allCases.indices, id: \.self) { index in
                             let s = StudySubject.allCases[index]

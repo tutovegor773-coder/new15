@@ -1270,6 +1270,12 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                             .accessibilityLabel("К настройкам партии")
                     }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink { FeatureCenter150View(initialGroup: "Шахматы") } label: {
+                        Image(systemName: "sparkles")
+                    }
+                    .accessibilityLabel("Шахматные инструменты")
+                }
             }
             .confirmationDialog("Выбери фигуру для превращения", isPresented: Binding(
                 get: { !promotionChoices.isEmpty },

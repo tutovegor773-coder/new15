@@ -240,6 +240,14 @@ struct NotesView: View {
             .scrollContentBackground(.hidden)
             .background(BackgroundView())
             .navigationTitle("Заметки")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink { FeatureCenter150View(initialGroup: "Личное пространство") } label: {
+                        Image(systemName: "sparkles")
+                    }
+                    .accessibilityLabel("Инструменты личного пространства")
+                }
+            }
             .safeAreaInset(edge: .bottom) {
                 Button { editing = Note() } label: {
                     Image(systemName: "plus")

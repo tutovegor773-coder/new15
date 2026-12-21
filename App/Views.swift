@@ -155,6 +155,9 @@ struct MoreHomeView: View {
                         MoreFeatureTile(title: "Материалы ФИПИ", subtitle: "Демоверсии и банки", icon: "books.vertical.fill", tint: .red, animate: iconsAnimated) {
                             FIPIStudyResourcesView()
                         }
+                        MoreFeatureTile(title: "150 инструментов", subtitle: "Полезные функции по разделам", icon: "sparkles.rectangle.stack.fill", tint: .purple, animate: iconsAnimated) {
+                            FeatureCenter150View()
+                        }
                     }
                 }
                 .padding(16)
@@ -348,6 +351,7 @@ struct TodayView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         StatusCard(snap: snap, now: ctx.date)
+                        FeatureCategoryLink(group: "Память и концентрация", title: "Фокус и память", icon: "brain.head.profile", tint: .cyan)
                         MoodCard(now: ctx.date)
                         if !notes.isEmpty {
                             TodayNotesCard(notes: notes)
@@ -585,6 +589,12 @@ struct WeekView: View {
             .background(BackgroundView())
             .navigationTitle("Неделя")
             .toolbar {
+                ToolbarItem(placement: .secondaryAction) {
+                    NavigationLink { FeatureCenter150View(initialGroup: "Планирование") } label: {
+                        Image(systemName: "list.bullet.clipboard")
+                    }
+                    .accessibilityLabel("Инструменты планирования")
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button { editing = Lesson(weekday: 1, number: 1, subject: "") } label: { Image(systemName: "plus") }
                 }
