@@ -239,16 +239,33 @@ private struct FlashcardReviewView: View {
                     Button {
                         withAnimation(.spring(response: 0.42, dampingFraction: 0.75)) { flipped.toggle() }
                     } label: {
-                        VStack(spacing: 18) {
-                            Text(flipped ? "ОТВЕТ" : "ВОПРОС")
-                                .font(.caption.weight(.bold)).tracking(1.3).foregroundStyle(.cyan)
-                            Text(flipped ? card.back : card.front)
-                                .font(.title2.weight(.semibold))
-                                .multilineTextAlignment(.center)
-                                .foregroundStyle(.primary)
-                                .frame(maxWidth: .infinity, minHeight: 230)
-                            Text(flipped ? "Нажми, чтобы увидеть вопрос" : "Нажми, чтобы перевернуть")
-                                .font(.caption).foregroundStyle(.secondary)
+                        ZStack {
+                            VStack(spacing: 18) {
+                                Text("ВОПРОС")
+                                    .font(.caption.weight(.bold)).tracking(1.3).foregroundStyle(.cyan)
+                                Text(card.front)
+                                    .font(.title2.weight(.semibold))
+                                    .multilineTextAlignment(.center)
+                                    .foregroundStyle(.primary)
+                                    .frame(maxWidth: .infinity, minHeight: 230)
+                                Text("Нажми, чтобы перевернуть")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            .opacity(flipped ? 0 : 1)
+
+                            VStack(spacing: 18) {
+                                Text("ОТВЕТ")
+                                    .font(.caption.weight(.bold)).tracking(1.3).foregroundStyle(.cyan)
+                                Text(card.back)
+                                    .font(.title2.weight(.semibold))
+                                    .multilineTextAlignment(.center)
+                                    .foregroundStyle(.primary)
+                                    .frame(maxWidth: .infinity, minHeight: 230)
+                                Text("Нажми, чтобы увидеть вопрос")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+                            .opacity(flipped ? 1 : 0)
                         }
                         .padding(24)
                         .liquidGlassSurface(cornerRadius: 28, tint: .cyan)
@@ -1108,7 +1125,10 @@ private struct TutorPanel: View {
             tab.capturePageContext()
             synchronizeConversation()
         }
-        .onChange(of: tab.currentURL) { _, _ in synchronizeConversation() }
+        .onChange(of: tab.currentURL) { _, _ in
+            isSending = false
+            synchronizeConversation()
+        }
         .sheet(isPresented: $showSettings) { TutorConnectionSettingsView().presentationDetents([.medium, .large]) }
     }
 
@@ -1170,15 +1190,26 @@ private struct TutorPanel: View {
         error = nil
 
         let context = tab.pageContext?.promptContext ?? "Контекст страницы пока не получен. Не делай предположений о содержимом задания."
+        let conversationURL = activeURL
         Task {
             do {
                 let answer = try await TutorCompletionClient.ask(question: question, context: context, history: history)
-                messages.append(TutorMessage(role: "assistant", text: answer, date: Date()))
+                let reply = TutorMessage(role: "assistant", text: answer, date: Date())
+                if activeURL == conversationURL {
+                    messages.append(reply)
+                    TutorConversationStorage.save(messages, for: conversationURL)
+                    isSending = false
+                } else {
+                    var previousConversation = TutorConversationStorage.load(conversationURL)
+                    previousConversation.append(reply)
+                    TutorConversationStorage.save(previousConversation, for: conversationURL)
+                }
             } catch {
-                self.error = error.localizedDescription
+                if activeURL == conversationURL {
+                    self.error = error.localizedDescription
+                    isSending = false
+                }
             }
-            isSending = false
-            TutorConversationStorage.save(messages, for: activeURL)
         }
     }
 }
