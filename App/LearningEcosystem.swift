@@ -4,6 +4,7 @@ import SceneKit
 import UIKit
 import Security
 import WebKit
+import Vision
 
 // MARK: - Карточки для запоминания
 
@@ -786,8 +787,21 @@ private enum SolarSystemSceneFactory {
     }
 }
 
+private struct SpaceMission: Identifiable {
+    let id: String
+    let title: String
+    let period: String
+    let detail: String
+}
+
 struct SolarSystemView: View {
     @State private var selected = 2
+    private let missions = [
+        SpaceMission(id: "apollo11", title: "Apollo 11", period: "1969", detail: "Первая пилотируемая высадка людей на Луну. Миссия стала важной вехой в истории космонавтики."),
+        SpaceMission(id: "voyager1", title: "Voyager 1", period: "Запущен в 1977", detail: "Автоматический аппарат исследовал внешние планеты и продолжил полёт за пределы гелиосферы."),
+        SpaceMission(id: "juno", title: "Juno", period: "У Юпитера с 2016", detail: "Изучает атмосферу, гравитационное и магнитное поля крупнейшей планеты Солнечной системы."),
+        SpaceMission(id: "perseverance", title: "Perseverance", period: "На Марсе с 2021", detail: "Марсоход исследует геологию Марса и собирает образцы пород для будущих исследовательских программ.")
+    ]
     private let planets: [LearningPlanet] = [
         .init(id: "mercury", name: "Меркурий", diameter: "4 879 км", distance: "57,9 млн км", fact: "Самая близкая к Солнцу планета. Из-за почти отсутствующей атмосферы её поверхность сильно нагревается и остывает.", color: .gray),
         .init(id: "venus", name: "Венера", diameter: "12 104 км", distance: "108,2 млн км", fact: "Плотная атмосфера Венеры создаёт мощный парниковый эффект. Средняя температура поверхности выше, чем на Меркурии.", color: .orange),
@@ -847,6 +861,23 @@ struct SolarSystemView: View {
                         Text(planet.fact).font(.body).foregroundStyle(.secondary)
                     }
                     .padding(16).liquidGlassSurface(cornerRadius: 20, tint: Color(uiColor: planet.color))
+
+                    VStack(alignment: .leading, spacing: 11) {
+                        Text("Космические миссии").font(.title3.bold())
+                        ForEach(missions) { mission in
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack {
+                                    Text(mission.title).font(.headline)
+                                    Spacer()
+                                    Text(mission.period).font(.caption2).foregroundStyle(.cyan)
+                                }
+                                Text(mission.detail).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(13)
+                            .liquidGlassSurface(cornerRadius: 15, tint: .indigo)
+                        }
+                    }
                 }
                 .padding(16)
             }
@@ -863,6 +894,10 @@ private enum LabExperiment: String, CaseIterable, Identifiable {
     case freeFall = "Свободное падение"
     case newton = "Второй закон Ньютона"
     case ohm = "Закон Ома"
+    case hooke = "Закон Гука"
+    case pressure = "Давление"
+    case density = "Плотность"
+    case heat = "Количество теплоты"
     var id: String { rawValue }
 }
 
@@ -874,6 +909,15 @@ struct PhysicsLabView: View {
     @State private var acceleration = 3.0
     @State private var voltage = 12.0
     @State private var resistance = 6.0
+    @State private var stiffness = 100.0
+    @State private var extensionLength = 0.1
+    @State private var pressureForce = 50.0
+    @State private var surfaceArea = 0.02
+    @State private var densityMass = 2.0
+    @State private var volume = 0.001
+    @State private var heatedMass = 1.0
+    @State private var specificHeatCapacity = 4200.0
+    @State private var temperatureChange = 10.0
 
     private var result: (formula: String, value: String, explanation: String) {
         switch experiment {
@@ -889,6 +933,19 @@ struct PhysicsLabView: View {
             let current = voltage / resistance
             return ("I = U / R", String(format: "I = %.2f А · P = %.2f Вт", current, voltage * current),
                     "Расчёт для простого участка цепи с постоянным сопротивлением.")
+        case .hooke:
+            return ("F = k · Δx", String(format: "F = %.2f Н", stiffness * extensionLength),
+                    "Для малых упругих деформаций сила упругости пропорциональна удлинению пружины.")
+        case .pressure:
+            let pressure = pressureForce / surfaceArea
+            return ("p = F / S", String(format: "p = %.0f Па · %.2f кПа", pressure, pressure / 1000),
+                    "Давление зависит от силы, действующей перпендикулярно поверхности, и площади контакта.")
+        case .density:
+            return ("ρ = m / V", String(format: "ρ = %.1f кг/м³", densityMass / volume),
+                    "Плотность показывает массу вещества в единице объёма.")
+        case .heat:
+            return ("Q = c · m · ΔT", String(format: "Q = %.0f Дж", specificHeatCapacity * heatedMass * temperatureChange),
+                    "Модель нагревания без фазового перехода и потерь тепла в окружающую среду.")
         }
     }
 
@@ -917,6 +974,19 @@ struct PhysicsLabView: View {
                         case .ohm:
                             slider("Напряжение", value: $voltage, range: 1...48, unit: "В")
                             slider("Сопротивление", value: $resistance, range: 1...100, unit: "Ом")
+                        case .hooke:
+                            slider("Жёсткость пружины", value: $stiffness, range: 10...500, unit: "Н/м")
+                            slider("Удлинение", value: $extensionLength, range: 0.01...0.5, unit: "м")
+                        case .pressure:
+                            slider("Сила давления", value: $pressureForce, range: 1...1000, unit: "Н")
+                            slider("Площадь поверхности", value: $surfaceArea, range: 0.001...0.1, unit: "м²")
+                        case .density:
+                            slider("Масса вещества", value: $densityMass, range: 0.1...20, unit: "кг")
+                            slider("Объём", value: $volume, range: 0.0001...0.01, unit: "м³")
+                        case .heat:
+                            slider("Масса", value: $heatedMass, range: 0.1...5, unit: "кг")
+                            slider("Удельная теплоёмкость", value: $specificHeatCapacity, range: 100...4500, unit: "Дж/(кг·°C)")
+                            slider("Изменение температуры", value: $temperatureChange, range: 1...100, unit: "°C")
                         }
                     }
                     .padding(16).liquidGlassSurface(cornerRadius: 20, tint: .blue)
@@ -962,6 +1032,7 @@ struct TutorPageContext: Codable, Equatable {
     var text: String
     var selectedText: String
     var imageDescriptions: String
+    var visualText: String = ""
 
     var promptContext: String {
         [
@@ -969,7 +1040,9 @@ struct TutorPageContext: Codable, Equatable {
             "Адрес: \(url)",
             selectedText.isEmpty ? "" : "Выделенный фрагмент: \(selectedText)",
             text.isEmpty ? "Текст страницы недоступен для чтения." : "Текст страницы:\n\(text)",
-            imageDescriptions.isEmpty ? "" : "Подписи изображений: \(imageDescriptions)"
+            imageDescriptions.isEmpty ? "" : "Подписи изображений: \(imageDescriptions)",
+            visualText.isEmpty ? "" : "Распознанный текст видимой области страницы (OCR):
+(visualText)"
         ].filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 }
@@ -1002,6 +1075,42 @@ extension BrowserTab {
                 imageDescriptions: payload["imageDescriptions"] as? String ?? ""
             )
             Task { @MainActor in self.pageContext = context }
+        }
+    }
+
+    /// Распознаёт текст в текущем видимом снимке WKWebView на устройстве.
+    /// Это помогает с изображениями заданий, у которых нет доступного alt-текста.
+    func recognizeVisiblePageText(completion: @escaping (String?) -> Void) {
+        webView.takeSnapshot(with: nil) { [weak self] image, _ in
+            guard let self, let cgImage = image?.cgImage else {
+                DispatchQueue.main.async { completion(nil) }
+                return
+            }
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = true
+            request.automaticallyDetectsLanguage = true
+            do {
+                try VNImageRequestHandler(cgImage: cgImage, options: [:]).perform([request])
+                let recognized = (request.results ?? [])
+                    .compactMap { $0.topCandidates(1).first?.string }
+                    .joined(separator: "\n")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                DispatchQueue.main.async {
+                    var context = self.pageContext ?? TutorPageContext(
+                        title: self.title,
+                        url: self.currentURL,
+                        text: "",
+                        selectedText: "",
+                        imageDescriptions: ""
+                    )
+                    context.visualText = recognized
+                    self.pageContext = context
+                    completion(recognized.isEmpty ? nil : recognized)
+                }
+            } catch {
+                DispatchQueue.main.async { completion(nil) }
+            }
         }
     }
 }
@@ -1224,6 +1333,7 @@ private struct TutorPanel: View {
     @State private var isSending = false
     @State private var error: String?
     @State private var showSettings = false
+    @State private var isRecognizingScreen = false
     @FocusState private var inputFocused: Bool
 
     var body: some View {
@@ -1239,26 +1349,51 @@ private struct TutorPanel: View {
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 Spacer()
+                Button {
+                    messages.removeAll()
+                    TutorConversationStorage.save([], for: activeURL)
+                    error = nil
+                } label: { Image(systemName: "trash") }
+                    .accessibilityLabel("Очистить диалог и начать новое объяснение")
                 Button { showSettings = true } label: { Image(systemName: "gearshape") }
                     .accessibilityLabel("Настройки ИИ")
                 Button(action: collapse) { Image(systemName: "chevron.down") }
                     .accessibilityLabel("Свернуть репетитора")
             }
 
-            if let context = tab.pageContext, !context.text.isEmpty {
+            if let context = tab.pageContext {
                 HStack(spacing: 6) {
                     Image(systemName: "doc.text.viewfinder").foregroundStyle(.cyan)
-                    Text("Контекст страницы получен · \(context.text.count) символов")
+                    Text("Страница: (context.text.count) · OCR: (context.visualText.count) символов")
                         .lineLimit(1)
                     Spacer()
                     Button("Обновить") { tab.capturePageContext() }.font(.caption)
                 }
                 .font(.caption2).foregroundStyle(.secondary)
             } else {
-                Text("Текст страницы не удалось прочитать. Вставь условие задания в поле сообщения или выдели фрагмент на странице и обнови контекст.")
+                Text("Текст страницы ещё не получен. Можно обновить контекст или вставить условие вручную.")
                     .font(.caption2).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            Button {
+                isRecognizingScreen = true
+                tab.recognizeVisiblePageText { recognized in
+                    isRecognizingScreen = false
+                    if recognized == nil {
+                        error = "На видимой области не удалось распознать текст. Вставь условие вручную или выдели текст на странице."
+                    } else {
+                        error = "Текст видимой области добавлен в контекст репетитора."
+                    }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    if isRecognizingScreen { ProgressView().tint(.cyan) }
+                    Image(systemName: "viewfinder")
+                    Text(isRecognizingScreen ? "Распознаю текст…" : "Распознать текст с экрана")
+                }
+                .font(.caption.weight(.semibold))
+            }
+            .disabled(isRecognizingScreen)
 
             if let error {
                 Text(error).font(.caption2).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
