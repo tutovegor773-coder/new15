@@ -1,0 +1,9 @@
+{
+  "name": "schoolplanner-ai-proxy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test index.test.js",
+    "check": "node --check index.js && node --check index.test.js"
+  }
+}
