@@ -336,66 +336,80 @@ struct WelcomeImportView: View {
 
 // MARK: - Сегодня
 
+private enum TodayDashboardWidget: String, CaseIterable {
+    case greeting, status, focus, achievements, mood, notes, lessons
+
+    var title: String {
+        switch self {
+        case .greeting: "Приветствие и дата"
+        case .status: "Текущий статус расписания"
+        case .focus: "Фокус и память"
+        case .achievements: "Достижения"
+        case .mood: "Настроение"
+        case .notes: "Домашние задания"
+        case .lessons: "Список уроков"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .greeting: "sun.max"
+        case .status: "clock"
+        case .focus: "brain.head.profile"
+        case .achievements: "rosette"
+        case .mood: "face.smiling"
+        case .notes: "note.text"
+        case .lessons: "books.vertical"
+        }
+    }
+}
+
 struct TodayView: View {
     @EnvironmentObject var model: AppModel
     @State private var reordering = false
+    @State private var showWidgetSettings = false
+    @AppStorage("today.widgets.order.v1") private var widgetOrderRaw = "greeting\nstatus\nfocus\nachievements\nmood\nnotes\nlessons"
+    @AppStorage("today.widgets.hidden.v1") private var hiddenWidgetsRaw = ""
 
-    private func dateTitle(_ d: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "ru_RU")
-        f.dateFormat = "EEEE, d MMMM"
-        return f.string(from: d).capitalizedFirst
+    private var widgetOrder: [String] {
+        let defaults = TodayDashboardWidget.allCases.map(\.rawValue)
+        let saved = widgetOrderRaw.split(separator: "\n").map(String.init)
+            .filter { defaults.contains($0) }
+        return saved + defaults.filter { !saved.contains($0) }
+    }
+
+    private var hiddenWidgets: Set<String> {
+        Set(hiddenWidgetsRaw.split(separator: "\n").map(String.init))
+    }
+
+    private func dateTitle(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ru_RU")
+        formatter.dateFormat = "EEEE, d MMMM"
+        return formatter.string(from: date).capitalizedFirst
     }
 
     var body: some View {
         NavigationStack {
-            TimelineView(.periodic(from: Date(), by: 1)) { ctx in
-                let snap = model.engine.snapshot(at: ctx.date)
-                let notes = model.notes(on: ctx.date, lessons: snap.today)
+            TimelineView(.periodic(from: Date(), by: 1)) { context in
+                let snapshot = model.engine.snapshot(at: context.date)
+                let notes = model.notes(on: context.date, lessons: snapshot.today)
                 ScrollView {
                     VStack(spacing: 14) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(Greeting.text(for: ctx.date, name: model.data.userName))
-                                .font(.title2.bold())
-                            Text(dateTitle(ctx.date))
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        StatusCard(snap: snap, now: ctx.date)
-                        FeatureCategoryLink(group: "Память и концентрация", title: "Фокус и память", icon: "brain.head.profile", tint: .cyan)
-                        NavigationLink { LearningAchievementsView() } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "rosette").font(.title3).foregroundStyle(.orange)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Достижения").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                                    Text("Отмечай учебные успехи без наказания за перерывы").font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                        ForEach(widgetOrder, id: \.self) { widgetID in
+                            if !hiddenWidgets.contains(widgetID) {
+                                dashboardWidget(widgetID, snapshot: snapshot, notes: notes, now: context.date)
+                                    .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
+                                                            removal: .opacity))
                             }
-                            .formulaCard()
-                        }
-                        .buttonStyle(PressScaleButtonStyle())
-                        MoodCard(now: ctx.date)
-                        if !notes.isEmpty {
-                            TodayNotesCard(notes: notes)
-                        }
-                        if !snap.today.isEmpty {
-                            ReorderableLessons(lessons: snap.today, date: ctx.date, now: ctx.date, isReordering: $reordering)
-                            if case .finished = snap.phase, let up = snap.upcoming {
-                                Text(up.title).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
-                                ReorderableLessons(lessons: up.lessons, date: up.date, now: ctx.date, isReordering: $reordering)
-                            }
-                        } else if let up = snap.upcoming {
-                            Text(up.title).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
-                            ReorderableLessons(lessons: up.lessons, date: up.date, now: ctx.date, isReordering: $reordering)
                         }
                     }
                     .padding()
                 }
                 .scrollDisabled(reordering)
-                .animation(.smooth, value: snap.today.count)
+                .animation(.smooth, value: snapshot.today.count)
+                .animation(.spring(response: 0.38, dampingFraction: 0.86), value: widgetOrder)
+                .animation(.spring(response: 0.38, dampingFraction: 0.86), value: hiddenWidgets)
             }
             .background(BackgroundView())
             .navigationTitle("Класс \(model.data.className)")
@@ -403,8 +417,176 @@ struct TodayView: View {
                 ToolbarItem(placement: .primaryAction) {
                     NavigationLink { MoodView() } label: { Image(systemName: "face.smiling") }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showWidgetSettings = true } label: { Image(systemName: "slider.horizontal.3") }
+                        .accessibilityLabel("Настроить виджеты экрана Сегодня")
+                }
+            }
+            .sheet(isPresented: $showWidgetSettings) {
+                TodayDashboardSettingsView()
+                    .presentationDetents([.medium, .large])
             }
         }
+    }
+
+    @ViewBuilder
+    private func dashboardWidget(
+        _ rawValue: String,
+        snapshot: Snapshot,
+        notes: [Note],
+        now: Date
+    ) -> some View {
+        switch TodayDashboardWidget(rawValue: rawValue) {
+        case .greeting:
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Greeting.text(for: now, name: model.data.userName))
+                    .font(.title2.bold())
+                Text(dateTitle(now))
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        case .status:
+            StatusCard(snap: snapshot, now: now)
+
+        case .focus:
+            FeatureCategoryLink(group: "Память и концентрация", title: "Фокус и память",
+                                icon: "brain.head.profile", tint: .cyan)
+
+        case .achievements:
+            NavigationLink { LearningAchievementsView() } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "rosette").font(.title3).foregroundStyle(.orange)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Достижения").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                        Text("Отмечай учебные успехи без наказания за перерывы")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                }
+                .formulaCard()
+            }
+            .buttonStyle(PressScaleButtonStyle())
+
+        case .mood:
+            MoodCard(now: now)
+
+        case .notes:
+            if !notes.isEmpty {
+                TodayNotesCard(notes: notes)
+            } else {
+                EmptyView()
+            }
+
+        case .lessons:
+            if !snapshot.today.isEmpty {
+                ReorderableLessons(lessons: snapshot.today, date: now, now: now, isReordering: $reordering)
+                if case .finished = snapshot.phase, let upcoming = snapshot.upcoming {
+                    Text(upcoming.title).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+                    ReorderableLessons(lessons: upcoming.lessons, date: upcoming.date, now: now, isReordering: $reordering)
+                }
+            } else if let upcoming = snapshot.upcoming {
+                Text(upcoming.title).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+                ReorderableLessons(lessons: upcoming.lessons, date: upcoming.date, now: now, isReordering: $reordering)
+            }
+
+        case .none:
+            EmptyView()
+        }
+    }
+}
+
+private struct TodayDashboardSettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("today.widgets.order.v1") private var widgetOrderRaw = "greeting\nstatus\nfocus\nachievements\nmood\nnotes\nlessons"
+    @AppStorage("today.widgets.hidden.v1") private var hiddenWidgetsRaw = ""
+
+    private var order: [String] {
+        let defaults = TodayDashboardWidget.allCases.map(\.rawValue)
+        let saved = widgetOrderRaw.split(separator: "\n").map(String.init)
+            .filter { defaults.contains($0) }
+        return saved + defaults.filter { !saved.contains($0) }
+    }
+
+    private var hidden: Set<String> {
+        Set(hiddenWidgetsRaw.split(separator: "\n").map(String.init))
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    ForEach(Array(order.enumerated()), id: \.element) { index, rawValue in
+                        let item = TodayDashboardWidget(rawValue: rawValue)
+                        HStack(spacing: 9) {
+                            Image(systemName: item?.icon ?? "square.grid.2x2")
+                                .foregroundStyle(.cyan)
+                                .frame(width: 24)
+                            Text(item?.title ?? rawValue)
+                                .font(.subheadline)
+                            Spacer(minLength: 3)
+                            Button {
+                                move(rawValue, by: -1)
+                            } label: {
+                                Image(systemName: "arrow.up.circle")
+                            }
+                            .disabled(index == 0)
+                            .accessibilityLabel("Переместить выше")
+                            Button {
+                                move(rawValue, by: 1)
+                            } label: {
+                                Image(systemName: "arrow.down.circle")
+                            }
+                            .disabled(index == order.count - 1)
+                            .accessibilityLabel("Переместить ниже")
+                            Toggle("Показывать", isOn: visibilityBinding(rawValue))
+                                .labelsHidden()
+                                .tint(.cyan)
+                        }
+                    }
+                } header: {
+                    Text("Блоки экрана «Сегодня»")
+                } footer: {
+                    Text("Меняй порядок стрелками и скрывай ненужные блоки. Настройки сохраняются на устройстве.")
+                }
+                Section {
+                    Button("Вернуть исходный порядок") {
+                        widgetOrderRaw = TodayDashboardWidget.allCases.map(\.rawValue).joined(separator: "\n")
+                        hiddenWidgetsRaw = ""
+                    }
+                }
+            }
+            .navigationTitle("Виджеты")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Готово") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func move(_ rawValue: String, by offset: Int) {
+        var items = order
+        guard let current = items.firstIndex(of: rawValue) else { return }
+        let target = current + offset
+        guard items.indices.contains(target) else { return }
+        items.swapAt(current, target)
+        widgetOrderRaw = items.joined(separator: "\n")
+    }
+
+    private func visibilityBinding(_ rawValue: String) -> Binding<Bool> {
+        Binding(
+            get: { !hidden.contains(rawValue) },
+            set: { visible in
+                var items = hidden
+                if visible { items.remove(rawValue) }
+                else { items.insert(rawValue) }
+                hiddenWidgetsRaw = items.sorted().joined(separator: "\n")
+            }
+        )
     }
 }
 

@@ -245,6 +245,12 @@ struct NotesView: View {
             .background(BackgroundView())
             .navigationTitle("Заметки")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink { NotesCalendarView() } label: {
+                        Image(systemName: "calendar")
+                    }
+                    .accessibilityLabel("Календарь домашних заданий")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink { FeatureCenter150View(initialGroup: "Личное пространство") } label: {
                         Image(systemName: "sparkles")
@@ -282,6 +288,235 @@ struct NotesView: View {
         if !searchText.isEmpty { return "Попробуй изменить запрос или выбери другой фильтр." }
         if showOverdueOnly { return "Все заметки с датой сейчас выполнены или ещё не просрочены." }
         return "Нажмите «+», чтобы записать домашнее задание или напоминание. К заметке можно прикрепить фото и файлы."
+    }
+}
+
+
+// MARK: - Календарь домашних заданий и контрольных
+
+struct NotesCalendarView: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var displayedMonth = Calendar.current.startOfMonth
+    @State private var selectedDate = Calendar.current.startOfDay(for: Date())
+    @State private var editing: Note?
+
+    private let calendar = Calendar.current
+    private let weekdayNames = ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС"]
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 5), count: 7)
+
+    private var firstOfMonth: Date {
+        calendar.dateInterval(of: .month, for: displayedMonth)?.start ?? displayedMonth
+    }
+
+    private var daysInMonth: Int {
+        calendar.range(of: .day, in: .month, for: firstOfMonth)?.count ?? 30
+    }
+
+    private var leadingSpaces: Int {
+        (calendar.component(.weekday, from: firstOfMonth) + 5) % 7
+    }
+
+    private var monthTitle: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ru_RU")
+        formatter.dateFormat = "LLLL yyyy"
+        let value = formatter.string(from: displayedMonth)
+        return value.prefix(1).uppercased() + value.dropFirst()
+    }
+
+    private var selectedNotes: [Note] {
+        model.data.notes
+            .filter { note in
+                guard let date = note.date else { return false }
+                return calendar.isDate(date, inSameDayAs: selectedDate)
+            }
+            .sorted {
+                if $0.done != $1.done { return !$0.done }
+                return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+            }
+    }
+
+    private func dayDate(_ day: Int) -> Date {
+        calendar.date(byAdding: .day, value: day - 1, to: firstOfMonth) ?? firstOfMonth
+    }
+
+    private func count(for date: Date) -> Int {
+        model.data.notes.filter { note in
+            guard let dueDate = note.date else { return false }
+            return calendar.isDate(dueDate, inSameDayAs: date) && !note.done
+        }.count
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 15) {
+                    VStack(spacing: 12) {
+                        HStack {
+                            Button {
+                                displayedMonth = calendar.date(byAdding: .month, value: -1, to: displayedMonth) ?? displayedMonth
+                            } label: {
+                                Image(systemName: "chevron.left").frame(width: 38, height: 38)
+                            }
+                            .accessibilityLabel("Предыдущий месяц")
+                            Spacer()
+                            Text(monthTitle).font(.headline)
+                            Spacer()
+                            Button {
+                                displayedMonth = calendar.date(byAdding: .month, value: 1, to: displayedMonth) ?? displayedMonth
+                            } label: {
+                                Image(systemName: "chevron.right").frame(width: 38, height: 38)
+                            }
+                            .accessibilityLabel("Следующий месяц")
+                        }
+                        LazyVGrid(columns: columns, spacing: 8) {
+                            ForEach(weekdayNames, id: \.self) { name in
+                                Text(name)
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            ForEach(0..<leadingSpaces, id: \.self) { _ in
+                                Color.clear.frame(height: 49)
+                            }
+                            ForEach(1...daysInMonth, id: \.self) { day in
+                                dayCell(day)
+                            }
+                        }
+                        HStack(spacing: 12) {
+                            Label("Есть незавершённые задания", systemImage: "circle.fill")
+                                .foregroundStyle(.secondary)
+                                .labelStyle(.titleAndIcon)
+                            Circle().fill(.orange).frame(width: 6, height: 6)
+                            Spacer()
+                            Button("Сегодня") {
+                                selectedDate = calendar.startOfDay(for: Date())
+                                displayedMonth = Date()
+                            }
+                            .font(.caption.weight(.semibold))
+                        }
+                        .font(.caption2)
+                    }
+                    .padding(15)
+                    .liquidGlassSurface(cornerRadius: 22, tint: .cyan)
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(selectedDate.formatted(date: .complete, time: .omitted))
+                                    .font(.headline)
+                                Text(selectedNotes.isEmpty ? "На этот день заданий нет" : "Заданий: \(selectedNotes.count)")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button {
+                                editing = Note(date: selectedDate)
+                            } label: {
+                                Label("Добавить", systemImage: "plus")
+                                    .font(.caption.weight(.semibold))
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.cyan)
+                        }
+                        if selectedNotes.isEmpty {
+                            ContentUnavailableView(
+                                "Свободный день",
+                                systemImage: "calendar",
+                                description: Text("Добавь домашнее задание, контрольную или напоминание с датой — оно появится в календаре.")
+                            )
+                            .frame(minHeight: 145)
+                        } else {
+                            ForEach(selectedNotes) { note in
+                                HStack(spacing: 10) {
+                                    Button {
+                                        model.toggleDone(note)
+                                    } label: {
+                                        Image(systemName: note.done ? "checkmark.circle.fill" : "circle")
+                                            .font(.title3)
+                                            .foregroundStyle(note.done ? .green : .secondary)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(note.done ? "Отметить как невыполненное" : "Отметить как выполненное")
+                                    Button { editing = note } label: {
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(note.title.isEmpty ? "Без названия" : note.title)
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(note.done ? .secondary : .primary)
+                                                .strikethrough(note.done)
+                                            if !note.subject.isEmpty {
+                                                Text(note.subject).font(.caption2).foregroundStyle(.cyan)
+                                            }
+                                            if !note.text.isEmpty {
+                                                Text(note.text).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                                            }
+                                        }
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    }
+                                    .buttonStyle(.plain)
+                                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                                }
+                                .padding(13)
+                                .liquidGlassSurface(cornerRadius: 15, tint: note.done ? .gray : .blue)
+                            }
+                        }
+                    }
+                    .padding(15)
+                    .liquidGlassSurface(cornerRadius: 22, tint: .purple)
+
+                    let upcomingCount = model.data.notes.filter {
+                        !$0.done && ($0.date.map { $0 >= calendar.startOfDay(for: Date()) } ?? false)
+                    }.count
+                    HStack {
+                        Label("Предстоящие задания", systemImage: "calendar.badge.clock")
+                        Spacer()
+                        Text("\(upcomingCount)").font(.headline.monospacedDigit()).foregroundStyle(.cyan)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .padding(15)
+                    .liquidGlassSurface(cornerRadius: 18, tint: .blue)
+                }
+                .padding(16)
+            }
+            .background(BackgroundView())
+            .navigationTitle("Календарь заданий")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        selectedDate = calendar.startOfDay(for: Date())
+                        displayedMonth = Date()
+                    } label: { Image(systemName: "calendar.today") }
+                    .accessibilityLabel("Перейти к сегодняшней дате")
+                }
+            }
+            .sheet(item: $editing) { NoteEditor(note: $0) }
+        }
+    }
+
+    private func dayCell(_ day: Int) -> some View {
+        let date = dayDate(day)
+        let isSelected = calendar.isDate(date, inSameDayAs: selectedDate)
+        let isToday = calendar.isDateInToday(date)
+        let pending = count(for: date)
+        return Button {
+            selectedDate = date
+        } label: {
+            VStack(spacing: 3) {
+                Text("\(day)")
+                    .font(.subheadline.weight(isSelected || isToday ? .bold : .regular))
+                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+                    .frame(width: 34, height: 34)
+                    .background(isSelected ? Color.cyan : Color.white.opacity(0.055), in: Circle())
+                    .overlay(Circle().stroke(isToday ? Color.cyan.opacity(0.85) : .clear, lineWidth: 1))
+                Circle()
+                    .fill(pending > 0 ? Color.orange : Color.clear)
+                    .frame(width: 5, height: 5)
+            }
+            .frame(maxWidth: .infinity, minHeight: 49)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(day), заданий: \(pending)")
     }
 }
 
