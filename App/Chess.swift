@@ -480,12 +480,12 @@ private struct ChessNightBackground: View {
             RadialGradient(colors: [Color(red: 0.11, green: 0.10, blue: 0.14).opacity(0.80), .clear], center: .top, startRadius: 10, endRadius: 470)
             RadialGradient(colors: [Color(red: 0.06, green: 0.10, blue: 0.19).opacity(0.65), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 360)
             Canvas { context, size in
-                for index in 0..<46 {
+                for index in 0..<150 {
                     let x = CGFloat((index * 83 + 29) % max(1, Int(size.width)))
                     let y = CGFloat((index * 47 + 17) % max(1, Int(size.height)))
-                    let radius: CGFloat = index.isMultiple(of: 7) ? 1.35 : 0.65
+                    let radius: CGFloat = index.isMultiple(of: 11) ? 1.55 : 0.62
                     let dot = Path(ellipseIn: CGRect(x: x, y: y, width: radius * 2, height: radius * 2))
-                    context.fill(dot, with: .color(Color.white.opacity(index.isMultiple(of: 7) ? 0.20 : 0.09)))
+                    context.fill(dot, with: .color(Color.white.opacity(index.isMultiple(of: 11) ? 0.30 : 0.085)))
                 }
             }
         }
@@ -569,7 +569,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
         view.autoenablesDefaultLighting = false
         view.allowsCameraControl = false
         view.showsStatistics = false
-        view.antialiasingMode = .multisampling2X
+        view.antialiasingMode = .multisampling4X
         // Целевые 60 кадров/с во время ходов и анимаций. Камера закреплена.
         // В простое рендерер останавливается ниже через isPlaying = false, экономя заряд.
         view.preferredFramesPerSecond = 60
@@ -645,10 +645,11 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
         }
 
         private func buildGround() {
-            let floor = SCNPlane(width: 36, height: 36)
-            floor.materials = [makeMaterial(color: UIColor(red: 0.018, green: 0.022, blue: 0.035, alpha: 1), roughness: 0.24, metalness: 0.10)]
+            let floor = SCNFloor()
+            floor.reflectivity = 0.055
+            floor.reflectionFalloffEnd = 34
+            floor.materials = [makeMaterial(color: UIColor(red: 0.008, green: 0.012, blue: 0.028, alpha: 1), roughness: 0.20, metalness: 0.16)]
             let floorNode = SCNNode(geometry: floor)
-            floorNode.eulerAngles.x = -.pi / 2
             floorNode.position = SCNVector3(0, -0.198, 0)
             scene.rootNode.addChildNode(floorNode)
         }
@@ -1671,39 +1672,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 9)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(LinearGradient(
-                    colors: [
-                        Color.white.opacity(0.15),
-                        Color.blue.opacity(active ? 0.15 : 0.07),
-                        Color.black.opacity(0.12)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ))
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        colors: [Color.white.opacity(active ? 0.48 : 0.28), Color.cyan.opacity(0.18), Color.white.opacity(0.08)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: active ? 1.25 : 1
-                )
-        }
-        .overlay(alignment: .top) {
-            Capsule()
-                .fill(LinearGradient(colors: [Color.white.opacity(0.48), .clear], startPoint: .leading, endPoint: .trailing))
-                .frame(height: 1)
-                .padding(.horizontal, 18)
-                .padding(.top, 1)
-                .allowsHitTesting(false)
-        }
-        .shadow(color: active ? Color.blue.opacity(0.24) : .black.opacity(0.20), radius: 13, y: 5)
+.liquidGlassSurface(cornerRadius: 16, tint: active ? Color.cyan : Color.blue)
     }
 
     private func timeText(_ seconds: Int) -> String {
