@@ -1021,6 +1021,8 @@ private struct TutorConnectionSettingsView: View {
 private struct TutorPanel: View {
     @ObservedObject var tab: BrowserTab
     let collapse: () -> Void
+    @EnvironmentObject private var model: AppModel
+    @State private var savedMessageIDs: Set<UUID> = []
     @State private var draft = ""
     @State private var messages: [TutorMessage] = []
     @State private var activeURL = ""
@@ -1145,6 +1147,15 @@ private struct TutorPanel: View {
                     } label: {
                         Label("Копировать", systemImage: "doc.on.doc").font(.caption2)
                     }
+                    Button {
+                        model.saveNote(Note(title: "Разбор: (tab.title)", text: message.text))
+                        savedMessageIDs.insert(message.id)
+                    } label: {
+                        Label(savedMessageIDs.contains(message.id) ? "Сохранено" : "В материалы",
+                              systemImage: savedMessageIDs.contains(message.id) ? "checkmark.circle.fill" : "bookmark")
+                            .font(.caption2)
+                    }
+                    .disabled(savedMessageIDs.contains(message.id))
                 }
             }
         }
