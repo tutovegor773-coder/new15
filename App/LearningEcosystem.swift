@@ -1252,6 +1252,28 @@ struct SolarSystemView: View {
             }
         }
     }
+
+    private func solarQuizOption(_ option: String) -> some View {
+        let isCorrect = option == "Венера"
+        let isSelected = quizAnswer == option
+        return Button {
+            quizAnswer = option
+            quizFeedback = isCorrect
+                ? "Верно: орбитальный период Венеры — около 225 суток."
+                : "Не совсем. Сверь период обращения выбранной планеты с таблицей."
+        } label: {
+            HStack {
+                Text(option)
+                Spacer()
+                if isSelected {
+                    Image(systemName: isCorrect ? "checkmark.circle.fill" : "xmark.circle.fill")
+                }
+            }
+            .padding(10)
+            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+    }
 }
 
 // MARK: - Виртуальная лаборатория
@@ -1660,33 +1682,16 @@ struct PhysicsLabView: View {
                 while !Task.isCancelled {
                     animationProgress = 0
                     withAnimation(.linear(duration: 4.0)) { animationProgress = 1 }
-                    try? await Task.sleep(for: .seconds(4))
+                    do {
+                        try await Task.sleep(for: .seconds(4))
+                    } catch {
+                        break
+                    }
                 }
             }
         }
     }
 
-    private func solarQuizOption(_ option: String) -> some View {
-        let isCorrect = option == "Венера"
-        let isSelected = quizAnswer == option
-        return Button {
-            quizAnswer = option
-            quizFeedback = isCorrect
-                ? "Верно: орбитальный период Венеры — около 225 суток."
-                : "Не совсем. Сверь период обращения выбранной планеты с таблицей."
-        } label: {
-            HStack {
-                Text(option)
-                Spacer()
-                if isSelected {
-                    Image(systemName: isCorrect ? "checkmark.circle.fill" : "xmark.circle.fill")
-                }
-            }
-            .padding(10)
-            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
-        }
-        .buttonStyle(.plain)
-    }
 
     private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, unit: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {

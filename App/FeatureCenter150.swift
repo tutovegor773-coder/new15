@@ -584,7 +584,8 @@ private struct SP150DetailView: View {
                 date: dueDate,
                 kind: .homework,
                 priority: priority == "Высокий" ? .high : priority == "Низкий" ? .low : .normal,
-                reminderEnabled: reminderEnabled
+                reminderEnabled: reminderEnabled,
+                estimatedMinutes: duration
             )
             model.saveNote(note)
             toolOutput = "Задача «\(topic)» добавлена в календарь на \(dueDate.formatted(date: .long, time: .omitted)). Приоритет: \(priority). Напоминание: \(reminderEnabled ? "включено" : "выключено")."
