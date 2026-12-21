@@ -1512,6 +1512,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 22)
+                FeatureCategoryLink(group: "Шахматы", title: "Инструменты шахматиста", icon: "crown.fill", tint: .purple)
 
                 VStack(spacing: 13) {
                     HStack(spacing: 12) {
