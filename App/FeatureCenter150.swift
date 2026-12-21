@@ -1,6 +1,81 @@
 import SwiftUI
 
 // A searchable, persistent library of 150 distinct study and planning workflows.
+private struct SP150ExpressionEvaluator {
+    private let characters: [Character]
+    private var index = 0
+
+    init(_ expression: String) {
+        characters = Array(expression.replacingOccurrences(of: ",", with: "."))
+    }
+
+    mutating func evaluate() -> Double? {
+        guard let value = parseExpression() else { return nil }
+        skipSpaces()
+        return index == characters.count && value.isFinite ? value : nil
+    }
+
+    private mutating func parseExpression() -> Double? {
+        guard var value = parseTerm() else { return nil }
+        while true {
+            skipSpaces()
+            guard let op = current, op == "+" || op == "-" else { return value }
+            index += 1
+            guard let rhs = parseTerm() else { return nil }
+            value = op == "+" ? value + rhs : value - rhs
+        }
+    }
+
+    private mutating func parseTerm() -> Double? {
+        guard var value = parseFactor() else { return nil }
+        while true {
+            skipSpaces()
+            guard let op = current, op == "*" || op == "/" else { return value }
+            index += 1
+            guard let rhs = parseFactor() else { return nil }
+            if op == "/" {
+                guard rhs != 0 else { return nil }
+                value /= rhs
+            } else {
+                value *= rhs
+            }
+        }
+    }
+
+    private mutating func parseFactor() -> Double? {
+        skipSpaces()
+        if consume("+") { return parseFactor() }
+        if consume("-") { return parseFactor().map { -$0 } }
+        if consume("(") {
+            guard let value = parseExpression(), consume(")") else { return nil }
+            return value
+        }
+        let start = index
+        var sawDigit = false
+        while let char = current, char.isNumber || char == "." {
+            if char.isNumber { sawDigit = true }
+            index += 1
+        }
+        guard sawDigit else { return nil }
+        return Double(String(characters[start..<index]))
+    }
+
+    private var current: Character? {
+        characters.indices.contains(index) ? characters[index] : nil
+    }
+
+    private mutating func skipSpaces() {
+        while let char = current, char.isWhitespace { index += 1 }
+    }
+
+    private mutating func consume(_ character: Character) -> Bool {
+        skipSpaces()
+        guard current == character else { return false }
+        index += 1
+        return true
+    }
+}
+
 private struct SP150Feature: Identifiable, Hashable {
     let id: Int
     let group: String
@@ -120,7 +195,7 @@ struct FeatureCenter150View: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(selectedGroup == "Все" ? "Инструменты разделов" : selectedGroup)
                         .font(.largeTitle.bold())
-                    Text("Практические тренажёры и рабочие инструменты. Выполняй действия прямо в приложении — без сохранения ответов в заметки.")
+                    Text("Рабочие сценарии по разделам: вычисления, карточки, задачи с приоритетами, материалы, упражнения и переходы к профильным инструментам.")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 .padding(16).liquidGlassSurface(cornerRadius: 20, tint: Color(red: 0.48, green: 0.68, blue: 1.0))
@@ -223,12 +298,14 @@ private struct SP150DetailView: View {
     let toggleFavorite: () -> Void
     let toggleCompleted: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var model: AppModel
     @State private var firstValue = ""
     @State private var secondValue = ""
     @State private var details = ""
     @State private var dueDate = Date()
     @State private var duration = 25
     @State private var priority = "Средний"
+    @State private var reminderEnabled = true
     @State private var toolOutput: String?
 
     private var prompts: (String, String, String) {
@@ -259,8 +336,11 @@ private struct SP150DetailView: View {
                 Section("Рабочая область") {
                     TextField(prompts.0, text: $firstValue)
                     TextField(prompts.1, text: $secondValue)
-                    if item.group == "Планирование" || item.group == "Личное пространство" {
+                    if ["Планирование", "Личное пространство", "Экзамены"].contains(item.group) {
                         DatePicker("Дата или срок", selection: $dueDate, displayedComponents: .date)
+                    }
+                    if ["Планирование", "Экзамены"].contains(item.group) {
+                        Toggle("Напомнить о сроке", isOn: $reminderEnabled)
                     }
                     if item.group == "Планирование" {
                         Picker("Приоритет", selection: $priority) {
@@ -279,10 +359,8 @@ private struct SP150DetailView: View {
                         .frame(minHeight: 115)
                 }
 
-                if item.group != "Учёба" {
-                    Section("Связанный раздел") {
-                        relatedLink
-                    }
+                Section("Рабочие инструменты") {
+                    relatedLink
                 }
 
                 Section("Выполнить инструмент") {
@@ -321,22 +399,38 @@ private struct SP150DetailView: View {
 
     @ViewBuilder private var relatedLink: some View {
         switch item.group {
+        case "Учёба":
+            VStack(alignment: .leading, spacing: 8) {
+                NavigationLink { FlashcardsHomeView() } label: { Label("Карточки и интервальное повторение", systemImage: "rectangle.on.rectangle") }
+                NavigationLink { StudyAnalyticsView() } label: { Label("Аналитика знаний", systemImage: "chart.xyaxis.line") }
+            }
+        case "Естественные науки":
+            VStack(alignment: .leading, spacing: 8) {
+                NavigationLink { FormulasView() } label: { Label("Формулы и калькулятор", systemImage: "function") }
+                NavigationLink { PhysicsLabView() } label: { Label("Запустить виртуальную лабораторию", systemImage: "atom") }
+                NavigationLink { SolarSystemView() } label: { Label("Изучить Солнечную систему", systemImage: "planet") }
+                NavigationLink { ChemistrySimulationView() } label: { Label("Химическая модель реакции", systemImage: "testtube.2") }
+            }
         case "Экзамены":
             NavigationLink { ExamPrepView(subject: .math) } label: { Label("Открыть подготовку к ОГЭ и ЕГЭ", systemImage: "graduationcap") }
         case "Математика":
             NavigationLink { ExamPrepView(subject: .math) } label: { Label("Открыть задания по математике", systemImage: "function") }
-        case "Естественные науки":
-            NavigationLink { FormulasView() } label: { Label("Формулы и физический калькулятор", systemImage: "atom") }
         case "Языки":
             NavigationLink { GradeListView(subject: .english) } label: { Label("Открыть курс английского", systemImage: "character.book.closed") }
         case "История и общество":
             NavigationLink { HistoryConspectusView() } label: { Label("Исторические материалы", systemImage: "books.vertical") }
         case "Планирование":
-            NavigationLink { WeekView() } label: { Label("Открыть расписание недели", systemImage: "calendar") }
+            VStack(alignment: .leading, spacing: 8) {
+                NavigationLink { WeekView() } label: { Label("Открыть расписание недели", systemImage: "calendar") }
+                NavigationLink { NotesCalendarView() } label: { Label("Календарь заданий", systemImage: "calendar.badge.clock") }
+            }
         case "Память и концентрация":
             NavigationLink { FocusTimerView() } label: { Label("Открыть таймер концентрации", systemImage: "timer") }
         case "Шахматы":
-            NavigationLink { ChessHomeView(isActive: true) } label: { Label("Открыть шахматы", systemImage: "crown") }
+            VStack(alignment: .leading, spacing: 8) {
+                NavigationLink { ChessHomeView(isActive: true) } label: { Label("Открыть шахматы", systemImage: "crown") }
+                NavigationLink { ChessTacticsView() } label: { Label("Задачи на мат", systemImage: "puzzlepiece.extension.fill") }
+            }
         case "Личное пространство":
             NavigationLink { NotesView() } label: { Label("Открыть заметки", systemImage: "note.text") }
         default:
@@ -349,155 +443,180 @@ private struct SP150DetailView: View {
         let b = secondValue.trimmingCharacters(in: .whitespacesAndNewlines)
         let extra = details.trimmingCharacters(in: .whitespacesAndNewlines)
         let topic = a.isEmpty ? item.title : a
-        let context = b.isEmpty ? "самостоятельная проверка" : b
+        let context = b.isEmpty ? "Самостоятельная проверка" : b
 
         switch item.group {
         case "Учёба":
-            toolOutput = """
-            АКТИВНОЕ ВСПОМИНАНИЕ
-            Тема: \(topic)
-
-            1. Объясни тему без учебника.
-            2. Приведи собственный пример.
-            3. Назови три ключевых понятия.
-            4. Сформулируй вопрос, на который пока не можешь ответить.
-            Проверка: \(context)
-            \(extra.isEmpty ? "" : "\nТвой ответ:\n\(extra)")
-            """
-        case "Экзамены":
-            let days = max(1, Calendar.current.dateComponents([.day], from: Date(), to: dueDate).day ?? 1)
-            toolOutput = """
-            ПЛАН ПОДГОТОВКИ
-            Цель: \(topic)
-            До выбранной даты: \(days) дн.
-            Приоритет: \(priority)
-            Режим: \(duration) минут в день
-
-            Этап 1 — диагностика и список пробелов.
-            Этап 2 — тренировка сложных заданий.
-            Этап 3 — пробный вариант и разбор ошибок.
-            Следующий шаг: \(context)
-            """
-        case "Математика":
-            if let value = Double(a.replacingOccurrences(of: ",", with: ".")),
-               let percent = Double(b.replacingOccurrences(of: ",", with: ".")),
-               item.title.localizedCaseInsensitiveContains("процент") {
-                toolOutput = "\(percent)% от \(value) = \(value * percent / 100)"
-            } else {
-                toolOutput = """
-                МАТЕМАТИЧЕСКАЯ ПРОВЕРКА
-                Объект: \(topic)
-                Метод: \(context)
-
-                1. Запиши условие и область допустимых значений.
-                2. Выбери формулу или теорему.
-                3. Выполни преобразования по шагам.
-                4. Подставь ответ в исходное условие.
-                \(extra.isEmpty ? "" : "\nЧерновик решения:\n\(extra)")
-                """
-            }
-        case "Естественные науки":
-            if let value = Double(a.replacingOccurrences(of: ",", with: ".")),
-               item.title.localizedCaseInsensitiveContains("СИ") {
-                let unit = b.lowercased()
-                let converted: Double
-                let resultUnit: String
-                switch unit {
-                case "км", "km": converted = value * 1000; resultUnit = "м"
-                case "см", "cm": converted = value / 100; resultUnit = "м"
-                case "мм", "mm": converted = value / 1000; resultUnit = "м"
-                case "ч", "час", "h": converted = value * 3600; resultUnit = "с"
-                case "мин", "min": converted = value * 60; resultUnit = "с"
-                case "г", "g": converted = value / 1000; resultUnit = "кг"
-                default: converted = value; resultUnit = "проверь исходную единицу"
+            if item.title.localizedCaseInsensitiveContains("карточ") ||
+               item.title.localizedCaseInsensitiveContains("словар") ||
+               item.title.localizedCaseInsensitiveContains("термин") {
+                guard !a.isEmpty, !b.isEmpty else {
+                    toolOutput = "Для создания карточки заполни вопрос/термин и ответ/объяснение."
+                    return
                 }
-                toolOutput = "\(value) \(b) = \(converted) \(resultUnit)"
+                FlashcardStore.shared.add(front: a, back: b, subject: "Общее", deck: item.title)
+                toolOutput = "Карточка добавлена в набор «\(item.title)». Она появится в разделе «Учёба → Карточки» и будет включена в интервальное повторение."
+            } else if item.title.localizedCaseInsensitiveContains("повтор") {
+                let due = FlashcardStore.shared.dueCards.count
+                toolOutput = "Сейчас готовы к повторению \(due) карточек. Открой раздел «Карточки», чтобы пройти очередь и оценить сложность каждой карточки."
             } else {
-                toolOutput = """
-                НАУЧНЫЙ РАЗБОР
-                Явление: \(topic)
-                Величина или условие: \(context)
-
-                1. Запиши известные величины.
-                2. Переведи их в СИ.
-                3. Выбери закон или модель.
-                4. Проверь размерность ответа.
-                5. Сформулируй вывод.
-                \(extra.isEmpty ? "" : "\nНаблюдения:\n\(extra)")
-                """
+                let checklist = [
+                    "1. Сформулируй главную мысль темы одним предложением.",
+                    "2. Запиши три ключевых понятия и дай определение каждому.",
+                    "3. Приведи собственный пример.",
+                    "4. Ответь на вопрос без учебника.",
+                    "5. Отметь, что нужно повторить."
+                ].joined(separator: "\n")
+                toolOutput = "РАБОЧИЙ СЦЕНАРИЙ: \(item.title)\nТема: \(topic)\nГлавный вопрос: \(context)\n\n\(checklist)\n\nТвой материал:\n\(extra.isEmpty ? "Добавь объяснение в поле выше." : extra)"
             }
-        case "Языки":
-            toolOutput = """
-            КАРТОЧКА СЛОВА
-            \(topic) — \(context)
 
-            Пример: \(extra.isEmpty ? "Составь собственное предложение с этим выражением." : extra)
-            Проверка: закрой перевод, вспомни его и произнеси пример вслух.
-            """
+        case "Экзамены":
+            let days = max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: Date()), to: Calendar.current.startOfDay(for: dueDate)).day ?? 0)
+            let plan = [
+                "День 1: диагностическая тренировка и список пробелов.",
+                "Следующие занятия: теория короткими блоками и практика по слабым темам.",
+                "За неделю до срока: пробный вариант в условиях ограниченного времени.",
+                "После пробника: исправление ошибок и повторная проверка."
+            ].joined(separator: "\n")
+            let note = Note(
+                title: "\(item.title): \(topic)",
+                text: "Сложные темы: \(context)\n\n\(plan)\n\n\(extra)",
+                subject: topic,
+                date: dueDate,
+                kind: .exam,
+                priority: priority == "Высокий" ? .high : priority == "Низкий" ? .low : .normal,
+                reminderEnabled: reminderEnabled,
+                estimatedMinutes: duration
+            )
+            model.saveNote(note)
+            toolOutput = "План подготовки сохранён в календарь как контрольная/экзамен. До выбранной даты \(days) дн. Напоминание: \(reminderEnabled ? "включено" : "выключено")."
+
+        case "Математика":
+            if item.title.localizedCaseInsensitiveContains("процент"),
+               let base = Double(a.replacingOccurrences(of: ",", with: ".")),
+               let percent = Double(b.replacingOccurrences(of: ",", with: ".")) {
+                let result = base * percent / 100
+                toolOutput = "\(percent)% от \(base) = \(result)\n\nРешение: \(base) · \(percent) / 100 = \(result)"
+            } else if item.title.localizedCaseInsensitiveContains("вычислен") ||
+                      item.title.localizedCaseInsensitiveContains("порядок действий") {
+                var parser = SP150ExpressionEvaluator(a)
+                if let result = parser.evaluate() {
+                    toolOutput = "Результат: \(a) = \(result)\n\nВыражение разобрано с соблюдением приоритета действий: скобки, умножение/деление, сложение/вычитание."
+                } else {
+                    toolOutput = "Не удалось разобрать выражение. Используй числа, +, −, *, / и скобки. Деление на ноль не допускается."
+                }
+            } else if item.title.localizedCaseInsensitiveContains("дроб") {
+                let values = a.split(separator: "/").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+                if values.count == 2, values[1] != 0 {
+                    toolOutput = "Дробь \(a) = \(values[0] / values[1])"
+                } else {
+                    toolOutput = "Введи дробь вида 3/4. Дополнительно можно записать задачу в поле ниже."
+                }
+            } else {
+                var parser = SP150ExpressionEvaluator(a)
+                if let value = parser.evaluate() {
+                    toolOutput = "Проверка выражения: \(value)\nМетод/теорема: \(context)\n\nЧерновик и проверка:\n\(extra)"
+                } else {
+                    toolOutput = "Введи числовое выражение (например, (12 + 8) / 4) или используй связанный тренажёр математики. Условие: \(topic)"
+                }
+            }
+
+        case "Естественные науки":
+            if item.title.localizedCaseInsensitiveContains("СИ"),
+               let value = Double(a.replacingOccurrences(of: ",", with: ".")) {
+                let unit = b.lowercased().trimmingCharacters(in: .whitespaces)
+                let conversion: (Double, String)?
+                switch unit {
+                case "км", "km": conversion = (value * 1000, "м")
+                case "см", "cm": conversion = (value / 100, "м")
+                case "мм", "mm": conversion = (value / 1000, "м")
+                case "ч", "час", "h": conversion = (value * 3600, "с")
+                case "мин", "min": conversion = (value * 60, "с")
+                case "г", "g": conversion = (value / 1000, "кг")
+                case "мг": conversion = (value / 1_000_000, "кг")
+                case "км/ч": conversion = (value / 3.6, "м/с")
+                case "мс", "м/с": conversion = (value, "м/с")
+                case "кпа": conversion = (value * 1000, "Па")
+                default: conversion = nil
+                }
+                if let conversion {
+                    toolOutput = "\(value) \(b) = \(conversion.0) \(conversion.1)"
+                } else {
+                    toolOutput = "Единица «\(b)» пока не входит в таблицу конвертера. Используй км, см, мм, ч, мин, г, мг, км/ч или кПа."
+                }
+            } else {
+                toolOutput = "Научный разбор «\(item.title)»\nЯвление: \(topic)\nВеличины и условия: \(context)\n\nЗапиши исходные данные, укажи единицы СИ, выбери модель и сравни вычисленный результат с наблюдением.\n\n\(extra)"
+            }
+
+        case "Языки":
+            guard !a.isEmpty, !b.isEmpty else {
+                toolOutput = "Для сохранения языковой карточки заполни слово/выражение и перевод/правило."
+                return
+            }
+            FlashcardStore.shared.add(front: a, back: b + (extra.isEmpty ? "" : "\nПример: \(extra)"),
+                                      subject: item.title.localizedCaseInsensitiveContains("англ") ? "Английский язык" : "Языки",
+                                      deck: "Языковая практика · \(item.title)")
+            toolOutput = "Слово или конструкция сохранены в карточки. Набор: «Языковая практика · \(item.title)». Следующее интервальное повторение будет рассчитано автоматически."
+
         case "История и общество":
-            toolOutput = """
-            ИСТОРИЧЕСКАЯ СХЕМА
-            Событие или понятие: \(topic)
-            Дата / контекст: \(context)
+            let noteText = """
+            Событие / понятие: \(topic)
+            Дата или контекст: \(context)
 
             Причины:
-            • Долгосрочные предпосылки
-            • Непосредственный повод
+            \(extra.isEmpty ? "Добавь долгосрочные предпосылки и непосредственный повод." : extra)
 
             Последствия:
-            • Ближайшие изменения
-            • Долгосрочное влияние
+            Запиши ближайшие изменения и долгосрочное влияние.
 
-            Аргумент или источник: \(extra.isEmpty ? "Добавь подтверждающий факт." : extra)
+            Источник или подтверждающий факт:
+            Добавь дату, документ, свидетельство или конкретный исторический факт.
             """
+            model.saveNote(Note(title: "Исторический разбор: \(topic)", text: noteText,
+                                subject: "История и общество", kind: .material))
+            toolOutput = "Структурированная схема исторического разбора сохранена в учебные материалы. Заполни блок причин, последствий и источник."
+
         case "Планирование":
-            toolOutput = """
-            ПЛАН ДЕЙСТВИЙ
-            Цель: \(topic)
-            Результат: \(context)
-            Срок: \(dueDate.formatted(date: .long, time: .omitted))
-            Приоритет: \(priority)
-            Время: \(duration) минут
+            let note = Note(
+                title: topic,
+                text: "Ожидаемый результат: \(context)\nДлительность: \(duration) мин\n\nПлан и шаги:\n\(extra)",
+                subject: "",
+                date: dueDate,
+                kind: .homework,
+                priority: priority == "Высокий" ? .high : priority == "Низкий" ? .low : .normal,
+                reminderEnabled: reminderEnabled
+            )
+            model.saveNote(note)
+            toolOutput = "Задача «\(topic)» добавлена в календарь на \(dueDate.formatted(date: .long, time: .omitted)). Приоритет: \(priority). Напоминание: \(reminderEnabled ? "включено" : "выключено")."
 
-            1. Подготовить материалы.
-            2. Выполнить первый небольшой шаг.
-            3. Проверить результат.
-            4. Отметить следующий шаг.
-            """
         case "Память и концентрация":
-            toolOutput = """
-            ФОКУС-СЕССИЯ
-            Цель: \(topic)
-            Метод: \(context)
-            Длительность: \(duration) минут
+            if item.title.localizedCaseInsensitiveContains("повтор") ||
+               item.title.localizedCaseInsensitiveContains("памяти") {
+                toolOutput = "В очереди интервального повторения \(FlashcardStore.shared.dueCards.count) карточек. Открой «Учёба → Карточки», выбери набор и оцени сложность каждого ответа."
+            } else {
+                toolOutput = "Фокус-сессия «\(topic)»\nЦель: \(context)\nДлительность: \(duration) минут\n\n1. Подготовь одно рабочее место.\n2. Открой только материал по этой задаче.\n3. После сессии запиши, что получилось и что осталось непонятным.\n\n\(extra)"
+            }
 
-            Перед стартом: убери лишние вкладки и выбери одну задачу.
-            После: оцени, что получилось и что повторить.
-            \(extra)
-            """
         case "Шахматы":
-            toolOutput = """
-            ШАХМАТНЫЙ ЧЕК-ЛИСТ
-            Тема: \(topic)
-            План: \(context)
+            if item.title.localizedCaseInsensitiveContains("тактик") ||
+               item.title.localizedCaseInsensitiveContains("лучший ход") ||
+               item.title.localizedCaseInsensitiveContains("мат") {
+                toolOutput = "Открой встроенный тренажёр «Шахматы → задачи на мат». Он проверяет выбранный ход по легальным ходам позиции, а не по текстовому шаблону."
+            } else {
+                toolOutput = "Разбор шахматной темы «\(topic)»\nПлан: \(context)\n\n1. Проверь шахи, взятия и прямые угрозы.\n2. Найди незащищённые фигуры.\n3. Рассчитай ответ соперника.\n4. Сравни план с результатом партии в истории шахмат.\n\n\(extra)"
+            }
 
-            Перед каждым ходом:
-            1. Что угрожает соперник?
-            2. Есть ли шахи, взятия и нападения?
-            3. Не остаётся ли фигура без защиты?
-            4. Как изменится безопасность короля?
-            \(extra.isEmpty ? "" : "\nЗаметка к позиции:\n\(extra)")
-            """
         default:
-            toolOutput = """
-            ПЛАН ПРИВЫЧКИ
-            Привычка: \(topic)
-            Маленький шаг: \(context)
+            let noteText = """
+            \(topic)
+            Следующий шаг: \(context)
             Дата проверки: \(dueDate.formatted(date: .long, time: .omitted))
 
-            Отметь выполнение после действия и оцени, насколько легко повторить его завтра.
+            Материал:
             \(extra)
             """
+            model.saveNote(Note(title: topic, text: noteText, kind: .material))
+            toolOutput = "Материал «\(topic)» сохранён в личные учебные материалы."
         }
     }
 

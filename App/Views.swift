@@ -337,7 +337,7 @@ struct WelcomeImportView: View {
 // MARK: - Сегодня
 
 private enum TodayDashboardWidget: String, CaseIterable {
-    case greeting, status, focus, achievements, mood, notes, lessons
+    case greeting, status, focus, achievements, mood, notes, lessons, weeklyStats, goals
 
     var title: String {
         switch self {
@@ -348,6 +348,8 @@ private enum TodayDashboardWidget: String, CaseIterable {
         case .mood: "Настроение"
         case .notes: "Домашние задания"
         case .lessons: "Список уроков"
+        case .weeklyStats: "Результаты за неделю"
+        case .goals: "Учебная цель дня"
         }
     }
 
@@ -360,6 +362,8 @@ private enum TodayDashboardWidget: String, CaseIterable {
         case .mood: "face.smiling"
         case .notes: "note.text"
         case .lessons: "books.vertical"
+        case .weeklyStats: "chart.xyaxis.line"
+        case .goals: "target"
         }
     }
 }
@@ -368,7 +372,7 @@ struct TodayView: View {
     @EnvironmentObject var model: AppModel
     @State private var reordering = false
     @State private var showWidgetSettings = false
-    @AppStorage("today.widgets.order.v1") private var widgetOrderRaw = "greeting\nstatus\nfocus\nachievements\nmood\nnotes\nlessons"
+    @AppStorage("today.widgets.order.v1") private var widgetOrderRaw = "greeting\nstatus\nfocus\nachievements\nmood\nnotes\nlessons\nweeklyStats\ngoals"
     @AppStorage("today.widgets.hidden.v1") private var hiddenWidgetsRaw = ""
 
     private var widgetOrder: [String] {
@@ -480,6 +484,10 @@ struct TodayView: View {
                 EmptyView()
             }
 
+        case .weeklyStats:
+            WeeklyLearningStatsCard()
+        case .goals:
+            DailyLearningGoalCard()
         case .lessons:
             if !snapshot.today.isEmpty {
                 ReorderableLessons(lessons: snapshot.today, date: now, now: now, isReordering: $reordering)
@@ -495,6 +503,60 @@ struct TodayView: View {
         case .none:
             EmptyView()
         }
+    }
+}
+
+private struct WeeklyLearningStatsCard: View {
+    private var recentAttempts: [StudyAttempt] {
+        let start = Calendar.current.date(byAdding: .day, value: -6, to: Calendar.current.startOfDay(for: Date())) ?? Date()
+        return StudyStore.shared.attempts.filter { $0.date >= start }
+    }
+
+    private var accuracy: Double {
+        guard !recentAttempts.isEmpty else { return 0 }
+        return Double(recentAttempts.filter(\.isCorrect).count) / Double(recentAttempts.count)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Label("Результаты за 7 дней", systemImage: "chart.xyaxis.line").font(.headline)
+                Spacer()
+                Text("\(recentAttempts.count) попыток").font(.caption).foregroundStyle(.secondary)
+            }
+            Text("\(Int(accuracy * 100))% правильных ответов")
+                .font(.title2.bold().monospacedDigit()).foregroundStyle(.cyan)
+            ProgressView(value: accuracy).tint(.cyan)
+            Text("Динамика строится по сохранённым попыткам, а не по выдуманным историческим данным.")
+                .font(.caption2).foregroundStyle(.secondary)
+        }
+        .padding(15)
+        .liquidGlassSurface(cornerRadius: 18, tint: .blue)
+    }
+}
+
+private struct DailyLearningGoalCard: View {
+    @AppStorage("schoolplanner.daily.goal.v1") private var target = 5
+    @ObservedObject private var study = StudyStore.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Label("Учебная цель дня", systemImage: "target").font(.headline)
+                Spacer()
+                Text("\(min(study.answeredToday, target))/\(target)")
+                    .font(.subheadline.bold().monospacedDigit()).foregroundStyle(.cyan)
+            }
+            ProgressView(value: min(Double(study.answeredToday), Double(target)), total: Double(target)).tint(.cyan)
+            HStack {
+                Text(study.answeredToday >= target ? "Цель достигнута!" : "Небольшой шаг тоже считается.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Stepper("Цель", value: $target, in: 1...30).labelsHidden().frame(width: 94)
+            }
+        }
+        .padding(15)
+        .liquidGlassSurface(cornerRadius: 18, tint: .cyan)
     }
 }
 

@@ -9,13 +9,72 @@ import Vision
 // MARK: - Карточки для запоминания
 
 struct StudyFlashcard: Codable, Identifiable, Hashable {
-    var id = UUID()
+    var id: UUID
     var front: String
     var back: String
     var subject: String
-    var intervalDays = 0
-    var dueAt = Date()
-    var reviewCount = 0
+    var deck: String
+    var isFavorite: Bool
+    var intervalDays: Int
+    var dueAt: Date
+    var reviewCount: Int
+    var easeFactor: Double
+
+    init(
+        id: UUID = UUID(),
+        front: String,
+        back: String,
+        subject: String,
+        deck: String = "Общий набор",
+        isFavorite: Bool = false,
+        intervalDays: Int = 0,
+        dueAt: Date = Date(),
+        reviewCount: Int = 0,
+        easeFactor: Double = 2.5
+    ) {
+        self.id = id
+        self.front = front
+        self.back = back
+        self.subject = subject
+        self.deck = deck.isEmpty ? "Общий набор" : deck
+        self.isFavorite = isFavorite
+        self.intervalDays = intervalDays
+        self.dueAt = dueAt
+        self.reviewCount = reviewCount
+        self.easeFactor = easeFactor
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, front, back, subject, deck, isFavorite, intervalDays, dueAt, reviewCount, easeFactor
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        front = try c.decode(String.self, forKey: .front)
+        back = try c.decode(String.self, forKey: .back)
+        subject = try c.decodeIfPresent(String.self, forKey: .subject) ?? "Общее"
+        deck = try c.decodeIfPresent(String.self, forKey: .deck) ?? "Общий набор"
+        isFavorite = try c.decodeIfPresent(Bool.self, forKey: .isFavorite) ?? false
+        intervalDays = try c.decodeIfPresent(Int.self, forKey: .intervalDays) ?? 0
+        dueAt = try c.decodeIfPresent(Date.self, forKey: .dueAt) ?? Date()
+        reviewCount = try c.decodeIfPresent(Int.self, forKey: .reviewCount) ?? 0
+        easeFactor = try c.decodeIfPresent(Double.self, forKey: .easeFactor) ?? 2.5
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(front, forKey: .front)
+        try c.encode(back, forKey: .back)
+        try c.encode(subject, forKey: .subject)
+        try c.encode(deck, forKey: .deck)
+        try c.encode(isFavorite, forKey: .isFavorite)
+        try c.encode(intervalDays, forKey: .intervalDays)
+        try c.encode(dueAt, forKey: .dueAt)
+        try c.encode(reviewCount, forKey: .reviewCount)
+        try c.encode(easeFactor, forKey: .easeFactor)
+    }
 }
 
 @MainActor
@@ -34,12 +93,33 @@ final class FlashcardStore: ObservableObject {
         cards.filter { $0.dueAt <= Date() }.sorted { $0.dueAt < $1.dueAt }
     }
 
-    func add(front: String, back: String, subject: String) {
-        let q = front.trimmingCharacters(in: .whitespacesAndNewlines)
-        let a = back.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty, !a.isEmpty else { return }
-        cards.insert(StudyFlashcard(front: q, back: a, subject: subject), at: 0)
+    var deckNames: [String] {
+        Array(Set(cards.map(\.deck))).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    var reviewedCount: Int { cards.reduce(0) { $0 + $1.reviewCount } }
+    var masteredCount: Int { cards.filter { $0.reviewCount >= 4 && $0.intervalDays >= 14 }.count }
+    var favoriteCount: Int { cards.filter(\.isFavorite).count }
+
+    func upsert(_ card: StudyFlashcard) {
+        let front = card.front.trimmingCharacters(in: .whitespacesAndNewlines)
+        let back = card.back.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !front.isEmpty, !back.isEmpty else { return }
+        var updated = card
+        updated.front = front
+        updated.back = back
+        updated.deck = card.deck.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? "Общий набор" : card.deck.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let index = cards.firstIndex(where: { $0.id == card.id }) {
+            cards[index] = updated
+        } else {
+            cards.insert(updated, at: 0)
+        }
         persist()
+    }
+
+    func add(front: String, back: String, subject: String, deck: String = "Общий набор") {
+        upsert(StudyFlashcard(front: front, back: back, subject: subject, deck: deck))
     }
 
     func remove(_ card: StudyFlashcard) {
@@ -47,19 +127,46 @@ final class FlashcardStore: ObservableObject {
         persist()
     }
 
-    func review(_ card: StudyFlashcard, remembered: Bool) {
+    func toggleFavorite(_ card: StudyFlashcard) {
+        guard let index = cards.firstIndex(where: { $0.id == card.id }) else { return }
+        cards[index].isFavorite.toggle()
+        persist()
+    }
+
+    /// SM-2-style интервалы: оценка 0 — забыто, 3 — трудно, 5 — хорошо.
+    func review(_ card: StudyFlashcard, quality: Int) {
         guard let index = cards.firstIndex(where: { $0.id == card.id }) else { return }
         var updated = cards[index]
+        let q = min(5, max(0, quality))
         updated.reviewCount += 1
-        if remembered {
-            updated.intervalDays = min(updated.intervalDays == 0 ? 1 : updated.intervalDays * 2, 30)
-            updated.dueAt = Calendar.current.date(byAdding: .day, value: updated.intervalDays, to: Date()) ?? Date()
+        let delta = 0.1 - Double(5 - q) * (0.08 + Double(5 - q) * 0.02)
+        updated.easeFactor = max(1.3, updated.easeFactor + delta)
+
+        if q < 2 {
+            updated.intervalDays = 1
+        } else if q < 4 {
+            updated.intervalDays = max(1, Int((Double(max(1, updated.intervalDays)) * 1.2).rounded()))
+        } else if updated.reviewCount == 1 {
+            updated.intervalDays = 1
+        } else if updated.reviewCount == 2 {
+            updated.intervalDays = 3
         } else {
-            updated.intervalDays = 0
-            updated.dueAt = Date().addingTimeInterval(60 * 60)
+            updated.intervalDays = min(180, max(1, Int((Double(max(1, updated.intervalDays)) * updated.easeFactor).rounded())))
         }
+        updated.dueAt = Calendar.current.date(byAdding: .day, value: updated.intervalDays, to: Date()) ?? Date()
         cards[index] = updated
         persist()
+    }
+
+    func review(_ card: StudyFlashcard, remembered: Bool) {
+        review(card, quality: remembered ? 5 : 0)
+    }
+
+    func exportText(for deck: String = "Все") -> String {
+        let selected = deck == "Все" ? cards : cards.filter { $0.deck == deck }
+        guard let data = try? JSONEncoder().encode(selected),
+              let text = String(data: data, encoding: .utf8) else { return "Не удалось экспортировать карточки." }
+        return text
     }
 
     private func persist() {
@@ -71,36 +178,52 @@ final class FlashcardStore: ObservableObject {
 struct FlashcardsHomeView: View {
     @StateObject private var store = FlashcardStore.shared
     @State private var search = ""
+    @State private var selectedDeck = "Все"
+    @State private var favoritesOnly = false
     @State private var showComposer = false
     @State private var showReview = false
+    @State private var editingCard: StudyFlashcard?
     @State private var reviewSet: [StudyFlashcard] = []
 
     private var filtered: [StudyFlashcard] {
-        guard !search.isEmpty else { return store.cards }
-        return store.cards.filter {
-            $0.front.localizedCaseInsensitiveContains(search) ||
-            $0.back.localizedCaseInsensitiveContains(search) ||
-            $0.subject.localizedCaseInsensitiveContains(search)
+        store.cards.filter { card in
+            (selectedDeck == "Все" || card.deck == selectedDeck) &&
+            (!favoritesOnly || card.isFavorite) &&
+            (search.isEmpty ||
+             card.front.localizedCaseInsensitiveContains(search) ||
+             card.back.localizedCaseInsensitiveContains(search) ||
+             card.subject.localizedCaseInsensitiveContains(search) ||
+             card.deck.localizedCaseInsensitiveContains(search))
         }
+    }
+
+    private var dueFiltered: [StudyFlashcard] {
+        store.dueCards.filter { selectedDeck == "Все" || $0.deck == selectedDeck }
+            .filter { !favoritesOnly || $0.isFavorite }
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 15) {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                         metric("Всего", "\(store.cards.count)", "rectangle.on.rectangle.fill")
-                        metric("К повторению", "\(store.dueCards.count)", "clock.arrow.circlepath")
+                        metric("К повторению", "\(dueFiltered.count)", "clock.arrow.circlepath")
+                        metric("Выучено", "\(store.masteredCount)", "checkmark.seal.fill")
+                        metric("Избранное", "\(store.favoriteCount)", "star.fill")
                     }
+
                     Button {
-                        reviewSet = store.dueCards.isEmpty ? store.cards : store.dueCards
+                        reviewSet = dueFiltered.isEmpty ? filtered : dueFiltered
                         showReview = !reviewSet.isEmpty
                     } label: {
-                        HStack {
+                        HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(store.dueCards.isEmpty ? "Быстрая тренировка" : "Повторить карточки")
+                                Text(dueFiltered.isEmpty ? "Тренировка набора" : "Начать интервальное повторение")
                                     .font(.headline)
-                                Text(store.dueCards.isEmpty ? "Пройди созданные наборы ещё раз" : "\(store.dueCards.count) карточек уже готовы")
+                                Text(dueFiltered.isEmpty
+                                     ? "Карточки выбранного набора: \(filtered.count)"
+                                     : "\(dueFiltered.count) карточек готовы к повторению")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
@@ -111,38 +234,78 @@ struct FlashcardsHomeView: View {
                         .liquidGlassSurface(cornerRadius: 20, tint: .cyan)
                     }
                     .buttonStyle(.plain)
+                    .disabled(filtered.isEmpty)
+
                     HStack {
-                        Text("Мои карточки").font(.title3.bold())
+                        Text("Наборы").font(.title3.bold())
+                        Spacer()
+                        ShareLink(item: store.exportText(for: selectedDeck)) {
+                            Label("Экспорт", systemImage: "square.and.arrow.up")
+                                .font(.caption.weight(.semibold))
+                        }
+                    }
+                    Picker("Набор карточек", selection: $selectedDeck) {
+                        Text("Все наборы").tag("Все")
+                        ForEach(store.deckNames, id: \.self) { Text($0).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    Toggle("Только избранные", isOn: $favoritesOnly)
+                        .font(.subheadline)
+                        .tint(.cyan)
+                    TextField("Поиск по вопросу, ответу, предмету или набору", text: $search)
+                        .textFieldStyle(.roundedBorder)
+
+                    HStack {
+                        Text("Карточки").font(.title3.bold())
                         Spacer()
                         Button { showComposer = true } label: {
                             Label("Добавить", systemImage: "plus").font(.subheadline.weight(.semibold))
                         }
                     }
-                    TextField("Поиск по вопросу, ответу или предмету", text: $search)
-                        .textFieldStyle(.roundedBorder)
+
                     if filtered.isEmpty {
                         ContentUnavailableView(
-                            search.isEmpty ? "Пока нет карточек" : "Ничего не найдено",
+                            search.isEmpty ? "В этом наборе пока нет карточек" : "Ничего не найдено",
                             systemImage: "rectangle.on.rectangle",
-                            description: Text(search.isEmpty ? "Создай первую карточку с вопросом на одной стороне и ответом на другой." : "Попробуй изменить запрос.")
+                            description: Text("Создай карточку, выбери предмет и укажи набор. Сложные карточки автоматически возвращаются раньше.")
                         )
-                        .padding(.top, 24)
+                        .padding(.top, 20)
                     } else {
                         LazyVStack(spacing: 10) {
                             ForEach(filtered) { card in
-                                HStack(alignment: .top, spacing: 12) {
+                                HStack(alignment: .top, spacing: 10) {
                                     VStack(alignment: .leading, spacing: 5) {
-                                        Text(card.front).font(.headline)
-                                        Text(card.subject).font(.caption).foregroundStyle(.cyan)
+                                        HStack {
+                                            Text(card.front).font(.headline)
+                                            Spacer(minLength: 0)
+                                            Button { store.toggleFavorite(card) } label: {
+                                                Image(systemName: card.isFavorite ? "star.fill" : "star")
+                                                    .foregroundStyle(card.isFavorite ? .yellow : .secondary)
+                                            }
+                                            .buttonStyle(.plain)
+                                            .accessibilityLabel(card.isFavorite ? "Убрать из избранного" : "Добавить в избранное")
+                                        }
+                                        Text("\(card.subject) · \(card.deck)")
+                                            .font(.caption).foregroundStyle(.cyan)
                                         Text(card.back).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
-                                        Text(card.dueAt > Date() ? "Следующее повторение: \(card.dueAt.formatted(date: .abbreviated, time: .shortened))" : "Готова к повторению")
-                                            .font(.caption2).foregroundStyle(.tertiary)
+                                        HStack {
+                                            Text("Повторений: \(card.reviewCount)")
+                                            Text("· Интервал: \(card.intervalDays) дн.")
+                                            Spacer()
+                                            Text(card.dueAt <= Date() ? "Пора повторить" : card.dueAt.formatted(date: .abbreviated, time: .omitted))
+                                        }
+                                        .font(.caption2).foregroundStyle(.tertiary)
                                     }
-                                    Spacer(minLength: 0)
-                                    Button(role: .destructive) { store.remove(card) } label: {
-                                        Image(systemName: "trash").font(.caption).foregroundStyle(.secondary)
+                                    VStack(spacing: 12) {
+                                        Button { editingCard = card } label: {
+                                            Image(systemName: "pencil").foregroundStyle(.cyan)
+                                        }
+                                        .accessibilityLabel("Редактировать карточку")
+                                        Button(role: .destructive) { store.remove(card) } label: {
+                                            Image(systemName: "trash").foregroundStyle(.secondary)
+                                        }
+                                        .accessibilityLabel("Удалить карточку")
                                     }
-                                    .accessibilityLabel("Удалить карточку")
                                 }
                                 .padding(14)
                                 .liquidGlassSurface(cornerRadius: 17, tint: .blue)
@@ -161,58 +324,70 @@ struct FlashcardsHomeView: View {
                 }
             }
             .sheet(isPresented: $showComposer) { FlashcardComposerView() }
+            .sheet(item: $editingCard) { FlashcardComposerView(card: $0) }
             .sheet(isPresented: $showReview) { FlashcardReviewView(cards: reviewSet) }
         }
     }
 
     private func metric(_ title: String, _ value: String, _ icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 7) {
             Image(systemName: icon).foregroundStyle(.cyan)
             Text(value).font(.title2.bold().monospacedDigit())
             Text(title).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
+        .padding(13)
         .liquidGlassSurface(cornerRadius: 17, tint: .cyan)
     }
 }
 
 private struct FlashcardComposerView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var front = ""
-    @State private var back = ""
-    @State private var subject = "Общее"
+    @State private var draft: StudyFlashcard
 
     private let subjects = ["Общее", "Математика", "Физика", "Химия", "Биология", "История", "География", "Русский язык", "Английский язык"]
+
+    init(card: StudyFlashcard? = nil) {
+        _draft = State(initialValue: card ?? StudyFlashcard(front: "", back: "", subject: "Общее"))
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Лицевая сторона") {
-                    TextField("Вопрос или термин", text: $front, axis: .vertical)
+                    TextField("Вопрос или термин", text: $draft.front, axis: .vertical)
                         .lineLimit(2...5)
                 }
                 Section("Обратная сторона") {
-                    TextField("Ответ или объяснение", text: $back, axis: .vertical)
+                    TextField("Ответ или объяснение", text: $draft.back, axis: .vertical)
                         .lineLimit(3...7)
                 }
-                Section("Предмет") {
-                    Picker("Категория", selection: $subject) {
+                Section("Категоризация") {
+                    Picker("Предмет", selection: $draft.subject) {
                         ForEach(subjects, id: \.self) { Text($0).tag($0) }
+                    }
+                    TextField("Название набора", text: $draft.deck)
+                    Toggle("Добавить в избранное", isOn: $draft.isFavorite)
+                }
+                if draft.reviewCount > 0 {
+                    Section("История запоминания") {
+                        LabeledContent("Повторений", value: "\(draft.reviewCount)")
+                        LabeledContent("Текущий интервал", value: "\(draft.intervalDays) дней")
+                        LabeledContent("Уровень лёгкости", value: String(format: "%.2f", draft.easeFactor))
                     }
                 }
             }
-            .navigationTitle("Новая карточка")
+            .navigationTitle(draft.reviewCount == 0 ? "Новая карточка" : "Карточка")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Сохранить") {
-                        FlashcardStore.shared.add(front: front, back: back, subject: subject)
+                        FlashcardStore.shared.upsert(draft)
                         dismiss()
                     }
-                    .disabled(front.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
-                              back.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(draft.front.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                              draft.back.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
         }
@@ -229,10 +404,10 @@ private struct FlashcardReviewView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 20) {
+            VStack(spacing: 18) {
                 if let card = current {
                     HStack {
-                        Text(card.subject).font(.caption.weight(.semibold)).foregroundStyle(.cyan)
+                        Text(card.deck).font(.caption.weight(.semibold)).foregroundStyle(.cyan)
                         Spacer()
                         Text("\(index + 1) из \(cards.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
@@ -243,28 +418,17 @@ private struct FlashcardReviewView: View {
                     } label: {
                         ZStack {
                             VStack(spacing: 18) {
-                                Text("ВОПРОС")
-                                    .font(.caption.weight(.bold)).tracking(1.3).foregroundStyle(.cyan)
-                                Text(card.front)
-                                    .font(.title2.weight(.semibold))
-                                    .multilineTextAlignment(.center)
-                                    .foregroundStyle(.primary)
-                                    .frame(maxWidth: .infinity, minHeight: 230)
-                                Text("Нажми, чтобы перевернуть")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                Text("ВОПРОС").font(.caption.weight(.bold)).tracking(1.3).foregroundStyle(.cyan)
+                                Text(card.front).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
+                                    .foregroundStyle(.primary).frame(maxWidth: .infinity, minHeight: 220)
+                                Text("Нажми, чтобы перевернуть").font(.caption).foregroundStyle(.secondary)
                             }
                             .opacity(flipped ? 0 : 1)
-
                             VStack(spacing: 18) {
-                                Text("ОТВЕТ")
-                                    .font(.caption.weight(.bold)).tracking(1.3).foregroundStyle(.cyan)
-                                Text(card.back)
-                                    .font(.title2.weight(.semibold))
-                                    .multilineTextAlignment(.center)
-                                    .foregroundStyle(.primary)
-                                    .frame(maxWidth: .infinity, minHeight: 230)
-                                Text("Нажми, чтобы увидеть вопрос")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                Text("ОТВЕТ").font(.caption.weight(.bold)).tracking(1.3).foregroundStyle(.cyan)
+                                Text(card.back).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
+                                    .foregroundStyle(.primary).frame(maxWidth: .infinity, minHeight: 220)
+                                Text("Оцени, насколько легко вспомнил").font(.caption).foregroundStyle(.secondary)
                             }
                             .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
                             .opacity(flipped ? 1 : 0)
@@ -275,26 +439,15 @@ private struct FlashcardReviewView: View {
                     }
                     .buttonStyle(.plain)
                     Spacer()
-                    HStack(spacing: 12) {
-                        Button {
-                            grade(card, remembered: false)
-                        } label: {
-                            Label("Повторить", systemImage: "arrow.counterclockwise")
-                                .frame(maxWidth: .infinity).padding(.vertical, 12)
-                        }
-                        .buttonStyle(.bordered)
-                        Button {
-                            grade(card, remembered: true)
-                        } label: {
-                            Label("Помню", systemImage: "checkmark")
-                                .frame(maxWidth: .infinity).padding(.vertical, 12)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.cyan)
+                    HStack(spacing: 8) {
+                        ratingButton("Забыл", detail: "1 день", quality: 0, tint: .orange)
+                        ratingButton("Сложно", detail: "Короче", quality: 3, tint: .yellow)
+                        ratingButton("Помню", detail: "Дольше", quality: 5, tint: .green)
                     }
+                    .disabled(!flipped)
                 } else {
-                    ContentUnavailableView("Карточки закончились", systemImage: "checkmark.seal.fill",
-                                           description: Text("Повторение завершено. Новые интервалы сохранены."))
+                    ContentUnavailableView("Повторение завершено", systemImage: "checkmark.seal.fill",
+                                           description: Text("Оценки сохранены. Следующие интервалы рассчитаны автоматически."))
                     Button("Готово") { dismiss() }.buttonStyle(.borderedProminent)
                 }
             }
@@ -306,8 +459,24 @@ private struct FlashcardReviewView: View {
         }
     }
 
-    private func grade(_ card: StudyFlashcard, remembered: Bool) {
-        FlashcardStore.shared.review(card, remembered: remembered)
+    private func ratingButton(_ title: String, detail: String, quality: Int, tint: Color) -> some View {
+        Button {
+            grade(quality)
+        } label: {
+            VStack(spacing: 4) {
+                Text(title).font(.subheadline.bold())
+                Text(detail).font(.caption2)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 11)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(tint)
+    }
+
+    private func grade(_ quality: Int) {
+        guard let card = current else { return }
+        FlashcardStore.shared.review(card, quality: quality)
         withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
             if index + 1 < cards.count {
                 index += 1
@@ -320,6 +489,8 @@ private struct FlashcardReviewView: View {
 }
 
 // MARK: - Аналитика накопленных результатов
+
+
 
 private struct StudyTopicStat: Identifiable {
     let subject: String
@@ -374,13 +545,25 @@ struct StudyAnalyticsView: View {
 
     private var topicStats: [StudyTopicStat] {
         var grouped: [String: (subject: String, title: String, total: Int, correct: Int)] = [:]
-        for (questionID, result) in store.results {
-            guard let meta = Self.topicLookup[questionID] else { continue }
-            let key = meta.subject + "\u{1F}" + meta.topic
-            var value = grouped[key] ?? (meta.subject, meta.topic, 0, 0)
+        for attempt in store.attempts {
+            let legacy = Self.topicLookup[attempt.questionID]
+            let subject = attempt.subject ?? legacy?.subject ?? "Общее"
+            let topic = attempt.topic ?? legacy?.topic ?? "Другие задания"
+            let key = subject + "\u{1F}" + topic
+            var value = grouped[key] ?? (subject, topic, 0, 0)
             value.total += 1
-            value.correct += result == 1 ? 1 : 0
+            value.correct += attempt.isCorrect ? 1 : 0
             grouped[key] = value
+        }
+        if store.attempts.isEmpty {
+            for (questionID, result) in store.results {
+                guard let meta = Self.topicLookup[questionID] else { continue }
+                let key = meta.subject + "\u{1F}" + meta.topic
+                var value = grouped[key] ?? (meta.subject, meta.topic, 0, 0)
+                value.total += 1
+                value.correct += result == 1 ? 1 : 0
+                grouped[key] = value
+            }
         }
         return grouped.values
             .map { StudyTopicStat(subject: $0.subject, title: $0.title, correct: $0.correct, total: $0.total) }
@@ -607,6 +790,7 @@ private struct LearningAchievement: Identifiable {
 private final class AchievementTracker: ObservableObject {
     static let shared = AchievementTracker()
     @Published private(set) var unlocked: [String: Date] = [:]
+    @Published private(set) var recentlyUnlocked: String?
     private let key = "schoolplanner.achievements.v1"
 
     private init() {
@@ -616,23 +800,42 @@ private final class AchievementTracker: ObservableObject {
         }
     }
 
-    func refresh() {
+    func refresh(completedNotes: Int) {
         let study = StudyStore.shared
-        let cards = FlashcardStore.shared.cards.count
+        let cards = FlashcardStore.shared.cards
+        let chessGames = UserDefaults.standard.integer(forKey: "schoolplanner.chess.games")
+        let chessWins = UserDefaults.standard.integer(forKey: "schoolplanner.chess.wins")
         let checks: [(String, Bool)] = [
             ("first-answer", study.results.count >= 1),
             ("ten-answers", study.results.count >= 10),
             ("fifty-answers", study.results.count >= 50),
+            ("hundred-answers", study.results.count >= 100),
             ("first-correct", study.totalCorrect >= 1),
-            ("ten-cards", cards >= 10),
-            ("three-day-streak", study.streak >= 3)
+            ("ten-correct", study.totalCorrect >= 10),
+            ("three-day-streak", study.streak >= 3),
+            ("seven-day-streak", study.streak >= 7),
+            ("first-card", !cards.isEmpty),
+            ("ten-cards", cards.count >= 10),
+            ("fifty-cards", cards.count >= 50),
+            ("first-mastered", cards.contains { $0.reviewCount >= 4 && $0.intervalDays >= 14 }),
+            ("first-task", completedNotes >= 1),
+            ("ten-tasks", completedNotes >= 10),
+            ("first-chess-game", chessGames >= 1),
+            ("ten-chess-games", chessGames >= 10),
+            ("first-chess-win", chessWins >= 1),
+            ("ten-chess-wins", chessWins >= 10)
         ]
         for (id, passed) in checks where passed && unlocked[id] == nil {
             unlocked[id] = Date()
+            if recentlyUnlocked == nil { recentlyUnlocked = id }
         }
         if let data = try? JSONEncoder().encode(unlocked) {
             UserDefaults.standard.set(data, forKey: key)
         }
+    }
+
+    func clearRecentUnlock() {
+        recentlyUnlocked = nil
     }
 }
 
@@ -643,56 +846,62 @@ private struct LearningAchievementRow: View {
     var body: some View {
         let isUnlocked = unlockedAt != nil
         HStack(spacing: 12) {
-            achievementIcon(isUnlocked: isUnlocked)
+            Image(systemName: item.icon)
+                .font(.title2)
+                .foregroundStyle(isUnlocked ? Color.yellow : Color.secondary)
+                .frame(width: 48, height: 48)
+                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title).font(.headline)
                 Text(item.detail).font(.caption).foregroundStyle(.secondary)
-                unlockDate
+                if let unlockedAt {
+                    Text("Получено \(unlockedAt.formatted(date: .abbreviated, time: .omitted))")
+                        .font(.caption2).foregroundStyle(.cyan)
+                } else {
+                    Text("Ещё впереди").font(.caption2).foregroundStyle(.tertiary)
+                }
             }
             Spacer(minLength: 4)
-            statusIcon(isUnlocked: isUnlocked)
+            Image(systemName: isUnlocked ? "checkmark.seal.fill" : "lock.fill")
+                .foregroundStyle(isUnlocked ? Color.green : Color.secondary)
         }
         .padding(14)
         .liquidGlassSurface(cornerRadius: 17, tint: isUnlocked ? .purple : .gray)
     }
-
-    private func achievementIcon(isUnlocked: Bool) -> some View {
-        Image(systemName: item.icon)
-            .font(.title2)
-            .foregroundStyle(isUnlocked ? Color.yellow : Color.secondary)
-            .frame(width: 48, height: 48)
-            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
-    }
-
-    @ViewBuilder
-    private var unlockDate: some View {
-        if let unlockedAt {
-            Text("Получено \(unlockedAt.formatted(date: .abbreviated, time: .omitted))")
-                .font(.caption2)
-                .foregroundStyle(.cyan)
-        } else {
-            Text("Ещё впереди")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-        }
-    }
-
-    private func statusIcon(isUnlocked: Bool) -> some View {
-        Image(systemName: isUnlocked ? "checkmark.seal.fill" : "lock.fill")
-            .foregroundStyle(isUnlocked ? Color.green : Color.secondary)
-    }
 }
 
 struct LearningAchievementsView: View {
+    @EnvironmentObject private var model: AppModel
     @StateObject private var tracker = AchievementTracker.shared
+    @State private var showAchievementPopup = false
     private let items = [
         LearningAchievement(id: "first-answer", title: "Первый шаг", detail: "Сохранён первый результат тренировки.", icon: "sparkle"),
         LearningAchievement(id: "ten-answers", title: "Уверенный старт", detail: "Сохранены результаты 10 разных вопросов.", icon: "10.circle.fill"),
         LearningAchievement(id: "fifty-answers", title: "Исследователь знаний", detail: "Сохранены результаты 50 разных вопросов.", icon: "brain.head.profile"),
+        LearningAchievement(id: "hundred-answers", title: "Сотня ответов", detail: "Получены результаты по 100 вопросам.", icon: "100.circle.fill"),
         LearningAchievement(id: "first-correct", title: "Верное решение", detail: "Первый правильный ответ.", icon: "checkmark.seal.fill"),
-        LearningAchievement(id: "ten-cards", title: "Коллекционер знаний", detail: "Создано 10 карточек для повторения.", icon: "rectangle.stack.fill"),
-        LearningAchievement(id: "three-day-streak", title: "Ритм обучения", detail: "Три учебных дня подряд. Перерывы не отнимают уже полученные достижения.", icon: "flame.fill")
+        LearningAchievement(id: "ten-correct", title: "Точность", detail: "Правильно решено 10 разных вопросов.", icon: "target"),
+        LearningAchievement(id: "three-day-streak", title: "Ритм обучения", detail: "Три учебных дня подряд. Перерывы не отнимают уже полученные награды.", icon: "flame.fill"),
+        LearningAchievement(id: "seven-day-streak", title: "Неделя открытий", detail: "Семь учебных дней подряд.", icon: "calendar.badge.checkmark"),
+        LearningAchievement(id: "first-card", title: "Первая карточка", detail: "Создана первая карточка для повторения.", icon: "rectangle.on.rectangle"),
+        LearningAchievement(id: "ten-cards", title: "Коллекционер знаний", detail: "Создано 10 карточек.", icon: "rectangle.stack.fill"),
+        LearningAchievement(id: "fifty-cards", title: "Библиотека памяти", detail: "Создано 50 карточек.", icon: "books.vertical.fill"),
+        LearningAchievement(id: "first-mastered", title: "Прочное знание", detail: "Карточка достигла интервала повторения 14 дней.", icon: "brain"),
+        LearningAchievement(id: "first-task", title: "Задача закрыта", detail: "Выполнено первое домашнее задание.", icon: "checkmark.circle"),
+        LearningAchievement(id: "ten-tasks", title: "Порядок в делах", detail: "Выполнено 10 домашних заданий.", icon: "checkmark.circle.fill"),
+        LearningAchievement(id: "first-chess-game", title: "Первая партия", detail: "Сохранена первая завершённая шахматная партия.", icon: "checkerboard.rectangle"),
+        LearningAchievement(id: "ten-chess-games", title: "Шахматная практика", detail: "Сыграно 10 завершённых партий.", icon: "crown"),
+        LearningAchievement(id: "first-chess-win", title: "Шахматная победа", detail: "Одержана первая победа.", icon: "trophy"),
+        LearningAchievement(id: "ten-chess-wins", title: "Победная серия", detail: "Одержано 10 побед.", icon: "trophy.fill")
     ]
+
+    private var recentAchievementMessage: String {
+        guard let id = tracker.recentlyUnlocked,
+              let item = items.first(where: { $0.id == id }) else {
+            return "Ты открыл новую награду за прогресс."
+        }
+        return "\(item.title): \(item.detail)"
+    }
 
     var body: some View {
         NavigationStack {
@@ -701,6 +910,14 @@ struct LearningAchievementsView: View {
                     Text("Отмечай собственный прогресс. Уже открытые достижения остаются с тобой — пропущенные дни не отнимают награды.")
                         .font(.subheadline).foregroundStyle(.secondary)
                         .padding(15).liquidGlassSurface(cornerRadius: 18, tint: .purple)
+                    HStack {
+                        Text("Открыто")
+                        Spacer()
+                        Text("\(tracker.unlocked.count) из \(items.count)")
+                            .font(.headline.monospacedDigit()).foregroundStyle(.cyan)
+                    }
+                    ProgressView(value: Double(tracker.unlocked.count), total: Double(items.count))
+                        .tint(.cyan)
                     ForEach(items) { item in
                         LearningAchievementRow(item: item, unlockedAt: tracker.unlocked[item.id])
                     }
@@ -710,7 +927,15 @@ struct LearningAchievementsView: View {
             .background(BackgroundView())
             .navigationTitle("Достижения")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear { tracker.refresh() }
+.onAppear {
+                tracker.refresh(completedNotes: model.data.notes.filter(\.done).count)
+                showAchievementPopup = tracker.recentlyUnlocked != nil
+            }
+            .alert("Новое достижение!", isPresented: $showAchievementPopup) {
+                Button("Отлично!", role: .cancel) { tracker.clearRecentUnlock() }
+            } message: {
+                Text(recentAchievementMessage)
+            }
         }
     }
 }
@@ -724,6 +949,8 @@ private struct LearningPlanet: Identifiable {
     let distance: String
     let fact: String
     let color: UIColor
+    let diameterValue: Double
+    let orbitalPeriodDays: Double
 }
 
 private enum SolarSystemSceneFactory {
@@ -760,12 +987,14 @@ private enum SolarSystemSceneFactory {
             root.addChildNode(orbit)
 
             let pivot = SCNNode()
+            pivot.name = "orbit-pivot-(index)"
             root.addChildNode(pivot)
             let material = SCNMaterial()
             material.diffuse.contents = item.2
             material.roughness.contents = 0.72
             material.metalness.contents = 0.04
             let sphere = SCNNode(geometry: SCNSphere(radius: item.1))
+            sphere.name = "planet-(index)"
             sphere.geometry?.materials = [material]
             sphere.position = SCNVector3(Float(item.0), 0, 0)
             pivot.addChildNode(sphere)
@@ -812,6 +1041,23 @@ private enum SolarSystemSceneFactory {
         root.addChildNode(cameraNode)
         return scene
     }
+
+    static func setSelected(_ index: Int) {
+        for planetIndex in 0..<8 {
+            guard let node = shared.rootNode.childNode(withName: "planet-(planetIndex)", recursively: true),
+                  let material = node.geometry?.firstMaterial else { continue }
+            material.emission.contents = planetIndex == index
+                ? UIColor.systemCyan.withAlphaComponent(0.28)
+                : UIColor.black
+        }
+    }
+
+    static func setPlayback(paused: Bool, speed: Double) {
+        for index in 0..<8 {
+            guard let pivot = shared.rootNode.childNode(withName: "orbit-pivot-(index)", recursively: true) else { continue }
+            pivot.speed = paused ? 0 : CGFloat(min(3.0, max(0.2, speed)))
+        }
+    }
 }
 
 private struct SpaceMission: Identifiable {
@@ -823,6 +1069,10 @@ private struct SpaceMission: Identifiable {
 
 struct SolarSystemView: View {
     @State private var selected = 2
+    @State private var simulationSpeed = 1.0
+    @State private var simulationPaused = false
+    @State private var quizAnswer: String?
+    @State private var quizFeedback: String?
     private let missions = [
         SpaceMission(id: "apollo11", title: "Apollo 11", period: "1969", detail: "Первая пилотируемая высадка людей на Луну. Миссия стала важной вехой в истории космонавтики."),
         SpaceMission(id: "voyager1", title: "Voyager 1", period: "Запущен в 1977", detail: "Автоматический аппарат исследовал внешние планеты и продолжил полёт за пределы гелиосферы."),
@@ -830,14 +1080,14 @@ struct SolarSystemView: View {
         SpaceMission(id: "perseverance", title: "Perseverance", period: "На Марсе с 2021", detail: "Марсоход исследует геологию Марса и собирает образцы пород для будущих исследовательских программ.")
     ]
     private let planets: [LearningPlanet] = [
-        .init(id: "mercury", name: "Меркурий", diameter: "4 879 км", distance: "57,9 млн км", fact: "Самая близкая к Солнцу планета. Из-за почти отсутствующей атмосферы её поверхность сильно нагревается и остывает.", color: .gray),
-        .init(id: "venus", name: "Венера", diameter: "12 104 км", distance: "108,2 млн км", fact: "Плотная атмосфера Венеры создаёт мощный парниковый эффект. Средняя температура поверхности выше, чем на Меркурии.", color: .orange),
-        .init(id: "earth", name: "Земля", diameter: "12 742 км", distance: "149,6 млн км", fact: "На Земле существует большое количество жидкой воды на поверхности и известная нам жизнь.", color: .systemBlue),
-        .init(id: "mars", name: "Марс", diameter: "6 779 км", distance: "227,9 млн км", fact: "Марс имеет тонкую атмосферу, полярные шапки и следы древней воды на поверхности.", color: .systemRed),
-        .init(id: "jupiter", name: "Юпитер", diameter: "139 820 км", distance: "778,6 млн км", fact: "Крупнейшая планета Солнечной системы. Юпитер — газовый гигант с мощными атмосферными потоками.", color: .brown),
-        .init(id: "saturn", name: "Сатурн", diameter: "116 460 км", distance: "1 433,5 млн км", fact: "Сатурн известен системой колец, состоящих преимущественно из частиц водяного льда и пыли.", color: .systemYellow),
-        .init(id: "uranus", name: "Уран", diameter: "50 724 км", distance: "2 872,5 млн км", fact: "Ось вращения Урана сильно наклонена, поэтому планета как будто вращается на боку.", color: .cyan),
-        .init(id: "neptune", name: "Нептун", diameter: "49 244 км", distance: "4 495 млн км", fact: "Нептун — далёкий ледяной гигант с очень быстрыми ветрами в атмосфере.", color: .blue)
+        .init(id: "mercury", name: "Меркурий", diameter: "4 879 км", distance: "57,9 млн км", fact: "Самая близкая к Солнцу планета. Из-за почти отсутствующей атмосферы её поверхность сильно нагревается и остывает.", color: .gray, diameterValue: 4_879, orbitalPeriodDays: 88),
+        .init(id: "venus", name: "Венера", diameter: "12 104 км", distance: "108,2 млн км", fact: "Плотная атмосфера Венеры создаёт мощный парниковый эффект. Средняя температура поверхности выше, чем на Меркурии.", color: .orange, diameterValue: 12_104, orbitalPeriodDays: 225),
+        .init(id: "earth", name: "Земля", diameter: "12 742 км", distance: "149,6 млн км", fact: "На Земле существует большое количество жидкой воды на поверхности и известная нам жизнь.", color: .systemBlue, diameterValue: 12_742, orbitalPeriodDays: 365.25),
+        .init(id: "mars", name: "Марс", diameter: "6 779 км", distance: "227,9 млн км", fact: "Марс имеет тонкую атмосферу, полярные шапки и следы древней воды на поверхности.", color: .systemRed, diameterValue: 6_779, orbitalPeriodDays: 687),
+        .init(id: "jupiter", name: "Юпитер", diameter: "139 820 км", distance: "778,6 млн км", fact: "Крупнейшая планета Солнечной системы. Юпитер — газовый гигант с мощными атмосферными потоками.", color: .brown, diameterValue: 139_820, orbitalPeriodDays: 4_333),
+        .init(id: "saturn", name: "Сатурн", diameter: "116 460 км", distance: "1 433,5 млн км", fact: "Сатурн известен системой колец, состоящих преимущественно из частиц водяного льда и пыли.", color: .systemYellow, diameterValue: 116_460, orbitalPeriodDays: 10_759),
+        .init(id: "uranus", name: "Уран", diameter: "50 724 км", distance: "2 872,5 млн км", fact: "Ось вращения Урана сильно наклонена, поэтому планета как будто вращается на боку.", color: .cyan, diameterValue: 50_724, orbitalPeriodDays: 30_687),
+        .init(id: "neptune", name: "Нептун", diameter: "49 244 км", distance: "4 495 млн км", fact: "Нептун — далёкий ледяной гигант с очень быстрыми ветрами в атмосфере.", color: .blue, diameterValue: 49_244, orbitalPeriodDays: 60_190)
     ]
 
     var body: some View {
@@ -854,6 +1104,32 @@ struct SolarSystemView: View {
                                 .background(.ultraThinMaterial, in: Capsule())
                                 .padding(12)
                         }
+                    VStack(alignment: .leading, spacing: 9) {
+                        HStack {
+                            Label(simulationPaused ? "Движение на паузе" : "Орбиты движутся", systemImage: simulationPaused ? "pause.fill" : "arrow.trianglehead.2.clockwise.rotate.90")
+                                .font(.caption.weight(.semibold))
+                            Spacer()
+                            Button {
+                                simulationPaused.toggle()
+                                SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: simulationSpeed)
+                            } label: {
+                                Image(systemName: simulationPaused ? "play.fill" : "pause.fill")
+                                    .frame(width: 34, height: 30)
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                        HStack {
+                            Text("Скорость модели")
+                                .font(.caption)
+                            Slider(value: $simulationSpeed, in: 0.2...3.0, step: 0.1)
+                                .tint(.cyan)
+                            Text(String(format: "%.1f×", simulationSpeed))
+                                .font(.caption.monospacedDigit())
+                                .frame(width: 38)
+                        }
+                    }
+                    .padding(13)
+                    .liquidGlassSurface(cornerRadius: 17, tint: .indigo)
                     Text("Планеты").font(.title3.bold())
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 9) {
@@ -889,6 +1165,70 @@ struct SolarSystemView: View {
                     }
                     .padding(16).liquidGlassSurface(cornerRadius: 20, tint: Color(uiColor: planet.color))
 
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text("Орбитальные характеристики").font(.headline)
+                        HStack {
+                            Text("Год на планете")
+                            Spacer()
+                            Text(String(format: "%.0f земных суток", planet.orbitalPeriodDays))
+                                .font(.subheadline.bold().monospacedDigit())
+                        }
+                        Text("При одинаковом расстоянии от центрального тела большая орбитальная полуось связана с большим периодом обращения. В этой модели орбиты условные, а периоды приведены как справочные значения.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .padding(14).liquidGlassSurface(cornerRadius: 17, tint: .blue)
+
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text("Сравнение диаметров планет").font(.headline)
+                        Chart(planets) { item in
+                            BarMark(
+                                x: .value("Планета", item.name),
+                                y: .value("Диаметр", item.diameterValue)
+                            )
+                            .foregroundStyle(Color(uiColor: item.color))
+                            .cornerRadius(4)
+                        }
+                        .chartYScale(type: .log)
+                        .chartXAxis {
+                            AxisMarks(values: .automatic) { value in
+                                AxisValueLabel().font(.system(size: 8))
+                            }
+                        }
+                        .frame(height: 190)
+                        Text("Шкала логарифмическая: она позволяет сравнить небольшие каменистые планеты с гигантами на одном графике.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .padding(14).liquidGlassSurface(cornerRadius: 17, tint: .cyan)
+
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text("Проверь себя").font(.headline)
+                        Text("Какая планета совершает полный оборот вокруг Солнца примерно за 225 земных суток?")
+                            .font(.subheadline)
+                        ForEach(["Венера", "Земля", "Марс"], id: .self) { option in
+                            Button {
+                                quizAnswer = option
+                                quizFeedback = option == "Венера"
+                                    ? "Верно: орбитальный период Венеры — около 225 суток."
+                                    : "Не совсем. Сверь период обращения выбранной планеты с таблицей."
+                            } label: {
+                                HStack {
+                                    Text(option)
+                                    Spacer()
+                                    if quizAnswer == option {
+                                        Image(systemName: option == "Венера" ? "checkmark.circle.fill" : "xmark.circle.fill")
+                                    }
+                                }
+                                .padding(10)
+                                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        if let quizFeedback {
+                            Text(quizFeedback).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(14).liquidGlassSurface(cornerRadius: 17, tint: .purple)
+
                     VStack(alignment: .leading, spacing: 11) {
                         Text("Космические миссии").font(.title3.bold())
                         ForEach(missions) { mission in
@@ -911,6 +1251,14 @@ struct SolarSystemView: View {
             .background(BackgroundView())
             .navigationTitle("Солнечная система")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                SolarSystemSceneFactory.setSelected(selected)
+                SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: simulationSpeed)
+            }
+            .onChange(of: selected) { _, value in SolarSystemSceneFactory.setSelected(value) }
+            .onChange(of: simulationSpeed) { _, value in
+                SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: value)
+            }
         }
     }
 }
@@ -926,9 +1274,190 @@ private enum LabExperiment: String, CaseIterable, Identifiable {
     case density = "Плотность"
     case heat = "Количество теплоты"
     var id: String { rawValue }
+
+    var question: String {
+        switch self {
+        case .freeFall: "Изменится ли время свободного падения при увеличении массы тела, если сопротивлением воздуха пренебречь?"
+        case .newton: "Что произойдёт с ускорением, если масса удвоится, а сила останется прежней?"
+        case .ohm: "Что произойдёт с током, если сопротивление удвоится при постоянном напряжении?"
+        case .hooke: "Что произойдёт с силой упругости при удвоении удлинения в пределах закона Гука?"
+        case .pressure: "Что произойдёт с давлением, если площадь опоры удвоить при прежней силе?"
+        case .density: "Как изменится плотность, если масса увеличится вдвое при постоянном объёме?"
+        case .heat: "Как изменится количество теплоты при удвоении изменения температуры?"
+        }
+    }
+
+    var choices: [String] {
+        switch self {
+        case .freeFall: ["Нет, не изменится", "Увеличится вдвое", "Уменьшится вдвое"]
+        case .newton: ["Уменьшится вдвое", "Увеличится вдвое", "Не изменится"]
+        case .ohm: ["Уменьшится вдвое", "Удвоится", "Не изменится"]
+        case .hooke: ["Удвоится", "Уменьшится вдвое", "Не изменится"]
+        case .pressure: ["Уменьшится вдвое", "Удвоится", "Не изменится"]
+        case .density: ["Увеличится вдвое", "Уменьшится вдвое", "Не изменится"]
+        case .heat: ["Удвоится", "Уменьшится вдвое", "Не изменится"]
+        }
+    }
+
+    var correctChoice: String {
+        switch self {
+        case .freeFall: "Нет, не изменится"
+        case .newton, .ohm, .pressure: "Уменьшится вдвое"
+        case .hooke, .heat: "Удвоится"
+        case .density: "Увеличится вдвое"
+        }
+    }
+
+    var theory: String {
+        switch self {
+        case .freeFall: "При свободном падении без сопротивления воздуха ускорение равно g. Высота определяет время движения: t = √(2h/g)."
+        case .newton: "Второй закон Ньютона связывает равнодействующую силу, массу и ускорение: F = m·a."
+        case .ohm: "Для участка цепи с постоянным сопротивлением сила тока равна отношению напряжения к сопротивлению: I = U/R."
+        case .hooke: "В области упругих деформаций сила упругости пропорциональна изменению длины пружины: F = k·Δx."
+        case .pressure: "Давление на поверхность равно силе, действующей перпендикулярно поверхности, делённой на площадь: p = F/S."
+        case .density: "Плотность вещества — отношение массы к объёму: ρ = m/V."
+        case .heat: "Для нагревания без фазового перехода количество теплоты: Q = c·m·ΔT."
+        }
+    }
+}
+
+private struct PhysicsExperimentVisualization: View {
+    let experiment: LabExperiment
+    let progress: CGFloat
+
+    var body: some View {
+        Canvas { context, size in
+            let w = size.width
+            let h = size.height
+            let center = CGPoint(x: w / 2, y: h / 2)
+            let pale = Color.white.opacity(0.22)
+            let bright = Color.cyan
+            let accent = Color.purple
+
+            func line(_ from: CGPoint, _ to: CGPoint, _ color: Color, _ width: CGFloat = 3, dashed: Bool = false) {
+                var path = Path()
+                path.move(to: from)
+                path.addLine(to: to)
+                context.stroke(path, with: .color(color),
+                               style: StrokeStyle(lineWidth: width, lineCap: .round, dash: dashed ? [6, 6] : []))
+            }
+
+            func arrow(_ from: CGPoint, _ to: CGPoint, _ color: Color) {
+                line(from, to, color, 3)
+                let angle = atan2(to.y - from.y, to.x - from.x)
+                let tip = to
+                let left = CGPoint(x: tip.x - 12 * cos(angle - .pi / 6), y: tip.y - 12 * sin(angle - .pi / 6))
+                let right = CGPoint(x: tip.x - 12 * cos(angle + .pi / 6), y: tip.y - 12 * sin(angle + .pi / 6))
+                var head = Path()
+                head.move(to: tip); head.addLine(to: left); head.addLine(to: right); head.closeSubpath()
+                context.fill(head, with: .color(color))
+            }
+
+            switch experiment {
+            case .freeFall:
+                line(CGPoint(x: w * 0.25, y: 24), CGPoint(x: w * 0.25, y: h - 24), pale, 3, dashed: true)
+                line(CGPoint(x: 20, y: h - 24), CGPoint(x: w - 20, y: h - 24), .white.opacity(0.55), 3)
+                let y = 24 + (h - 70) * progress
+                let rect = CGRect(x: w * 0.25 - 15, y: y - 15, width: 30, height: 30)
+                context.fill(Path(ellipseIn: rect), with: .color(bright))
+                arrow(CGPoint(x: w * 0.48, y: y - 20), CGPoint(x: w * 0.48, y: y + 32), accent)
+                context.draw(Text("g").font(.caption.bold()).foregroundColor(.white), at: CGPoint(x: w * 0.54, y: y + 26))
+                context.draw(Text("h").font(.caption.bold()).foregroundColor(.white), at: CGPoint(x: w * 0.16, y: h / 2))
+
+            case .newton:
+                line(CGPoint(x: 18, y: h * 0.76), CGPoint(x: w - 18, y: h * 0.76), pale, 3)
+                let x = 35 + (w - 100) * progress
+                let cart = CGRect(x: x, y: h * 0.48, width: 62, height: 42)
+                context.fill(Path(roundedRect: cart, cornerRadius: 8), with: .color(bright))
+                for offset in [CGFloat(14), CGFloat(48)] {
+                    let wheel = CGRect(x: x + offset - 8, y: h * 0.76 - 10, width: 16, height: 16)
+                    context.fill(Path(ellipseIn: wheel), with: .color(.white.opacity(0.8)))
+                }
+                arrow(CGPoint(x: x + 5, y: h * 0.33), CGPoint(x: min(w - 18, x + 105), y: h * 0.33), accent)
+                context.draw(Text("F").font(.caption.bold()).foregroundColor(.white), at: CGPoint(x: min(w - 22, x + 110), y: h * 0.23))
+
+            case .ohm:
+                let rect = CGRect(x: w * 0.20, y: h * 0.24, width: w * 0.60, height: h * 0.48)
+                var circuit = Path()
+                circuit.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+                circuit.addLine(to: CGPoint(x: rect.minX, y: rect.minY))
+                circuit.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+                circuit.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+                circuit.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+                context.stroke(circuit, with: .color(pale), lineWidth: 4)
+                let battery = CGRect(x: rect.minX - 10, y: center.y - 22, width: 20, height: 44)
+                context.fill(Path(roundedRect: battery, cornerRadius: 5), with: .color(accent))
+                let resistor = CGRect(x: center.x - 28, y: rect.minY - 9, width: 56, height: 18)
+                context.fill(Path(roundedRect: resistor, cornerRadius: 5), with: .color(bright))
+                for index in 0..<5 {
+                    let t = (CGFloat(index) / 5 + progress).truncatingRemainder(dividingBy: 1)
+                    let p: CGPoint
+                    if t < 0.25 { p = CGPoint(x: rect.minX + (rect.maxX - rect.minX) * t * 4, y: rect.minY) }
+                    else if t < 0.5 { p = CGPoint(x: rect.maxX, y: rect.minY + (rect.maxY - rect.minY) * (t - 0.25) * 4) }
+                    else if t < 0.75 { p = CGPoint(x: rect.maxX - (rect.maxX - rect.minX) * (t - 0.5) * 4, y: rect.maxY) }
+                    else { p = CGPoint(x: rect.minX, y: rect.maxY - (rect.maxY - rect.minY) * (t - 0.75) * 4) }
+                    context.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(.yellow))
+                }
+                context.draw(Text("U").font(.caption.bold()).foregroundColor(.white), at: CGPoint(x: rect.minX - 22, y: center.y))
+                context.draw(Text("R").font(.caption.bold()).foregroundColor(.white), at: CGPoint(x: center.x, y: rect.minY - 20))
+
+            case .hooke:
+                let start = CGPoint(x: w * 0.12, y: center.y)
+                let endX = w * 0.50 + progress * w * 0.25
+                var spring = Path()
+                spring.move(to: start)
+                for step in 0...16 {
+                    let x = start.x + (endX - start.x) * CGFloat(step) / 16
+                    let y = step == 0 || step == 16 ? center.y : center.y + (step.isMultiple(of: 2) ? -17 : 17)
+                    spring.addLine(to: CGPoint(x: x, y: y))
+                }
+                context.stroke(spring, with: .color(bright), lineWidth: 3)
+                context.fill(Path(roundedRect: CGRect(x: endX, y: center.y - 25, width: 54, height: 50), cornerRadius: 8), with: .color(accent))
+                line(CGPoint(x: w * 0.12, y: 20), CGPoint(x: w * 0.12, y: h - 20), pale, 4)
+
+            case .pressure:
+                let platform = CGRect(x: w * 0.25, y: h * 0.48, width: w * 0.50, height: h * 0.22)
+                context.fill(Path(roundedRect: platform, cornerRadius: 8), with: .color(bright))
+                for index in 0..<4 {
+                    let x = platform.minX + CGFloat(index + 1) * platform.width / 5
+                    arrow(CGPoint(x: x, y: platform.minY - 45), CGPoint(x: x, y: platform.minY - 5), accent)
+                }
+                line(CGPoint(x: platform.minX - 12, y: platform.maxY + 10), CGPoint(x: platform.maxX + 12, y: platform.maxY + 10), pale, 5)
+                context.draw(Text("S").font(.caption.bold()).foregroundColor(.white), at: CGPoint(x: center.x, y: platform.maxY + 28))
+
+            case .density:
+                let vessel = CGRect(x: w * 0.30, y: h * 0.18, width: w * 0.40, height: h * 0.68)
+                var outline = Path()
+                outline.move(to: CGPoint(x: vessel.minX, y: vessel.minY))
+                outline.addLine(to: CGPoint(x: vessel.minX, y: vessel.maxY - 8))
+                outline.addQuadCurve(to: CGPoint(x: vessel.maxX, y: vessel.maxY - 8), control: CGPoint(x: center.x, y: vessel.maxY + 16))
+                outline.addLine(to: CGPoint(x: vessel.maxX, y: vessel.minY))
+                context.stroke(outline, with: .color(pale), lineWidth: 4)
+                context.fill(Path(CGRect(x: vessel.minX + 4, y: vessel.midY, width: vessel.width - 8, height: vessel.height * 0.46)), with: .color(Color.blue.opacity(0.30)))
+                let cubeY = vessel.midY - 22 + (progress - 0.5) * 18
+                context.fill(Path(roundedRect: CGRect(x: center.x - 24, y: cubeY, width: 48, height: 48), cornerRadius: 5), with: .color(accent))
+
+            case .heat:
+                let tube = CGRect(x: center.x - 14, y: 22, width: 28, height: h - 70)
+                context.fill(Path(roundedRect: tube, cornerRadius: 14), with: .color(.white.opacity(0.12)))
+                let liquidHeight = max(12, tube.height * progress)
+                let liquid = CGRect(x: tube.minX + 6, y: tube.maxY - liquidHeight, width: tube.width - 12, height: liquidHeight)
+                context.fill(Path(roundedRect: liquid, cornerRadius: 8), with: .color(.orange))
+                context.fill(Path(ellipseIn: CGRect(x: center.x - 23, y: tube.maxY - 28, width: 46, height: 46)), with: .color(.orange))
+                for tick in 0..<5 {
+                    let y = tube.minY + CGFloat(tick) * tube.height / 4
+                    line(CGPoint(x: tube.maxX + 8, y: y), CGPoint(x: tube.maxX + 22, y: y), pale, 2)
+                }
+            }
+        }
+        .frame(height: 230)
+        .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.12), lineWidth: 1))
+    }
 }
 
 struct PhysicsLabView: View {
+    @EnvironmentObject private var model: AppModel
     @State private var experiment: LabExperiment = .freeFall
     @State private var height = 25.0
     @State private var gravity = 9.8
@@ -945,6 +1474,10 @@ struct PhysicsLabView: View {
     @State private var heatedMass = 1.0
     @State private var specificHeatCapacity = 4200.0
     @State private var temperatureChange = 10.0
+    @State private var animationProgress: CGFloat = 0
+    @State private var isAnimating = false
+    @State private var selectedAnswer: String?
+    @State private var quizFeedback: String?
 
     private var result: (formula: String, value: String, explanation: String) {
         switch experiment {
@@ -952,24 +1485,24 @@ struct PhysicsLabView: View {
             let time = sqrt(2 * height / gravity)
             let speed = sqrt(2 * gravity * height)
             return ("t = √(2h / g)", String(format: "t = %.2f с · v = %.2f м/с", time, speed),
-                    "Модель идеализирует движение без сопротивления воздуха.")
+                    "Идеализированное движение без сопротивления воздуха. Масса тела не входит в формулу времени падения.")
         case .newton:
             return ("F = m · a", String(format: "F = %.2f Н", mass * acceleration),
-                    "Сила равна произведению массы тела на его ускорение.")
+                    "Равнодействующая сила равна произведению массы тела на его ускорение.")
         case .ohm:
             let current = voltage / resistance
             return ("I = U / R", String(format: "I = %.2f А · P = %.2f Вт", current, voltage * current),
-                    "Расчёт для простого участка цепи с постоянным сопротивлением.")
+                    "Для участка цепи с постоянным сопротивлением сила тока равна напряжению, делённому на сопротивление.")
         case .hooke:
             return ("F = k · Δx", String(format: "F = %.2f Н", stiffness * extensionLength),
-                    "Для малых упругих деформаций сила упругости пропорциональна удлинению пружины.")
+                    "В области упругих деформаций сила упругости пропорциональна изменению длины пружины.")
         case .pressure:
             let pressure = pressureForce / surfaceArea
             return ("p = F / S", String(format: "p = %.0f Па · %.2f кПа", pressure, pressure / 1000),
-                    "Давление зависит от силы, действующей перпендикулярно поверхности, и площади контакта.")
+                    "Давление равно силе, действующей перпендикулярно поверхности, делённой на площадь.")
         case .density:
             return ("ρ = m / V", String(format: "ρ = %.1f кг/м³", densityMass / volume),
-                    "Плотность показывает массу вещества в единице объёма.")
+                    "Плотность вещества — отношение массы к объёму.")
         case .heat:
             return ("Q = c · m · ΔT", String(format: "Q = %.0f Дж", specificHeatCapacity * heatedMass * temperatureChange),
                     "Модель нагревания без фазового перехода и потерь тепла в окружающую среду.")
@@ -979,18 +1512,41 @@ struct PhysicsLabView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 15) {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("Эксперимент").font(.headline)
+                        Text("Выбери эксперимент").font(.headline)
                         Picker("Эксперимент", selection: $experiment) {
                             ForEach(LabExperiment.allCases) { item in Text(item.rawValue).tag(item) }
                         }
                         .pickerStyle(.menu)
                         .tint(.cyan)
                     }
-                    .padding(15).liquidGlassSurface(cornerRadius: 18, tint: .cyan)
+                    .padding(15)
+                    .liquidGlassSurface(cornerRadius: 18, tint: .cyan)
+
+                    PhysicsExperimentVisualization(experiment: experiment, progress: animationProgress)
+                        .frame(maxWidth: .infinity)
+                    HStack(spacing: 10) {
+                        Button {
+                            isAnimating.toggle()
+                        } label: {
+                            Label(isAnimating ? "Пауза" : "Запустить опыт",
+                                  systemImage: isAnimating ? "pause.fill" : "play.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.cyan)
+                        Button {
+                            isAnimating = false
+                            animationProgress = 0
+                        } label: {
+                            Label("Сброс", systemImage: "arrow.counterclockwise")
+                        }
+                        .buttonStyle(.bordered)
+                    }
 
                     VStack(alignment: .leading, spacing: 15) {
+                        Text("Параметры модели").font(.headline)
                         switch experiment {
                         case .freeFall:
                             slider("Высота", value: $height, range: 1...100, unit: "м")
@@ -1016,18 +1572,77 @@ struct PhysicsLabView: View {
                             slider("Изменение температуры", value: $temperatureChange, range: 1...100, unit: "°C")
                         }
                     }
-                    .padding(16).liquidGlassSurface(cornerRadius: 20, tint: .blue)
+                    .padding(16)
+                    .liquidGlassSurface(cornerRadius: 20, tint: .blue)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Результат модели").font(.headline)
-                        Text(result.formula).font(.system(.title2, design: .rounded, weight: .bold)).foregroundStyle(.cyan)
+                        Text("Результат и теория").font(.headline)
+                        Text(result.formula)
+                            .font(.system(.title2, design: .rounded, weight: .bold))
+                            .foregroundStyle(.cyan)
                         Text(result.value).font(.title3.bold().monospacedDigit())
                         Text(result.explanation).font(.subheadline).foregroundStyle(.secondary)
+                        Text(experiment.theory).font(.caption).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(18).liquidGlassSurface(cornerRadius: 20, tint: .purple)
+                    .padding(18)
+                    .liquidGlassSurface(cornerRadius: 20, tint: .purple)
 
-                    Text("Меняй параметры — расчёт обновляется сразу. Значения предназначены для учебного моделирования, а не для управления реальным оборудованием.")
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text("Контрольный вопрос").font(.headline)
+                        Text(experiment.question).font(.subheadline)
+                        ForEach(experiment.choices, id: \.self) { choice in
+                            Button {
+                                selectedAnswer = choice
+                                quizFeedback = choice == experiment.correctChoice
+                                    ? "Верно. \(experiment.theory)"
+                                    : "Не совсем. Попробуй вывести ответ из формулы: \(result.formula)."
+                            } label: {
+                                HStack {
+                                    Text(choice)
+                                    Spacer()
+                                    if selectedAnswer == choice {
+                                        Image(systemName: choice == experiment.correctChoice
+                                              ? "checkmark.circle.fill" : "xmark.circle.fill")
+                                    }
+                                }
+                                .font(.subheadline.weight(.medium))
+                                .padding(11)
+                                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.10), lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        if let quizFeedback {
+                            Text(quizFeedback).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(16)
+                    .liquidGlassSurface(cornerRadius: 18, tint: .cyan)
+
+                    Button {
+                        let text = """
+                        Эксперимент: \(experiment.rawValue)
+                        Формула: \(result.formula)
+                        Результат: \(result.value)
+                        Объяснение: \(result.explanation)
+                        Теория: \(experiment.theory)
+                        """
+                        model.saveNote(Note(
+                            title: "Лабораторная работа: \(experiment.rawValue)",
+                            text: text,
+                            subject: "Физика",
+                            date: Calendar.current.startOfDay(for: Date()),
+                            kind: .material
+                        ))
+                    } label: {
+                        Label("Сохранить результат в учебные материалы", systemImage: "bookmark")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.purple)
+
+                    Text("Меняй параметры, запускай модель и проверяй себя. Это учебные идеализированные модели, а не инструкции для работы с реальным оборудованием.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .padding(16)
@@ -1035,6 +1650,28 @@ struct PhysicsLabView: View {
             .background(BackgroundView())
             .navigationTitle("Виртуальная лаборатория")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink { ChemistrySimulationView() } label: {
+                        Image(systemName: "testtube.2")
+                    }
+                    .accessibilityLabel("Химическая лаборатория")
+                }
+            }
+            .onChange(of: experiment) { _, _ in
+                isAnimating = false
+                animationProgress = 0
+                selectedAnswer = nil
+                quizFeedback = nil
+            }
+            .task(id: isAnimating) {
+                guard isAnimating else { return }
+                while !Task.isCancelled {
+                    animationProgress = 0
+                    withAnimation(.linear(duration: 4.0)) { animationProgress = 1 }
+                    try? await Task.sleep(for: .seconds(4))
+                }
+            }
         }
     }
 
@@ -1047,6 +1684,224 @@ struct PhysicsLabView: View {
                     .font(.subheadline.monospacedDigit()).foregroundStyle(.cyan)
             }
             Slider(value: value, in: range).tint(.cyan)
+        }
+    }
+}
+
+private enum ChemistryReaction: String, CaseIterable, Identifiable, Equatable, Hashable {
+    case water = "Синтез воды"
+    case ammonia = "Синтез аммиака"
+    var id: String { rawValue }
+
+    var reactantA: String { self == .water ? "H₂" : "N₂" }
+    var reactantB: String { self == .water ? "O₂" : "H₂" }
+    var product: String { self == .water ? "H₂O" : "NH₃" }
+    var equation: String { self == .water ? "2H₂ + O₂ → 2H₂O" : "N₂ + 3H₂ → 2NH₃" }
+    var coefficientA: Double { 1 }
+    var coefficientB: Double { self == .water ? 0.5 : 3 }
+    var coefficientProduct: Double { self == .water ? 1 : 2 }
+    var molarMassA: Double { self == .water ? 2 : 28 }
+    var molarMassB: Double { self == .water ? 32 : 2 }
+    var molarMassProduct: Double { self == .water ? 18 : 17 }
+    var description: String {
+        self == .water
+        ? "Два моля водорода реагируют с одним молем кислорода, образуя два моля воды."
+        : "Один моль азота реагирует с тремя молями водорода, образуя два моля аммиака."
+    }
+}
+
+private struct ChemistryComponent: Identifiable {
+    let name: String
+    let amount: Double
+    var id: String { name }
+}
+
+struct ChemistrySimulationView: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var reaction: ChemistryReaction = .water
+    @State private var amountA = 4.0
+    @State private var amountB = 1.0
+    @State private var answer: String?
+    @State private var feedback: String?
+
+    private var extent: Double {
+        min(amountA / reaction.coefficientA, amountB / reaction.coefficientB)
+    }
+
+    private var consumedA: Double { extent * reaction.coefficientA }
+    private var consumedB: Double { extent * reaction.coefficientB }
+    private var productAmount: Double { extent * reaction.coefficientProduct }
+    private var remainingA: Double { max(0, amountA - consumedA) }
+    private var remainingB: Double { max(0, amountB - consumedB) }
+    private var limitingReagent: String {
+        amountA / reaction.coefficientA <= amountB / reaction.coefficientB
+            ? reaction.reactantA : reaction.reactantB
+    }
+    private var initialMass: Double {
+        amountA * reaction.molarMassA + amountB * reaction.molarMassB
+    }
+    private var finalMass: Double {
+        remainingA * reaction.molarMassA +
+        remainingB * reaction.molarMassB +
+        productAmount * reaction.molarMassProduct
+    }
+    private var chartData: [ChemistryComponent] {
+        [
+            ChemistryComponent(name: "Остаток \(reaction.reactantA)", amount: remainingA),
+            ChemistryComponent(name: "Остаток \(reaction.reactantB)", amount: remainingB),
+            ChemistryComponent(name: reaction.product, amount: productAmount)
+        ]
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 15) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Модель реакции").font(.headline)
+                        Picker("Реакция", selection: $reaction) {
+                            ForEach(ChemistryReaction.allCases) { item in
+                                Text(item.rawValue).tag(item)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        Text(reaction.equation)
+                            .font(.system(.title2, design: .rounded, weight: .bold))
+                            .foregroundStyle(.cyan)
+                        Text(reaction.description)
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .padding(16)
+                    .liquidGlassSurface(cornerRadius: 19, tint: .cyan)
+
+                    VStack(alignment: .leading, spacing: 15) {
+                        Text("Исходные количества").font(.headline)
+                        chemistrySlider(reaction.reactantA, value: $amountA)
+                        chemistrySlider(reaction.reactantB, value: $amountB)
+                    }
+                    .padding(16)
+                    .liquidGlassSurface(cornerRadius: 19, tint: .blue)
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Расчёт реакции").font(.headline)
+                        HStack {
+                            Text("Лимитирующий реагент")
+                            Spacer()
+                            Text(limitingReagent).font(.headline).foregroundStyle(.orange)
+                        }
+                        HStack {
+                            Text("Образуется \(reaction.product)")
+                            Spacer()
+                            Text(String(format: "%.2f моль", productAmount))
+                                .font(.title3.bold().monospacedDigit()).foregroundStyle(.cyan)
+                        }
+                        Chart(chartData) { item in
+                            BarMark(
+                                x: .value("Количество", item.amount),
+                                y: .value("Компонент", item.name)
+                            )
+                            .foregroundStyle(item.name == reaction.product ? Color.cyan : Color.purple.opacity(0.7))
+                            .cornerRadius(5)
+                        }
+                        .chartXAxisLabel("Количество вещества, моль")
+                        .frame(height: 165)
+                    }
+                    .padding(16)
+                    .liquidGlassSurface(cornerRadius: 19, tint: .purple)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Закон сохранения массы").font(.headline)
+                        HStack {
+                            Text("Масса до реакции")
+                            Spacer()
+                            Text(String(format: "%.2f г", initialMass)).monospacedDigit()
+                        }
+                        HStack {
+                            Text("Масса после реакции")
+                            Spacer()
+                            Text(String(format: "%.2f г", finalMass)).monospacedDigit()
+                        }
+                        let difference = abs(initialMass - finalMass)
+                        Text(difference < 0.0001
+                             ? "Баланс сходится: масса сохраняется в пределах точности модели."
+                             : "Проверь стехиометрические коэффициенты.")
+                            .font(.caption).foregroundStyle(difference < 0.0001 ? .green : .orange)
+                    }
+                    .padding(15)
+                    .liquidGlassSurface(cornerRadius: 18, tint: .green)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Проверь понимание").font(.headline)
+                        Text("Что произойдёт, если количество лимитирующего реагента уменьшить?")
+                            .font(.subheadline)
+                        ForEach(["Образуется меньше продукта", "Продукта станет больше", "Количество продукта не изменится"], id: \.self) { choice in
+                            Button {
+                                answer = choice
+                                feedback = choice == "Образуется меньше продукта"
+                                    ? "Верно: именно лимитирующий реагент ограничивает максимальное количество продукта."
+                                    : "Попробуй ещё раз: реакция не может продолжаться после исчерпания лимитирующего реагента."
+                            } label: {
+                                HStack {
+                                    Text(choice)
+                                    Spacer()
+                                    if answer == choice {
+                                        Image(systemName: choice == "Образуется меньше продукта"
+                                              ? "checkmark.circle.fill" : "xmark.circle.fill")
+                                    }
+                                }
+                                .padding(10)
+                                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        if let feedback { Text(feedback).font(.caption).foregroundStyle(.secondary) }
+                    }
+                    .padding(15)
+                    .liquidGlassSurface(cornerRadius: 18, tint: .cyan)
+
+                    Button {
+                        let summary = """
+                        Реакция: \(reaction.equation)
+                        Исходные количества: \(reaction.reactantA) — \(amountA) моль; \(reaction.reactantB) — \(amountB) моль.
+                        Лимитирующий реагент: \(limitingReagent).
+                        Продукт: \(reaction.product) — \(productAmount) моль.
+                        Масса до: \(initialMass) г; масса после: \(finalMass) г.
+                        """
+                        model.saveNote(Note(title: "Химическая модель: \(reaction.rawValue)",
+                                            text: summary, subject: "Химия", kind: .material))
+                    } label: {
+                        Label("Сохранить результат в материалы", systemImage: "bookmark")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.purple)
+
+                    Text("Это математическая модель стехиометрии. Она не содержит инструкции по проведению химических опытов или работе с веществами.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(16)
+            }
+            .background(BackgroundView())
+            .navigationTitle("Химическая лаборатория")
+            .navigationBarTitleDisplayMode(.inline)
+            .onChange(of: reaction) { _, value in
+                amountA = value == .water ? 4 : 2
+                amountB = value == .water ? 1 : 3
+                answer = nil
+                feedback = nil
+            }
+        }
+    }
+
+    private func chemistrySlider(_ title: String, value: Binding<Double>) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(String(format: "%.2f моль", value.wrappedValue))
+                    .font(.caption.monospacedDigit()).foregroundStyle(.cyan)
+            }
+            Slider(value: value, in: 0.1...10, step: 0.1).tint(.cyan)
         }
     }
 }
@@ -1101,6 +1956,26 @@ extension BrowserTab {
                 imageDescriptions: payload["imageDescriptions"] as? String ?? ""
             )
             Task { @MainActor in self.pageContext = context }
+        }
+    }
+
+    func captureVisiblePageJPEG() async -> Data? {
+        await withCheckedContinuation { continuation in
+            webView.takeSnapshot(with: nil) { image, _ in
+                guard let image else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                let maximumDimension: CGFloat = 1400
+                let original = image.size
+                let ratio = min(1, maximumDimension / max(original.width, original.height))
+                let target = CGSize(width: original.width * ratio, height: original.height * ratio)
+                let renderer = UIGraphicsImageRenderer(size: target)
+                let scaled = renderer.image { _ in
+                    image.draw(in: CGRect(origin: .zero, size: target))
+                }
+                continuation.resume(returning: scaled.jpegData(compressionQuality: 0.72))
+            }
         }
     }
 
@@ -1228,38 +2103,94 @@ private struct TutorAPIMessage: Encodable {
 }
 
 private enum TutorCompletionClient {
-    static func ask(question: String, context: String, history: [TutorMessage]) async throws -> String {
-        guard TutorConfiguration.isReady,
-              let url = URL(string: TutorConfiguration.endpoint) else { throw TutorClientError.notConfigured }
-        let key = TutorKeychain.read()
+    static func ask(
+        question: String,
+        context: String,
+        history: [TutorMessage],
+        imageData: Data? = nil
+    ) async throws -> String {
+        try await request(
+            endpoint: TutorConfiguration.endpoint,
+            model: TutorConfiguration.model,
+            key: TutorKeychain.read(),
+            question: question,
+            context: context,
+            history: history,
+            imageData: imageData
+        )
+    }
+
+    static func testConnection(endpoint: String, model: String, key: String) async throws -> String {
+        try await request(
+            endpoint: endpoint,
+            model: model,
+            key: key,
+            question: "Ответь коротко: соединение работает.",
+            context: "Это проверка соединения. Не используй внешнюю информацию.",
+            history: [],
+            imageData: nil
+        )
+    }
+
+    private static func request(
+        endpoint: String,
+        model: String,
+        key: String,
+        question: String,
+        context: String,
+        history: [TutorMessage],
+        imageData: Data?
+    ) async throws -> String {
+        guard let url = URL(string: endpoint),
+              let scheme = url.scheme?.lowercased(),
+              let host = url.host, !host.isEmpty,
+              scheme == "https" || (scheme == "http" && (host == "localhost" || host == "127.0.0.1")),
+              !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw TutorClientError.notConfigured
+        }
+
         let system = """
-        Ты — учебный репетитор SchoolPlanner. Объясняй материал на русском языке простыми словами и по шагам.
-        Сначала опирайся на контекст страницы. Не придумывай условие, числа, формулы или варианты ответа, которых нет в контексте.
-        Если текст страницы недоступен или неполон, прямо скажи об этом и попроси вставить условие или прислать изображение.
+        Ты — учебный репетитор SchoolPlanner. Отвечай на русском языке простыми словами, учитывай школьный уровень и объясняй каждый шаг.
+        Сначала используй контекст страницы и изображение, если они переданы. Не придумывай условие, числа, формулы или варианты ответа.
+        Если текст страницы неполон или изображение неразборчиво, честно обозначь, чего не хватает, и попроси уточнить условие.
         Для математических и физических задач используй структуру: дано, найти, тема, формулы, пошаговое решение, проверка и ответ.
-        Не выдавай неподтверждённые догадки за факты. Помогай понять ход решения, а не только получить результат.
+        Объясняй, почему применяется каждый метод, и помогай понять решение, а не только получить ответ.
         """
-        var messages = [TutorAPIMessage(role: "system", content: system)]
-        messages.append(contentsOf: history.suffix(10).map { TutorAPIMessage(role: $0.role, content: $0.text) })
-        let userContent = """
+        var messages: [[String: Any]] = [["role": "system", "content": system]]
+        messages.append(contentsOf: history.suffix(10).map { ["role": $0.role, "content": $0.text] })
+        let userText = """
         Контекст открытой страницы:
         \(context.prefix(14000))
 
         Вопрос ученика:
         \(question)
         """
-        messages.append(TutorAPIMessage(role: "user", content: userContent))
+        let userContent: Any
+        if let imageData {
+            let encoded = imageData.base64EncodedString()
+            userContent = [
+                ["type": "text", "text": userText],
+                ["type": "image_url", "image_url": [
+                    "url": "data:image/jpeg;base64,\(encoded)",
+                    "detail": "high"
+                ]]
+            ]
+        } else {
+            userContent = userText
+        }
+        messages.append(["role": "user", "content": userContent])
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 45
+        request.timeoutInterval = 55
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         let body: [String: Any] = [
-            "model": TutorConfiguration.model,
-            "messages": messages.map { ["role": $0.role, "content": $0.content] },
+            "model": model,
+            "messages": messages,
             "temperature": 0.2,
-            "max_tokens": 1300
+            "max_tokens": 1600
         ]
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, response) = try await URLSession.shared.data(for: request)
@@ -1270,9 +2201,18 @@ private enum TutorCompletionClient {
         }
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let choices = json["choices"] as? [[String: Any]],
-              let message = choices.first?["message"] as? [String: Any],
-              let content = message["content"] as? String,
-              !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+              let message = choices.first?["message"] as? [String: Any] else {
+            throw TutorClientError.invalidResponse
+        }
+        let content: String
+        if let plain = message["content"] as? String {
+            content = plain
+        } else if let parts = message["content"] as? [[String: Any]] {
+            content = parts.compactMap { $0["text"] as? String }.joined(separator: "\n")
+        } else {
+            throw TutorClientError.invalidResponse
+        }
+        guard !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw TutorClientError.invalidResponse
         }
         return content.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1299,6 +2239,8 @@ private struct TutorConnectionSettingsView: View {
     @State private var model = TutorConfiguration.model
     @State private var key = TutorKeychain.read()
     @State private var error: String?
+    @State private var connectionStatus: String?
+    @State private var isTesting = false
 
     var body: some View {
         NavigationStack {
@@ -1314,6 +2256,18 @@ private struct TutorConnectionSettingsView: View {
                     SecureField("API-ключ", text: $key)
                     Text("Ключ хранится в системном Keychain. Для публичного сервиса используй собственный защищённый сервер-посредник; не встраивай секреты в исходники приложения.")
                         .font(.caption).foregroundStyle(.secondary)
+                    Button {
+                        testConnection()
+                    } label: {
+                        HStack {
+                            if isTesting { ProgressView() }
+                            Text(isTesting ? "Проверяю соединение…" : "Проверить подключение")
+                        }
+                    }
+                    .disabled(isTesting || endpoint.isEmpty || model.isEmpty || key.isEmpty)
+                    if let connectionStatus {
+                        Text(connectionStatus).font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 if let error {
                     Section { Text(error).foregroundStyle(.red) }
@@ -1346,6 +2300,22 @@ private struct TutorConnectionSettingsView: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Готово") { dismiss() } } }
         }
     }
+
+    private func testConnection() {
+        error = nil
+        connectionStatus = nil
+        isTesting = true
+        Task {
+            do {
+                let message = try await TutorCompletionClient.testConnection(endpoint: endpoint, model: model, key: key)
+                connectionStatus = "Подключение работает: \(message.prefix(100))"
+            } catch {
+                connectionStatus = "Проверка не прошла: \(error.localizedDescription)"
+            }
+            isTesting = false
+        }
+    }
+
 }
 
 private struct TutorPanel: View {
@@ -1360,6 +2330,7 @@ private struct TutorPanel: View {
     @State private var error: String?
     @State private var showSettings = false
     @State private var isRecognizingScreen = false
+    @State private var includeScreenshot = false
     @FocusState private var inputFocused: Bool
 
     var body: some View {
@@ -1390,7 +2361,7 @@ private struct TutorPanel: View {
             if let context = tab.pageContext {
                 HStack(spacing: 6) {
                     Image(systemName: "doc.text.viewfinder").foregroundStyle(.cyan)
-                    Text("Страница: (context.text.count) · OCR: (context.visualText.count) символов")
+                    Text("Страница: \(context.text.count) · OCR: \(context.visualText.count) символов")
                         .lineLimit(1)
                     Spacer()
                     Button("Обновить") { tab.capturePageContext() }.font(.caption)
@@ -1457,13 +2428,22 @@ private struct TutorPanel: View {
                 }
             }
 
+            Toggle(isOn: $includeScreenshot) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Передать снимок страницы ИИ").font(.caption.weight(.semibold))
+                    Text("Содержимое видимой области отправится выбранному API вместе с вопросом.")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            .tint(.cyan)
+
             HStack(alignment: .bottom, spacing: 8) {
                 TextField("Вопрос или условие задания…", text: $draft, axis: .vertical)
                     .lineLimit(1...4)
                     .focused($inputFocused)
                     .padding(10)
                     .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
-                Button(action: send) {
+                Button { send() } label: {
                     Image(systemName: "arrow.up.circle.fill")
                         .font(.system(size: 30)).foregroundStyle(.cyan)
                 }
@@ -1504,7 +2484,7 @@ private struct TutorPanel: View {
                         Label("Копировать", systemImage: "doc.on.doc").font(.caption2)
                     }
                     Button {
-                        model.saveNote(Note(title: "Разбор: (tab.title)", text: message.text))
+                        model.saveNote(Note(title: "Разбор: \(tab.title)", text: message.text, subject: "Учебные материалы", kind: .material))
                         savedMessageIDs.insert(message.id)
                     } label: {
                         Label(savedMessageIDs.contains(message.id) ? "Сохранено" : "В материалы",
@@ -1522,7 +2502,7 @@ private struct TutorPanel: View {
     }
 
     private func quickQuestion(_ title: String) -> some View {
-        Button(title) { draft = title; send() }
+        Button(title) { send(question: title) }
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, 10).padding(.vertical, 7)
             .background(.ultraThinMaterial, in: Capsule())
@@ -1539,8 +2519,8 @@ private struct TutorPanel: View {
         error = nil
     }
 
-    private func send() {
-        let question = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func send(question override: String? = nil) {
+        let question = (override ?? draft).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !isSending else { return }
         guard TutorConfiguration.isReady else {
             error = "ИИ не подключён. Открой настройки и укажи совместимый endpoint, модель и ключ. Ответы-заглушки не используются."
@@ -1560,7 +2540,13 @@ private struct TutorPanel: View {
         let conversationURL = activeURL
         Task {
             do {
-                let answer = try await TutorCompletionClient.ask(question: question, context: context, history: history)
+                let screenshot = includeScreenshot ? await tab.captureVisiblePageJPEG() : nil
+                let answer = try await TutorCompletionClient.ask(
+                    question: question,
+                    context: context,
+                    history: history,
+                    imageData: screenshot
+                )
                 let reply = TutorMessage(role: "assistant", text: answer, date: Date())
                 if activeURL == conversationURL {
                     messages.append(reply)

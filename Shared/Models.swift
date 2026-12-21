@@ -251,15 +251,122 @@ struct NoteAttachment: Codable, Identifiable, Hashable {
 }
 
 /// Заметка, привязанная к расписанию: к предмету и/или к дате.
+enum NoteKind: String, Codable, CaseIterable, Identifiable, Hashable {
+    case homework
+    case exam
+    case reminder
+    case material
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .homework: "Домашнее задание"
+        case .exam: "Контрольная / экзамен"
+        case .reminder: "Напоминание"
+        case .material: "Учебный материал"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .homework: "book.closed.fill"
+        case .exam: "graduationcap.fill"
+        case .reminder: "bell.fill"
+        case .material: "doc.text.fill"
+        }
+    }
+}
+
+enum NotePriority: Int, Codable, CaseIterable, Identifiable, Hashable {
+    case low = 0
+    case normal = 1
+    case high = 2
+    var id: Int { rawValue }
+    var title: String {
+        switch self {
+        case .low: "Низкий"
+        case .normal: "Обычный"
+        case .high: "Высокий"
+        }
+    }
+}
+
 struct Note: Codable, Identifiable, Hashable {
-    var id = UUID()
-    var title: String = ""
-    var text: String = ""
-    var subject: String = ""        // пусто — общая заметка
-    var date: Date?                 // к какому дню относится (например, срок ДЗ)
-    var done = false
-    var created = Date()
-    var attachments: [NoteAttachment] = []
+    var id: UUID
+    var title: String
+    var text: String
+    var subject: String
+    var date: Date?
+    var done: Bool
+    var created: Date
+    var attachments: [NoteAttachment]
+    var kind: NoteKind
+    var priority: NotePriority
+    var reminderEnabled: Bool
+    var estimatedMinutes: Int
+
+    init(
+        id: UUID = UUID(),
+        title: String = "",
+        text: String = "",
+        subject: String = "",
+        date: Date? = nil,
+        done: Bool = false,
+        created: Date = Date(),
+        attachments: [NoteAttachment] = [],
+        kind: NoteKind = .homework,
+        priority: NotePriority = .normal,
+        reminderEnabled: Bool = false,
+        estimatedMinutes: Int = 30
+    ) {
+        self.id = id
+        self.title = title
+        self.text = text
+        self.subject = subject
+        self.date = date
+        self.done = done
+        self.created = created
+        self.attachments = attachments
+        self.kind = kind
+        self.priority = priority
+        self.reminderEnabled = reminderEnabled
+        self.estimatedMinutes = max(5, estimatedMinutes)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, text, subject, date, done, created, attachments, kind, priority, reminderEnabled, estimatedMinutes
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
+        subject = try c.decodeIfPresent(String.self, forKey: .subject) ?? ""
+        date = try c.decodeIfPresent(Date.self, forKey: .date)
+        done = try c.decodeIfPresent(Bool.self, forKey: .done) ?? false
+        created = try c.decodeIfPresent(Date.self, forKey: .created) ?? Date()
+        attachments = try c.decodeIfPresent([NoteAttachment].self, forKey: .attachments) ?? []
+        kind = try c.decodeIfPresent(NoteKind.self, forKey: .kind) ?? .homework
+        priority = try c.decodeIfPresent(NotePriority.self, forKey: .priority) ?? .normal
+        reminderEnabled = try c.decodeIfPresent(Bool.self, forKey: .reminderEnabled) ?? false
+        estimatedMinutes = max(5, try c.decodeIfPresent(Int.self, forKey: .estimatedMinutes) ?? 30)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(title, forKey: .title)
+        try c.encode(text, forKey: .text)
+        try c.encode(subject, forKey: .subject)
+        try c.encodeIfPresent(date, forKey: .date)
+        try c.encode(done, forKey: .done)
+        try c.encode(created, forKey: .created)
+        try c.encode(attachments, forKey: .attachments)
+        try c.encode(kind, forKey: .kind)
+        try c.encode(priority, forKey: .priority)
+        try c.encode(reminderEnabled, forKey: .reminderEnabled)
+        try c.encode(estimatedMinutes, forKey: .estimatedMinutes)
+    }
 }
 
 struct PlannerData: Codable, Equatable {

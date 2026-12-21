@@ -309,6 +309,133 @@ private struct ChessPosition: Equatable, Sendable {
     }
 }
 
+
+private extension ChessPosition {
+    var fenString: String {
+        var ranks: [String] = []
+        for row in 0..<8 {
+            var rank = ""
+            var empty = 0
+            for file in 0..<8 {
+                guard let piece = board[row * 8 + file] else {
+                    empty += 1
+                    continue
+                }
+                if empty > 0 { rank += String(empty); empty = 0 }
+                let letter: String
+                switch piece.kind {
+                case .king: letter = "k"
+                case .queen: letter = "q"
+                case .rook: letter = "r"
+                case .bishop: letter = "b"
+                case .knight: letter = "n"
+                case .pawn: letter = "p"
+                }
+                rank += piece.color == .white ? letter.uppercased() : letter
+            }
+            if empty > 0 { rank += String(empty) }
+            ranks.append(rank)
+        }
+        let rights = [wk ? "K" : "", wq ? "Q" : "", bk ? "k" : "", bq ? "q" : ""].joined()
+        let ep: String
+        if let enPassant {
+            ep = chessSquareName(enPassant)
+        } else {
+            ep = "-"
+        }
+        return "\(ranks.joined(separator: "/")) \(turn == .white ? "w" : "b") \(rights.isEmpty ? "-" : rights) \(ep) \(halfmove) \(fullmove)"
+    }
+
+    init?(fenString: String) {
+        let parts = fenString.split(separator: " ", omittingEmptySubsequences: true)
+        guard parts.count >= 4 else { return nil }
+        let ranks = parts[0].split(separator: "/", omittingEmptySubsequences: false)
+        guard ranks.count == 8 else { return nil }
+        var board: [ChessPiece?] = []
+        board.reserveCapacity(64)
+        for rank in ranks {
+            for char in rank {
+                if let empty = char.wholeNumberValue {
+                    guard (1...8).contains(empty) else { return nil }
+                    board.append(contentsOf: repeatElement(nil, count: empty))
+                } else {
+                    let kind: ChessKind
+                    switch String(char).lowercased() {
+                    case "k": kind = .king
+                    case "q": kind = .queen
+                    case "r": kind = .rook
+                    case "b": kind = .bishop
+                    case "n": kind = .knight
+                    case "p": kind = .pawn
+                    default: return nil
+                    }
+                    board.append(ChessPiece(kind: kind, color: char.isUppercase ? .white : .black))
+                }
+            }
+        }
+        guard board.count == 64 else { return nil }
+        let rights = String(parts[2])
+        let ep: Int?
+        if parts[3] == "-" {
+            ep = nil
+        } else {
+            let square = String(parts[3])
+            let bytes = Array(square.utf8)
+            guard bytes.count == 2, (97...104).contains(bytes[0]), (49...56).contains(bytes[1]) else { return nil }
+            let file = Int(bytes[0] - 97)
+            let rank = Int(bytes[1] - 48)
+            ep = (8 - rank) * 8 + file
+        }
+        self.init(
+            board: board,
+            turn: parts[1] == "w" ? .white : .black,
+            wk: rights.contains("K"),
+            wq: rights.contains("Q"),
+            bk: rights.contains("k"),
+            bq: rights.contains("q"),
+            enPassant: ep,
+            halfmove: parts.count > 4 ? Int(parts[4]) ?? 0 : 0,
+            fullmove: parts.count > 5 ? Int(parts[5]) ?? 1 : 1
+        )
+    }
+
+    init?(legacySnapshot: String) {
+        let chars = Array(legacySnapshot)
+        guard chars.count == 64 else { return nil }
+        var board: [ChessPiece?] = []
+        for char in chars {
+            if char == "." {
+                board.append(nil)
+                continue
+            }
+            let kind: ChessKind
+            switch String(char).lowercased() {
+            case "k": kind = .king
+            case "q": kind = .queen
+            case "r": kind = .rook
+            case "b": kind = .bishop
+            case "n": kind = .knight
+            case "p": kind = .pawn
+            default: return nil
+            }
+            board.append(ChessPiece(kind: kind, color: char.isUppercase ? .white : .black))
+        }
+        self.init(board: board, turn: .white, wk: false, wq: false, bk: false, bq: false)
+    }
+}
+
+private func chessSquareName(_ square: Int) -> String {
+    guard (0..<64).contains(square) else { return "??" }
+    let file = String(Array("abcdefgh")[square % 8])
+    let rank = String(8 - square / 8)
+    return file + rank
+}
+
+private func chessMoveName(_ move: ChessMove) -> String {
+    chessSquareName(move.from) + chessSquareName(move.to) +
+        (move.promotion.map { $0.rawValue.first?.lowercased().description ?? "" } ?? "")
+}
+
 // MARK: - Компактный шахматный движок
 
 private enum ChessEngine {
@@ -373,6 +500,58 @@ private enum ChessEngine {
             let right = (position.board[rhs.to]?.kind.value ?? 0) * 10 - (position.board[rhs.from]?.kind.value ?? 0) + (rhs.promotion?.value ?? 0)
             return left > right
         }
+    }
+
+    static func evaluationFromWhite(_ position: ChessPosition) -> Int {
+        let sideToMove = evaluate(position)
+        return position.turn == .white ? sideToMove : -sideToMove
+    }
+
+    /// Поиск гарантированного мата: атакующий выбирает ход, защита должна быть перекрыта для каждого ответа.
+    static func forcedMateLine(in position: ChessPosition, attackerMoves: Int, maxNodes: Int = 8_000) -> [ChessMove]? {
+        let plies = max(1, attackerMoves * 2 - 1)
+        var nodes = 0
+        return searchForcedMate(position, attacker: position.turn, plies: plies, nodes: &nodes, maxNodes: maxNodes)
+    }
+
+    private static func searchForcedMate(
+        _ position: ChessPosition,
+        attacker: ChessColor,
+        plies: Int,
+        nodes: inout Int,
+        maxNodes: Int
+    ) -> [ChessMove]? {
+        nodes += 1
+        guard nodes <= maxNodes else { return nil }
+        let moves = position.legalMoves()
+        if moves.isEmpty {
+            return position.turn != attacker && position.inCheck(position.turn) ? [] : nil
+        }
+        guard plies > 0 else { return nil }
+
+        if position.turn == attacker {
+            for move in ordered(moves, in: position) {
+                guard nodes < maxNodes else { return nil }
+                if let continuation = searchForcedMate(
+                    position.applying(move), attacker: attacker, plies: plies - 1,
+                    nodes: &nodes, maxNodes: maxNodes
+                ) {
+                    return [move] + continuation
+                }
+            }
+            return nil
+        }
+
+        var principalLine: [ChessMove]?
+        for reply in ordered(moves, in: position) {
+            guard nodes < maxNodes else { return nil }
+            guard let continuation = searchForcedMate(
+                position.applying(reply), attacker: attacker, plies: plies - 1,
+                nodes: &nodes, maxNodes: maxNodes
+            ) else { return nil }
+            if principalLine == nil { principalLine = [reply] + continuation }
+        }
+        return principalLine
     }
 
     private static func evaluate(_ position: ChessPosition) -> Int {
@@ -1261,20 +1440,27 @@ private final class ChessGameArchive: ObservableObject {
     private let storageKey = "schoolplanner.chess.archive.v1"
 
     private init() {
-        guard let data = UserDefaults.standard.data(forKey: storageKey),
-              let saved = try? JSONDecoder().decode([ChessSavedGame].self, from: data) else { return }
-        games = saved
+        if let data = UserDefaults.standard.data(forKey: storageKey),
+           let saved = try? JSONDecoder().decode([ChessSavedGame].self, from: data) {
+            games = saved
+        }
+        UserDefaults.standard.set(games.count, forKey: "schoolplanner.chess.games")
+        UserDefaults.standard.set(games.filter { $0.result == "Победа" }.count, forKey: "schoolplanner.chess.wins")
     }
 
     func save(_ game: ChessSavedGame) {
         guard !game.moves.isEmpty, !games.contains(where: { $0.id == game.id }) else { return }
         games.insert(game, at: 0)
         if games.count > 100 { games = Array(games.prefix(100)) }
+        UserDefaults.standard.set(games.count, forKey: "schoolplanner.chess.games")
+        UserDefaults.standard.set(games.filter { $0.result == "Победа" }.count, forKey: "schoolplanner.chess.wins")
         persist()
     }
 
     func delete(_ game: ChessSavedGame) {
         games.removeAll { $0.id == game.id }
+        UserDefaults.standard.set(games.count, forKey: "schoolplanner.chess.games")
+        UserDefaults.standard.set(games.filter { $0.result == "Победа" }.count, forKey: "schoolplanner.chess.wins")
         persist()
     }
 
@@ -1372,10 +1558,19 @@ private struct ChessHistoryView: View {
 private struct ChessReplayView: View {
     let game: ChessSavedGame
     @State private var selectedPly = 0
+    @State private var analysisText: String?
+    @State private var mateLineText: String?
+    @State private var mateDepth = 1
+    @State private var isAnalyzing = false
 
-    private var boardCharacters: [Character] {
-        guard game.positions.indices.contains(selectedPly) else { return [] }
-        return Array(game.positions[selectedPly])
+    private var replayPosition: ChessPosition? {
+        guard game.positions.indices.contains(selectedPly) else { return nil }
+        let code = game.positions[selectedPly]
+        return ChessPosition(fenString: code) ?? ChessPosition(legacySnapshot: code)
+    }
+
+    private var boardPieces: [ChessPiece?] {
+        replayPosition?.board ?? Array(repeating: nil, count: 64)
     }
 
     private var materialPoints: [ChessMaterialPoint] {
@@ -1410,7 +1605,7 @@ private struct ChessReplayView: View {
                                 Rectangle().fill((index / 8 + index % 8).isMultiple(of: 2)
                                     ? Color(red: 0.78, green: 0.78, blue: 0.72)
                                     : Color(red: 0.20, green: 0.30, blue: 0.42))
-                                Text(index < boardCharacters.count ? pieceSymbol(boardCharacters[index]) : "")
+                                Text(boardPieces[index]?.symbol ?? "")
                                     .font(.system(size: proxy.size.width / 12.5, weight: .regular))
                                     .minimumScaleFactor(0.55)
                                     .lineLimit(1)
@@ -1455,6 +1650,45 @@ private struct ChessReplayView: View {
                 }
                 .padding(14)
                 .liquidGlassSurface(cornerRadius: 17, tint: .blue)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("Анализ позиции").font(.headline)
+                        Spacer()
+                        Button {
+                            analyzePosition()
+                        } label: {
+                            if isAnalyzing { ProgressView() } else { Label("Найти ход", systemImage: "sparkles") }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.purple)
+                        .disabled(isAnalyzing || replayPosition == nil)
+                    }
+                    if let analysisText {
+                        Text(analysisText).font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        Text("Движок оценит выбранную позицию и предложит сильный ход.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Picker("Глубина поиска мата", selection: $mateDepth) {
+                        Text("Мат в 1 ход").tag(1)
+                        Text("Мат в 2 хода").tag(2)
+                    }
+                    .pickerStyle(.segmented)
+                    Button {
+                        analyzeForcedMate()
+                    } label: {
+                        Label("Найти форсированный мат", systemImage: "crown.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(isAnalyzing || replayPosition == nil)
+                    if let mateLineText {
+                        Text(mateLineText).font(.subheadline).foregroundStyle(.cyan)
+                    }
+                }
+                .padding(15)
+                .liquidGlassSurface(cornerRadius: 18, tint: .purple)
 
                 VStack(alignment: .leading, spacing: 9) {
                     Text("Материальный баланс").font(.headline)
@@ -1534,21 +1768,249 @@ private struct ChessReplayView: View {
     }
 
     private func materialBalance(_ code: String) -> Double {
-        code.reduce(0.0) { total, value in
-            let worth: Double
-            switch String(value).lowercased() {
-            case "q": worth = 9
-            case "r": worth = 5
-            case "b": worth = 3.3
-            case "n": worth = 3.2
-            case "p": worth = 1
-            default: worth = 0
+        guard let position = ChessPosition(fenString: code) ?? ChessPosition(legacySnapshot: code) else { return 0 }
+        return position.board.reduce(0.0) { total, piece in
+            guard let piece, piece.kind != .king else { return total }
+            let value = Double(piece.kind.value) / 100
+            return total + (piece.color == .white ? value : -value)
+        }
+    }
+
+    private func analyzeForcedMate() {
+        guard let position = replayPosition else { return }
+        isAnalyzing = true
+        mateLineText = nil
+        let depth = mateDepth
+        Task {
+            let formatted = await Task.detached(priority: .userInitiated) {
+                ChessEngine.forcedMateLine(in: position, attackerMoves: depth)
+                    .map { $0.map(chessMoveName).joined(separator: " → ") }
+            }.value
+            if let formatted, !formatted.isEmpty {
+                mateLineText = "Найдена форсированная линия мата: \(formatted)"
+            } else {
+                mateLineText = "В выбранной позиции мат в \(depth) ход(а) не найден в пределах лимита поиска."
             }
-            return total + (value.isUppercase ? worth : -worth)
+            isAnalyzing = false
+        }
+    }
+
+    private func analyzePosition() {
+        guard let position = replayPosition else {
+            analysisText = "Позицию этой старой записи невозможно разобрать."
+            return
+        }
+        isAnalyzing = true
+        analysisText = nil
+        Task {
+            let result = await Task.detached(priority: .userInitiated) {
+                let move = ChessEngine.bestMove(in: position, level: 8)
+                let evaluation = ChessEngine.evaluationFromWhite(position)
+                let score = String(format: "%+.2f", Double(evaluation) / 100)
+                return (move.map { chessMoveName($0) } ?? "Нет легальных ходов", score)
+            }.value
+            analysisText = "Лучший найденный ход: \(result.0). Материальная и позиционная оценка: \(result.1) в пользу белых. Это ограниченный анализ существующего движка, не гарантия абсолютного лучшего хода."
+            isAnalyzing = false
         }
     }
 }
 
+
+private struct ChessPuzzle: Identifiable {
+    let id: String
+    let title: String
+    let fen: String
+    let expectedMove: String
+    let explanation: String
+}
+
+struct ChessTacticsView: View {
+    private let puzzles = [
+        ChessPuzzle(
+            id: "mate-queen-g7",
+            title: "Мат ферзём в один ход",
+            fen: "7k/8/5KQ1/8/8/8/8/8 w - - 0 1",
+            expectedMove: "g6g7",
+            explanation: "Ферзь ставит шах по диагонали. Поля g8 и h7 контролирует ферзь, а ферзя на g7 защищает король f6."
+        ),
+        ChessPuzzle(
+            id: "mate-rook-b8",
+            title: "Мат ладьёй в один ход",
+            fen: "k7/p1K5/8/1R6/8/8/8/8 w - - 0 1",
+            expectedMove: "b5b8",
+            explanation: "Ладья даёт шах по восьмой горизонтали. Король c7 защищает поле b8, а пешка чёрных на a7 закрывает единственное соседнее поле."
+        )
+    ]
+
+    @State private var puzzleIndex = 0
+    @State private var position = ChessPosition.initial
+    @State private var selectedSquare: Int?
+    @State private var solved = false
+    @State private var feedback = ""
+    @State private var solvedCount = 0
+    @State private var engineLine: String?
+    @State private var isFindingMate = false
+
+    private var puzzle: ChessPuzzle { puzzles[puzzleIndex] }
+    private var legalMoves: [ChessMove] { position.legalMoves() }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        Text("Задача \(puzzleIndex + 1) из \(puzzles.count)")
+                            .font(.caption.weight(.semibold)).foregroundStyle(.cyan)
+                        Spacer()
+                        Text("Решено: \(solvedCount)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
+                    Text(puzzle.title).font(.title2.bold())
+                    Text("Найди мат одним ходом. Выбери свою фигуру, затем клетку назначения.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+
+                    GeometryReader { proxy in
+                        let side = min(proxy.size.width, 420)
+                        let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 8)
+                        LazyVGrid(columns: columns, spacing: 0) {
+                            ForEach(0..<64, id: \.self) { square in
+                                Button { tap(square) } label: {
+                                    ZStack {
+                                        Rectangle().fill((square / 8 + square % 8).isMultiple(of: 2)
+                                            ? Color(red: 0.83, green: 0.83, blue: 0.77)
+                                            : Color(red: 0.22, green: 0.34, blue: 0.46))
+                                        if selectedSquare == square {
+                                            Rectangle().fill(Color.cyan.opacity(0.48))
+                                        }
+                                        if let piece = position.board[square] {
+                                            Text(piece.symbol)
+                                                .font(.system(size: side / 12, weight: .regular))
+                                                .minimumScaleFactor(0.5)
+                                        }
+                                    }
+                                    .aspectRatio(1, contentMode: .fit)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .frame(width: side, height: side)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    .aspectRatio(1, contentMode: .fit)
+                    .padding(8)
+                    .liquidGlassSurface(cornerRadius: 20, tint: .purple)
+
+                    if !feedback.isEmpty {
+                        Text(feedback).font(.subheadline).foregroundStyle(solved ? Color.green : Color.secondary)
+                            .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+                            .liquidGlassSurface(cornerRadius: 16, tint: solved ? .green : .blue)
+                    }
+                    if solved {
+                        Text(puzzle.explanation).font(.subheadline).foregroundStyle(.secondary)
+                        Button("Следующая задача") { nextPuzzle() }
+                            .buttonStyle(.borderedProminent).tint(.purple)
+                    } else {
+                        HStack {
+                            Button("Сбросить задачу") { loadPuzzle() }
+                                .buttonStyle(.bordered)
+                            Spacer()
+                            Button("Подсказка") {
+                                feedback = "Посмотри на поля вокруг короля: сначала исключи все клетки, куда он может уйти."
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Button {
+                            findMateInTwo()
+                        } label: {
+                            HStack {
+                                if isFindingMate { ProgressView() }
+                                Label("Проверить мат в 2 хода", systemImage: "crown.fill")
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.purple)
+                        .disabled(isFindingMate || solved)
+                        if let engineLine {
+                            Text(engineLine).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .padding(16)
+            }
+            .background(ChessNightBackground())
+            .navigationTitle("Шахматные задачи")
+            .navigationBarTitleDisplayMode(.inline)
+            .onAppear { loadPuzzle() }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func loadPuzzle() {
+        position = ChessPosition(fenString: puzzle.fen) ?? .initial
+        selectedSquare = nil
+        solved = false
+        feedback = ""
+        engineLine = nil
+    }
+
+    private func findMateInTwo() {
+        isFindingMate = true
+        engineLine = nil
+        let current = position
+        Task {
+            let line = await Task.detached(priority: .userInitiated) {
+                ChessEngine.forcedMateLine(in: current, attackerMoves: 2)
+                    .map { $0.map(chessMoveName).joined(separator: " → ") }
+            }.value
+            engineLine = line.map { "Линия мата в два хода: ($0)" }
+                ?? "Форсированный мат в два хода в этой позиции не найден в пределах лимита поиска."
+            isFindingMate = false
+        }
+    }
+
+    private func nextPuzzle() {
+        puzzleIndex = (puzzleIndex + 1) % puzzles.count
+        loadPuzzle()
+    }
+
+    private func tap(_ square: Int) {
+        guard !solved else { return }
+        guard let selectedSquare else {
+            guard position.board[square]?.color == position.turn else { return }
+            self.selectedSquare = square
+            return
+        }
+        if position.board[square]?.color == position.turn {
+            self.selectedSquare = square
+            return
+        }
+        let move = legalMoves.first { $0.from == selectedSquare && $0.to == square }
+        guard let move else {
+            feedback = "Такой ход сейчас недоступен. Проверь легальные ходы фигуры."
+            self.selectedSquare = nil
+            return
+        }
+        let coordinate = chessMoveName(move)
+        if coordinate == puzzle.expectedMove {
+            position = position.applying(move)
+            selectedSquare = nil
+            guard position.legalMoves().isEmpty && position.inCheck(position.turn) else {
+                feedback = "Ход найден, но эта позиция не является матом. Проверь линию ещё раз."
+                return
+            }
+            solved = true
+            solvedCount += 1
+            feedback = "Верно! Это мат."
+        } else {
+            feedback = "Ход легальный, но он не ставит мат. Осмотри все поля вокруг короля и попробуй ещё."
+            self.selectedSquare = nil
+        }
+    }
+}
 
 // MARK: - Экран шахмат
 
@@ -1638,6 +2100,12 @@ private struct ChessReplayView: View {
                         Image(systemName: "clock.arrow.circlepath")
                     }
                     .accessibilityLabel("История партий")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink { ChessTacticsView() } label: {
+                        Image(systemName: "puzzlepiece.extension.fill")
+                    }
+                    .accessibilityLabel("Шахматные задачи")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink { FeatureCenter150View(initialGroup: "Шахматы") } label: {
@@ -2182,7 +2650,7 @@ private struct ChessReplayView: View {
             result: result,
             detail: detail,
             moves: moveLog,
-            positions: history.map { chessBoardSnapshot($0) }
+            positions: history.map { $0.fenString }
         )
         gameArchive.save(game)
         archivedCurrentGame = true

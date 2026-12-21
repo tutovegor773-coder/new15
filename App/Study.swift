@@ -204,6 +204,29 @@ struct StudyAttempt: Codable, Identifiable {
     let questionID: String
     let isCorrect: Bool
     let date: Date
+    let subject: String?
+    let topic: String?
+
+    init(id: UUID = UUID(), questionID: String, isCorrect: Bool, date: Date, subject: String? = nil, topic: String? = nil) {
+        self.id = id
+        self.questionID = questionID
+        self.isCorrect = isCorrect
+        self.date = date
+        self.subject = subject
+        self.topic = topic
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, questionID, isCorrect, date, subject, topic }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        questionID = try c.decode(String.self, forKey: .questionID)
+        isCorrect = try c.decode(Bool.self, forKey: .isCorrect)
+        date = try c.decodeIfPresent(Date.self, forKey: .date) ?? Date()
+        subject = try c.decodeIfPresent(String.self, forKey: .subject)
+        topic = try c.decodeIfPresent(String.self, forKey: .topic)
+    }
 }
 
 final class StudyStore: ObservableObject {
@@ -264,7 +287,7 @@ final class StudyStore: ObservableObject {
             .sorted { (reviewDates[$0.id] ?? .infinity) < (reviewDates[$1.id] ?? .infinity) }
     }
 
-    func record(_ id: String, correct: Bool) {
+    func record(_ id: String, correct: Bool, subject: String? = nil, topic: String? = nil) {
         let d = UserDefaults.standard
         let now = Date()
         let today = DayKey.string(now)
@@ -276,7 +299,7 @@ final class StudyStore: ObservableObject {
         }
         todayCount += 1
         results[id] = correct ? 1 : 0
-        attempts.append(StudyAttempt(questionID: id, isCorrect: correct, date: now))
+        attempts.append(StudyAttempt(questionID: id, isCorrect: correct, date: now, subject: subject, topic: topic))
         if attempts.count > 5_000 {
             attempts = Array(attempts.suffix(5_000))
         }
@@ -1112,7 +1135,7 @@ struct TopicDetailView: View {
                     .font(.footnote).foregroundStyle(.secondary)
 
                 NavigationLink {
-                    PracticeSessionView(title: topic.title, questions: topic.questions)
+                    PracticeSessionView(title: topic.title, questions: topic.questions, subjectTitle: subject.title, topicTitle: topic.title)
                 } label: {
                     Text("Начать тренировку").frame(maxWidth: .infinity)
                 }
@@ -1213,6 +1236,15 @@ struct PracticeSessionView: View {
     @ObservedObject private var store = StudyStore.shared
     let title: String
     let questions: [PracticeQuestion]
+    let subjectTitle: String?
+    let topicTitle: String?
+
+    init(title: String, questions: [PracticeQuestion], subjectTitle: String? = nil, topicTitle: String? = nil) {
+        self.title = title
+        self.questions = questions
+        self.subjectTitle = subjectTitle
+        self.topicTitle = topicTitle
+    }
 
     @State private var items: [ShownQuestion] = []
     @State private var index = 0
@@ -1299,7 +1331,7 @@ struct PracticeSessionView: View {
         picked = i
         let ok = i == item.correct
         if ok { score += 1 } else { missed.append(item.source) }
-        store.record(item.id, correct: ok)
+        store.record(item.id, correct: ok, subject: subjectTitle, topic: topicTitle)
     }
 
     private func next() {

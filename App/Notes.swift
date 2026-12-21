@@ -296,6 +296,7 @@ struct NotesView: View {
 
 struct NotesCalendarView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var autoPlanMessage: String?
     @State private var displayedMonth = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
     @State private var selectedDate = Calendar.current.startOfDay(for: Date())
     @State private var editing: Note?
@@ -332,6 +333,7 @@ struct NotesCalendarView: View {
             }
             .sorted {
                 if $0.done != $1.done { return !$0.done }
+                if $0.priority != $1.priority { return $0.priority.rawValue > $1.priority.rawValue }
                 return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
             }
     }
@@ -443,8 +445,21 @@ struct NotesCalendarView: View {
                                                 .font(.subheadline.weight(.semibold))
                                                 .foregroundStyle(note.done ? .secondary : .primary)
                                                 .strikethrough(note.done)
+                                            HStack(spacing: 5) {
+                                                Label(note.kind.title, systemImage: note.kind.icon)
+                                                Text("· \(note.priority.title)")
+                                                if note.reminderEnabled { Image(systemName: "bell.badge.fill") }
+                                            }
+                                            .font(.caption2).foregroundStyle(.cyan)
+                                            if let scheduled = note.date {
+                                                let time = calendar.dateComponents([.hour, .minute], from: scheduled)
+                                                if time.hour != 0 || time.minute != 0 {
+                                                    Label(scheduled.formatted(date: .omitted, time: .shortened), systemImage: "clock")
+                                                        .font(.caption2).foregroundStyle(.secondary)
+                                                }
+                                            }
                                             if !note.subject.isEmpty {
-                                                Text(note.subject).font(.caption2).foregroundStyle(.cyan)
+                                                Text(note.subject).font(.caption2).foregroundStyle(.secondary)
                                             }
                                             if !note.text.isEmpty {
                                                 Text(note.text).font(.caption).foregroundStyle(.secondary).lineLimit(2)
@@ -481,6 +496,12 @@ struct NotesCalendarView: View {
             .navigationTitle("Календарь заданий")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { autoScheduleUndatedNotes() } label: {
+                        Image(systemName: "calendar.badge.clock")
+                    }
+                    .accessibilityLabel("Распределить задания без даты по свободным дням")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         selectedDate = calendar.startOfDay(for: Date())
@@ -490,7 +511,77 @@ struct NotesCalendarView: View {
                 }
             }
             .sheet(item: $editing) { NoteEditor(note: $0) }
+            .alert("Планирование выполнено", isPresented: Binding(
+                get: { autoPlanMessage != nil },
+                set: { if !$0 { autoPlanMessage = nil } }
+            )) {
+                Button("Хорошо", role: .cancel) {}
+            } message: {
+                Text(autoPlanMessage ?? "")
+            }
         }
+    }
+
+    private func autoScheduleUndatedNotes() {
+        let pending = model.data.notes
+            .filter { !$0.done && $0.date == nil }
+            .sorted {
+                if $0.priority != $1.priority { return $0.priority.rawValue > $1.priority.rawValue }
+                return $0.created < $1.created
+            }
+        guard !pending.isEmpty else {
+            autoPlanMessage = "Нет незапланированных заданий."
+            return
+        }
+
+        let today = calendar.startOfDay(for: Date())
+        var load: [String: Int] = [:]
+        for offset in 0..<14 {
+            guard let date = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
+            let key = DayKey.string(date)
+            let lessonsLoad = model.engine.lessons(on: date).count * 3
+            let taskLoad = model.data.notes.filter { note in
+                guard let due = note.date else { return false }
+                return calendar.isDate(due, inSameDayAs: date) && !note.done
+            }.count * 4
+            load[key] = lessonsLoad + taskLoad
+        }
+
+        var assigned = 0
+        for var note in pending {
+            let candidates = (0..<14).compactMap { offset -> (Date, Int)? in
+                guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { return nil }
+                let weekday = calendar.component(.weekday, from: day)
+                guard weekday != 1 && weekday != 7, model.engine.dayOff(on: day) == nil else { return nil }
+
+                let dayStart = calendar.date(bySettingHour: 8, minute: 0, second: 0, of: day) ?? day
+                let lessons = model.engine.lessons(on: day)
+                let latestLesson = lessons.map(\.end).max()
+                let existingTaskEnds = model.data.notes.compactMap { existing -> Date? in
+                    guard !existing.done, let start = existing.date,
+                          calendar.isDate(start, inSameDayAs: day) else { return nil }
+                    return start.addingTimeInterval(Double(existing.estimatedMinutes) * 60)
+                }
+                let fallback = calendar.date(bySettingHour: 15, minute: 0, second: 0, of: day) ?? dayStart
+                let baseTime = max(latestLesson ?? fallback, existingTaskEnds.max() ?? fallback)
+                let proposed = max(dayStart, baseTime.addingTimeInterval((latestLesson != nil || !existingTaskEnds.isEmpty) ? 15 * 60 : 0))
+                let parts = calendar.dateComponents([.hour, .minute], from: proposed)
+                let totalMinutes = (parts.hour ?? 15) * 60 + (parts.minute ?? 0)
+                let roundedMinutes = ((totalMinutes + 14) / 15) * 15
+                guard roundedMinutes + max(5, note.estimatedMinutes) <= 21 * 60 else { return nil }
+                let start = calendar.date(bySettingHour: roundedMinutes / 60,
+                                          minute: roundedMinutes % 60,
+                                          second: 0, of: day) ?? proposed
+                return (start, load[DayKey.string(day)] ?? 0)
+            }
+            guard let target = candidates.min(by: { $0.1 < $1.1 })?.0 else { continue }
+            note.date = target
+            model.saveNote(note)
+            let plannedLoad = max(1, (note.estimatedMinutes + 14) / 15)
+            load[DayKey.string(target), default: 0] += plannedLoad + 2 + note.priority.rawValue
+            assigned += 1
+        }
+        autoPlanMessage = "Распределено \(assigned) заданий по ближайшим свободным учебным дням. Задания с высоким приоритетом получили преимущество."
     }
 
     private func dayCell(_ day: Int) -> some View {
@@ -661,6 +752,19 @@ struct NoteEditor: View {
                         .lineLimit(3...10)
                 }
 
+                Section("Тип и приоритет") {
+                    Picker("Тип", selection: $note.kind) {
+                        ForEach(NoteKind.allCases) { kind in
+                            Label(kind.title, systemImage: kind.icon).tag(kind)
+                        }
+                    }
+                    Picker("Приоритет", selection: $note.priority) {
+                        ForEach(NotePriority.allCases) { priority in
+                            Text(priority.title).tag(priority)
+                        }
+                    }
+                }
+
                 Section {
                     Picker("Предмет", selection: $note.subject) {
                         Text("Без предмета").tag("")
@@ -671,15 +775,25 @@ struct NoteEditor: View {
                     Toggle("К дате", isOn: $hasDate)
                     if hasDate {
                         DatePicker("Дата", selection: dateBinding, displayedComponents: .date)
+                        DatePicker("Время начала", selection: dateBinding, displayedComponents: .hourAndMinute)
+                        Stepper("Длительность: \(note.estimatedMinutes) мин",
+                                value: $note.estimatedMinutes, in: 5...240, step: 5)
                         if !note.subject.isEmpty {
                             Button("К следующему уроку предмета") {
                                 if let d = model.engine.nextDate(ofSubject: note.subject) { note.date = d }
                             }
                         }
                     }
+                    if hasDate {
+                        Toggle("Напомнить заранее", isOn: $note.reminderEnabled)
+                        if note.reminderEnabled {
+                            Text("Уведомление придёт накануне вечером или утром в день срока.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
                 } header: { Text("К чему относится") } footer: {
                     Text(note.subject.isEmpty
-                         ? "Если указать предмет или дату, заметка появится на вкладке «Сегодня» в нужный день."
+                         ? "Выбери тип, приоритет, предмет или дату. Задание появится в календаре и на экране «Сегодня»."
                          : "Заметка появится на вкладке «Сегодня» в дни, когда есть этот предмет.")
                 }
 
@@ -731,6 +845,7 @@ struct NoteEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: hasDate) { _, on in
                 note.date = on ? (note.date ?? Calendar.current.startOfDay(for: Date())) : nil
+                if !on { note.reminderEnabled = false }
             }
             .onChange(of: photos) { _, items in
                 guard !items.isEmpty else { return }

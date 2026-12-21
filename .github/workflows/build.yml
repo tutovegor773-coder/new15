@@ -98,6 +98,7 @@ jobs:
           python3 Tools/validate_fipi_task_links.py
           python3 Tools/validate_3d_chess.py
           python3 Tools/validate_feature_center.py
+          python3 Tools/validate_learning_features.py
 
           for file in App/*.swift Shared/*.swift Widget/*.swift; do
             swiftc -frontend -parse "$file"

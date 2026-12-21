@@ -767,6 +767,34 @@ enum Notifier {
             }
         }
 
+        if data.notificationsEnabled {
+        let taskReminders = data.notes
+            .filter { $0.reminderEnabled && !$0.done && $0.date != nil }
+            .sorted {
+                if $0.priority != $1.priority { return $0.priority.rawValue > $1.priority.rawValue }
+                return ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture)
+            }
+        for note in taskReminders where budget > 0 {
+            guard let due = note.date else { continue }
+            let dueDay = cal.startOfDay(for: due)
+            var fire = cal.date(bySettingHour: 18, minute: 0, second: 0,
+                                of: cal.date(byAdding: .day, value: -1, to: dueDay) ?? dueDay) ?? dueDay
+            if fire <= now {
+                fire = cal.date(bySettingHour: 8, minute: 0, second: 0, of: dueDay) ?? dueDay
+            }
+            guard fire > now else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = note.kind == .exam ? "Скоро контрольная" : "Срок задания приближается"
+            content.body = note.title.isEmpty ? note.kind.title : note.title
+            content.sound = .default
+            NotificationIcon.attach(to: content)
+            let components = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+            center.add(UNNotificationRequest(identifier: "task-\(note.id.uuidString)", content: content, trigger: trigger))
+            budget -= 1
+        }
+        }
+
         guard data.notificationsEnabled, data.hasAnySchedule, budget > 0 else { return }
         var count = 0
         for offset in 0..<21 {
