@@ -567,14 +567,14 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
         view.scene = SCNScene()
         view.backgroundColor = UIColor(red: 0.012, green: 0.018, blue: 0.035, alpha: 1)
         view.autoenablesDefaultLighting = false
-        view.allowsCameraControl = false
+        view.allowsCameraControl = true
         view.showsStatistics = false
         view.antialiasingMode = .multisampling2X
-        // Целевые 60 кадров/с во время ходов и анимаций. Камера закреплена.
+        // Целевые 60 кадров/с во время ходов, анимаций и вращения камеры.
         // В простое рендерер останавливается ниже через isPlaying = false, экономя заряд.
         view.preferredFramesPerSecond = 60
         view.isPlaying = false
-        view.accessibilityLabel = "Закреплённая трёхмерная шахматная доска. Нажимайте на клетки, чтобы ходить; положение камеры фиксировано."
+        view.accessibilityLabel = "Трёхмерная шахматная доска. Можно вращать двумя пальцами и нажимать на клетки."
 
         let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
         tap.cancelsTouchesInView = false
@@ -655,7 +655,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
 
         private func buildLightingAndCamera() {
             let camera = SCNCamera()
-            camera.fieldOfView = 35
+            camera.fieldOfView = 38
             camera.zNear = 0.1
             camera.zFar = 80
             camera.wantsHDR = true
@@ -663,7 +663,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
             camera.bloomThreshold = 1.15
             let cameraNode = SCNNode()
             cameraNode.camera = camera
-            cameraNode.position = SCNVector3(0, 9.2, 14.4)
+            cameraNode.position = SCNVector3(0, 10.8, 12.8)
             let lookAt = SCNLookAtConstraint(target: boardRoot)
             lookAt.isGimbalLockEnabled = true
             cameraNode.constraints = [lookAt]
@@ -1515,50 +1515,43 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Большая неподвижная доска занимает основную часть экрана.
-    /// Часы, статус и действия собраны в компактную панель под ней.
     private var gameContent: some View {
         GeometryReader { proxy in
-            let boardSide = max(150, min(proxy.size.width - 14, min(480, proxy.size.height - 176)))
+            let reservedHeight: CGFloat = gameOver && !showMateAnnouncement ? 330 : 280
+            let boardSide = max(150, min(proxy.size.width - 24, min(380, proxy.size.height - reservedHeight)))
 
             VStack(spacing: 7) {
+                clockCard(title: "КОМПЬЮТЕР", seconds: playerColor == .white ? blackSeconds : whiteSeconds,
+                          active: position.turn != playerColor && !gameOver,
+                          color: playerColor.opposite)
+                    .frame(maxWidth: .infinity)
+
                 chessBoard
                     .frame(width: boardSide, height: boardSide)
-                    .layoutPriority(2)
+                    .layoutPriority(1)
 
-                VStack(spacing: 6) {
-                    HStack(spacing: 7) {
-                        clockCard(title: "КОМПЬЮТЕР", seconds: playerColor == .white ? blackSeconds : whiteSeconds,
-                                  active: position.turn != playerColor && !gameOver,
-                                  color: playerColor.opposite)
-                            .frame(maxWidth: .infinity)
-                        clockCard(title: "ВЫ", seconds: playerColor == .white ? whiteSeconds : blackSeconds,
-                                  active: position.turn == playerColor && !gameOver,
-                                  color: playerColor)
-                            .frame(maxWidth: .infinity)
-                    }
+                clockCard(title: "ВЫ", seconds: playerColor == .white ? whiteSeconds : blackSeconds,
+                          active: position.turn == playerColor && !gameOver,
+                          color: playerColor)
+                    .frame(maxWidth: .infinity)
 
-                    moveStatusCard
-                        .frame(maxWidth: .infinity)
+                moveStatusCard
+                    .frame(maxWidth: .infinity)
 
-                    gameControls
+                gameControls
 
-                    if gameOver && !showMateAnnouncement {
-                        Text(flagFallen == nil ? position.status(using: legalCache, repetitionCount: repetitionCount) : "Время вышло. Победили \(flagFallen == .white ? "чёрные" : "белые")")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.orange)
-                            .multilineTextAlignment(.center)
-                            .lineLimit(1)
-                            .padding(.horizontal, 10)
-                    }
+                if gameOver && !showMateAnnouncement {
+                    Text(flagFallen == nil ? position.status(using: legalCache, repetitionCount: repetitionCount) : "Время вышло. Победили \(flagFallen == .white ? "чёрные" : "белые")")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.orange)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .glassCard()
                 }
-                .frame(maxWidth: boardSide)
-                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 7)
-            .padding(.top, 3)
-            .padding(.bottom, 5)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             .clipped()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

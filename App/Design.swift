@@ -93,83 +93,72 @@ struct BackgroundPicker: View {
 extension View {
     /// Layered translucent surface with a soft specular edge and a restrained tint.
     /// Uses APIs available from iOS 17, so older supported iPhones keep the same visual language.
-    @ViewBuilder
     func liquidGlassSurface(cornerRadius: CGFloat = 18, tint: Color = .white) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        if #available(iOS 26.0, *) {
-            self
-                .background(tint.opacity(0.07), in: shape)
-                .glassEffect(.regular, in: shape)
-                .overlay {
-                    shape.stroke(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.72), tint.opacity(0.34), Color.white.opacity(0.12)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.1
+        return self
+            .background(.ultraThinMaterial, in: shape)
+            .background {
+                shape.fill(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.19),
+                            tint.opacity(0.12),
+                            Color.white.opacity(0.035),
+                            Color.black.opacity(0.07)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
                     )
-                }
-                .overlay(alignment: .top) {
-                    Capsule()
-                        .fill(LinearGradient(colors: [.white.opacity(0.82), .white.opacity(0.12), .clear],
-                                             startPoint: .leading, endPoint: .trailing))
-                        .frame(height: 1.5)
-                        .padding(.horizontal, 22)
-                        .padding(.top, 1)
-                        .allowsHitTesting(false)
-                }
-                .shadow(color: tint.opacity(0.10), radius: 16, y: 7)
-        } else {
-            self
-                .background(.ultraThinMaterial, in: shape)
-                .background {
-                    shape.fill(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.19),
-                                tint.opacity(0.12),
-                                Color.white.opacity(0.035),
-                                Color.black.opacity(0.07)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                )
+            }
+            .overlay(alignment: .topLeading) {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [Color.white.opacity(0.24), tint.opacity(0.055), .clear],
+                            center: .topLeading,
+                            startRadius: 0,
+                            endRadius: 190
                         )
                     )
-                }
-                .overlay(alignment: .topLeading) {
-                    Circle()
-                        .fill(RadialGradient(
-                            colors: [Color.white.opacity(0.24), tint.opacity(0.055), .clear],
-                            center: .topLeading, startRadius: 0, endRadius: 190
-                        ))
-                        .frame(width: 250, height: 190)
-                        .blur(radius: 13)
-                        .offset(x: -72, y: -82)
-                        .allowsHitTesting(false)
-                }
-                .overlay {
-                    shape.stroke(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.66), tint.opacity(0.30),
-                                     Color.white.opacity(0.12), tint.opacity(0.18)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.15
-                    )
-                }
-                .overlay(alignment: .top) {
-                    Capsule()
-                        .fill(LinearGradient(colors: [.white.opacity(0.80), .white.opacity(0.08), .clear],
-                                             startPoint: .leading, endPoint: .trailing))
-                        .frame(height: 1.5)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 1)
-                        .allowsHitTesting(false)
-                }
-        }
+                    .frame(width: 250, height: 190)
+                    .blur(radius: 13)
+                    .offset(x: -72, y: -82)
+                    .allowsHitTesting(false)
+            }
+            .overlay {
+                shape.stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.66),
+                            tint.opacity(0.30),
+                            Color.white.opacity(0.12),
+                            tint.opacity(0.18)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1.15
+                )
+            }
+            .overlay(alignment: .top) {
+                Capsule()
+                    .fill(LinearGradient(
+                        colors: [Color.white.opacity(0.80), Color.white.opacity(0.08), .clear],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    ))
+                    .frame(height: 1.5)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 1)
+                    .allowsHitTesting(false)
+            }
+            .clipShape(shape)
+            .shadow(color: Color.black.opacity(0.18), radius: 18, x: 0, y: 9)
+            .shadow(color: tint.opacity(0.10), radius: 24, x: 0, y: 4)
     }
 
+    /// Shared glass card used by the app's larger content blocks.
     func glassCard(cornerRadius: CGFloat = 18) -> some View {
         self
             .padding(14)

@@ -574,7 +574,7 @@ struct WeekView: View {
                                 } label: { WeekRow(lesson: l) }
                                 .buttonStyle(.plain)
                                 .swipeActions {
-                                    Button("Замена") { replacing = Replacement(date: day, number: l.number) }.tint(.orange)
+                                    Button("Замена") { replacing = Replacement(date: day, number: l.origNumber) }.tint(.orange)
                                 }
                             }
                         }

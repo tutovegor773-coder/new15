@@ -101,7 +101,7 @@ struct ScheduleEngine {
             }
         }
         let reps = data.replacements.filter { cal.isDate($0.date, inSameDayAs: day) }
-        let cancelledNumbers = Set(reps.filter(\\.cancelled).map(\\.number))
+        let cancelledNumbers = Set(reps.filter(\.cancelled).map(\.number))
         var numbers = Set(base.map { $0.number })
         numbers.formUnion(reps.map { $0.number })
 
