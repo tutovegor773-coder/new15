@@ -1058,7 +1058,38 @@ private enum SolarSystemSceneFactory {
             sphere.name = "planet-\(index)"
             sphere.geometry?.materials = [material]
             sphere.position = SCNVector3(Float(item.0), 0, 0)
+            let axialTilts: [Float] = [0.034, 2.64, 0.41, 0.44, 0.05, 0.47, 1.71, 0.49]
+            sphere.eulerAngles.z = axialTilts[index]
             pivot.addChildNode(sphere)
+
+            // Крупные спутники показаны отдельными орбитами вокруг своих планет.
+            let moonCounts = [0, 0, 1, 2, 4, 5, 5, 2]
+            for moonIndex in 0..<moonCounts[index] {
+                let moonOrbit = SCNNode()
+                moonOrbit.position = sphere.position
+                pivot.addChildNode(moonOrbit)
+                let moonRadius = item.1 * (1.65 + CGFloat(moonIndex) * 0.42)
+                let moon = SCNNode(geometry: SCNSphere(radius: max(0.025, item.1 * 0.12)))
+                let moonMaterial = SCNMaterial()
+                moonMaterial.diffuse.contents = UIColor(
+                    red: 0.58 + CGFloat(moonIndex % 3) * 0.08,
+                    green: 0.59 + CGFloat(moonIndex % 2) * 0.07,
+                    blue: 0.62 + CGFloat(moonIndex % 2) * 0.05,
+                    alpha: 1
+                )
+                moonMaterial.roughness.contents = 0.95
+                moon.geometry?.materials = [moonMaterial]
+                moon.position = SCNVector3(Float(moonRadius), 0, 0)
+                moonOrbit.addChildNode(moon)
+                let moonMotion = SCNAction.rotateBy(
+                    x: 0, y: CGFloat.pi * 2, z: 0,
+                    duration: 2.5 + Double(index * 2 + moonIndex) * 0.8
+                )
+                moonOrbit.runAction(.repeatForever(moonMotion))
+            }
+
+            let spin = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: max(2.0, item.3 * 0.55))
+            sphere.runAction(.repeatForever(spin))
             if index == 1 || index == 2 || index == 3 || index >= 4 {
                 let shell = SCNNode(geometry: SCNSphere(radius: item.1 * 1.035))
                 let atmosphere = SCNMaterial()
@@ -1094,6 +1125,28 @@ private enum SolarSystemSceneFactory {
 
             let rotation = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: item.3)
             pivot.runAction(.repeatForever(rotation))
+        }
+
+        // Пояс астероидов между Марсом и Юпитером: мелкие тела на разных орбитах.
+        for i in 0..<220 {
+            let angle = Double(i) * 2.399963
+            let radius = 4.75 + Double((i * 17) % 100) / 180.0
+            let asteroid = SCNNode(geometry: SCNSphere(radius: CGFloat(0.012 + Double(i % 4) * 0.004)))
+            let rock = SCNMaterial()
+            rock.diffuse.contents = UIColor(
+                red: 0.38 + CGFloat(i % 5) * 0.035,
+                green: 0.34 + CGFloat(i % 4) * 0.03,
+                blue: 0.29 + CGFloat(i % 3) * 0.035,
+                alpha: 1
+            )
+            rock.roughness.contents = 1
+            asteroid.geometry?.materials = [rock]
+            asteroid.position = SCNVector3(
+                Float(cos(angle) * radius),
+                Float(Double((i * 11) % 17 - 8) * 0.012),
+                Float(sin(angle) * radius)
+            )
+            root.addChildNode(asteroid)
         }
 
         for i in 0..<240 {
