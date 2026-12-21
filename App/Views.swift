@@ -535,6 +535,10 @@ struct WeekView: View {
         NavigationStack {
             List {
                 Section {
+                    FeatureCategoryLink(group: "Планирование", title: "Инструменты планирования", icon: "calendar.badge.clock", tint: .cyan)
+                }
+                .listRowBackground(Color.clear)
+                Section {
                     HStack {
                         Button { withAnimation { offset -= 1 } } label: { Image(systemName: "chevron.left") }
                             .buttonStyle(.borderless)
