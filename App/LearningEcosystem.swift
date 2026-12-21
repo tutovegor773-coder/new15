@@ -955,6 +955,7 @@ private struct LearningPlanet: Identifiable {
 
 private enum SolarSystemSceneFactory {
     static let shared = make()
+    private static let orbitPeriods: [TimeInterval] = [9, 13, 17, 22, 31, 40, 50, 60]
 
     static func make() -> SCNScene {
         let scene = SCNScene()
@@ -987,14 +988,14 @@ private enum SolarSystemSceneFactory {
             root.addChildNode(orbit)
 
             let pivot = SCNNode()
-            pivot.name = "orbit-pivot-(index)"
+            pivot.name = "orbit-pivot-\(index)"
             root.addChildNode(pivot)
             let material = SCNMaterial()
             material.diffuse.contents = item.2
             material.roughness.contents = 0.72
             material.metalness.contents = 0.04
             let sphere = SCNNode(geometry: SCNSphere(radius: item.1))
-            sphere.name = "planet-(index)"
+            sphere.name = "planet-\(index)"
             sphere.geometry?.materials = [material]
             sphere.position = SCNVector3(Float(item.0), 0, 0)
             pivot.addChildNode(sphere)
@@ -1044,7 +1045,7 @@ private enum SolarSystemSceneFactory {
 
     static func setSelected(_ index: Int) {
         for planetIndex in 0..<8 {
-            guard let node = shared.rootNode.childNode(withName: "planet-(planetIndex)", recursively: true),
+            guard let node = shared.rootNode.childNode(withName: "planet-\(planetIndex)", recursively: true),
                   let material = node.geometry?.firstMaterial else { continue }
             material.emission.contents = planetIndex == index
                 ? UIColor.systemCyan.withAlphaComponent(0.28)
@@ -1053,12 +1054,20 @@ private enum SolarSystemSceneFactory {
     }
 
     static func setPlayback(paused: Bool, speed: Double) {
-        for index in 0..<8 {
-            guard let pivot = shared.rootNode.childNode(withName: "orbit-pivot-(index)", recursively: true) else { continue }
-            pivot.speed = paused ? 0 : CGFloat(min(3.0, max(0.2, speed)))
+        let safeSpeed = min(3.0, max(0.2, speed))
+        for index in 0..<orbitPeriods.count {
+            guard let pivot = shared.rootNode.childNode(withName: "orbit-pivot-\(index)", recursively: true) else { continue }
+            pivot.removeAction(forKey: "orbit")
+            guard !paused else { continue }
+            let rotation = SCNAction.rotateBy(
+                x: 0,
+                y: CGFloat.pi * 2,
+                z: 0,
+                duration: orbitPeriods[index] / safeSpeed
+            )
+            pivot.runAction(.repeatForever(rotation), forKey: "orbit")
         }
-    }
-}
+    }}
 
 private struct SpaceMission: Identifiable {
     let id: String
@@ -1205,28 +1214,8 @@ struct SolarSystemView: View {
                         Text("Какая планета совершает полный оборот вокруг Солнца примерно за 225 земных суток?")
                             .font(.subheadline)
                         ForEach(["Венера", "Земля", "Марс"], id: .self) { option in
-                            Button {
-                                quizAnswer = option
-                                quizFeedback = option == "Венера"
-                                    ? "Верно: орбитальный период Венеры — около 225 суток."
-                                    : "Не совсем. Сверь период обращения выбранной планеты с таблицей."
-                            } label: {
-                                HStack {
-                                    Text(option)
-                                    Spacer()
-                                    if quizAnswer == option {
-                                        Image(systemName: option == "Венера" ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                    }
-                                }
-                                .padding(10)
-                                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
-                            }
-                            .buttonStyle(.plain)
+                            solarQuizOption(option)
                         }
-                        if let quizFeedback {
-                            Text(quizFeedback).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
                     .padding(14).liquidGlassSurface(cornerRadius: 17, tint: .purple)
 
                     VStack(alignment: .leading, spacing: 11) {
@@ -1673,6 +1662,28 @@ struct PhysicsLabView: View {
                 }
             }
         }
+    }
+
+    private func solarQuizOption(_ option: String) -> some View {
+        let isCorrect = option == "Венера"
+        let isSelected = quizAnswer == option
+        return Button {
+            quizAnswer = option
+            quizFeedback = isCorrect
+                ? "Верно: орбитальный период Венеры — около 225 суток."
+                : "Не совсем. Сверь период обращения выбранной планеты с таблицей."
+        } label: {
+            HStack {
+                Text(option)
+                Spacer()
+                if isSelected {
+                    Image(systemName: isCorrect ? "checkmark.circle.fill" : "xmark.circle.fill")
+                }
+            }
+            .padding(10)
+            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
     }
 
     private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, unit: String) -> some View {

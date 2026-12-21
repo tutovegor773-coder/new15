@@ -1966,7 +1966,7 @@ struct ChessTacticsView: View {
                 ChessEngine.forcedMateLine(in: current, attackerMoves: 2)
                     .map { $0.map(chessMoveName).joined(separator: " → ") }
             }.value
-            engineLine = line.map { "Линия мата в два хода: ($0)" }
+            engineLine = line.map { value in "Линия мата в два хода: \(value)" }
                 ?? "Форсированный мат в два хода в этой позиции не найден в пределах лимита поиска."
             isFindingMate = false
         }
@@ -1997,7 +1997,7 @@ struct ChessTacticsView: View {
         let coordinate = chessMoveName(move)
         if coordinate == puzzle.expectedMove {
             position = position.applying(move)
-            selectedSquare = nil
+            self.selectedSquare = nil
             guard position.legalMoves().isEmpty && position.inCheck(position.turn) else {
                 feedback = "Ход найден, но эта позиция не является матом. Проверь линию ещё раз."
                 return
