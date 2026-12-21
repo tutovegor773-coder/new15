@@ -118,12 +118,10 @@ struct FeatureCenter150View: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("150 возможностей").font(.largeTitle.bold())
-                    Text("Практические сценарии для учёбы, экзаменов, планирования и шахмат.")
+                    Text(selectedGroup == "Все" ? "Инструменты разделов" : selectedGroup)
+                        .font(.largeTitle.bold())
+                    Text("Практические тренажёры и рабочие инструменты. Выполняй действия прямо в приложении — без сохранения ответов в заметки.")
                         .font(.subheadline).foregroundStyle(.secondary)
-                    ProgressView(value: Double(completed.count), total: 150)
-                    Text("\(completed.count) из 150 отмечено выполненными · \(favorites.count) в избранном")
-                        .font(.caption).foregroundStyle(.secondary)
                 }
                 .padding(16).liquidGlassSurface(cornerRadius: 20, tint: Color(red: 0.48, green: 0.68, blue: 1.0))
 
@@ -224,7 +222,6 @@ private struct SP150DetailView: View {
     let isCompleted: Bool
     let toggleFavorite: () -> Void
     let toggleCompleted: () -> Void
-    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var firstValue = ""
     @State private var secondValue = ""
@@ -232,7 +229,7 @@ private struct SP150DetailView: View {
     @State private var dueDate = Date()
     @State private var duration = 25
     @State private var priority = "Средний"
-    @State private var saved = false
+    @State private var toolOutput: String?
 
     private var prompts: (String, String, String) {
         switch item.group {
@@ -288,16 +285,21 @@ private struct SP150DetailView: View {
                     }
                 }
 
-                Section("Мой результат") {
+                Section("Выполнить инструмент") {
                     Button {
-                        saveResult()
+                        runTool()
                     } label: {
-                        Label(saved ? "Сохранено в заметки" : "Сохранить результат в заметки",
-                              systemImage: saved ? "checkmark.circle.fill" : "note.text.badge.plus")
+                        Label("Запустить: \(item.title)", systemImage: "play.fill")
                     }
                     .disabled(firstValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
                               secondValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
                               details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+
+                if let toolOutput {
+                    Section("Результат работы") {
+                        Text(toolOutput).font(.body).textSelection(.enabled)
+                    }
                 }
 
                 Section {
@@ -342,29 +344,161 @@ private struct SP150DetailView: View {
         }
     }
 
-    private func saveResult() {
-        let p = prompts
-        var lines = ["Инструмент: \(item.title)", "Раздел: \(item.group)"]
-        if !firstValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            lines.append("\(p.0): \(firstValue)")
+    private func runTool() {
+        let a = firstValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let b = secondValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let extra = details.trimmingCharacters(in: .whitespacesAndNewlines)
+        let topic = a.isEmpty ? item.title : a
+        let context = b.isEmpty ? "самостоятельная проверка" : b
+
+        switch item.group {
+        case "Учёба":
+            toolOutput = """
+            АКТИВНОЕ ВСПОМИНАНИЕ
+            Тема: \(topic)
+
+            1. Объясни тему без учебника.
+            2. Приведи собственный пример.
+            3. Назови три ключевых понятия.
+            4. Сформулируй вопрос, на который пока не можешь ответить.
+            Проверка: \(context)
+            \(extra.isEmpty ? "" : "\nТвой ответ:\n\(extra)")
+            """
+        case "Экзамены":
+            let days = max(1, Calendar.current.dateComponents([.day], from: Date(), to: dueDate).day ?? 1)
+            toolOutput = """
+            ПЛАН ПОДГОТОВКИ
+            Цель: \(topic)
+            До выбранной даты: \(days) дн.
+            Приоритет: \(priority)
+            Режим: \(duration) минут в день
+
+            Этап 1 — диагностика и список пробелов.
+            Этап 2 — тренировка сложных заданий.
+            Этап 3 — пробный вариант и разбор ошибок.
+            Следующий шаг: \(context)
+            """
+        case "Математика":
+            if let value = Double(a.replacingOccurrences(of: ",", with: ".")),
+               let percent = Double(b.replacingOccurrences(of: ",", with: ".")),
+               item.title.localizedCaseInsensitiveContains("процент") {
+                toolOutput = "\(percent)% от \(value) = \(value * percent / 100)"
+            } else {
+                toolOutput = """
+                МАТЕМАТИЧЕСКАЯ ПРОВЕРКА
+                Объект: \(topic)
+                Метод: \(context)
+
+                1. Запиши условие и область допустимых значений.
+                2. Выбери формулу или теорему.
+                3. Выполни преобразования по шагам.
+                4. Подставь ответ в исходное условие.
+                \(extra.isEmpty ? "" : "\nЧерновик решения:\n\(extra)")
+                """
+            }
+        case "Естественные науки":
+            if let value = Double(a.replacingOccurrences(of: ",", with: ".")),
+               item.title.localizedCaseInsensitiveContains("СИ") {
+                let unit = b.lowercased()
+                let converted: Double
+                let resultUnit: String
+                switch unit {
+                case "км", "km": converted = value * 1000; resultUnit = "м"
+                case "см", "cm": converted = value / 100; resultUnit = "м"
+                case "мм", "mm": converted = value / 1000; resultUnit = "м"
+                case "ч", "час", "h": converted = value * 3600; resultUnit = "с"
+                case "мин", "min": converted = value * 60; resultUnit = "с"
+                case "г", "g": converted = value / 1000; resultUnit = "кг"
+                default: converted = value; resultUnit = "проверь исходную единицу"
+                }
+                toolOutput = "\(value) \(b) = \(converted) \(resultUnit)"
+            } else {
+                toolOutput = """
+                НАУЧНЫЙ РАЗБОР
+                Явление: \(topic)
+                Величина или условие: \(context)
+
+                1. Запиши известные величины.
+                2. Переведи их в СИ.
+                3. Выбери закон или модель.
+                4. Проверь размерность ответа.
+                5. Сформулируй вывод.
+                \(extra.isEmpty ? "" : "\nНаблюдения:\n\(extra)")
+                """
+            }
+        case "Языки":
+            toolOutput = """
+            КАРТОЧКА СЛОВА
+            \(topic) — \(context)
+
+            Пример: \(extra.isEmpty ? "Составь собственное предложение с этим выражением." : extra)
+            Проверка: закрой перевод, вспомни его и произнеси пример вслух.
+            """
+        case "История и общество":
+            toolOutput = """
+            ИСТОРИЧЕСКАЯ СХЕМА
+            Событие или понятие: \(topic)
+            Дата / контекст: \(context)
+
+            Причины:
+            • Долгосрочные предпосылки
+            • Непосредственный повод
+
+            Последствия:
+            • Ближайшие изменения
+            • Долгосрочное влияние
+
+            Аргумент или источник: \(extra.isEmpty ? "Добавь подтверждающий факт." : extra)
+            """
+        case "Планирование":
+            toolOutput = """
+            ПЛАН ДЕЙСТВИЙ
+            Цель: \(topic)
+            Результат: \(context)
+            Срок: \(dueDate.formatted(date: .long, time: .omitted))
+            Приоритет: \(priority)
+            Время: \(duration) минут
+
+            1. Подготовить материалы.
+            2. Выполнить первый небольшой шаг.
+            3. Проверить результат.
+            4. Отметить следующий шаг.
+            """
+        case "Память и концентрация":
+            toolOutput = """
+            ФОКУС-СЕССИЯ
+            Цель: \(topic)
+            Метод: \(context)
+            Длительность: \(duration) минут
+
+            Перед стартом: убери лишние вкладки и выбери одну задачу.
+            После: оцени, что получилось и что повторить.
+            \(extra)
+            """
+        case "Шахматы":
+            toolOutput = """
+            ШАХМАТНЫЙ ЧЕК-ЛИСТ
+            Тема: \(topic)
+            План: \(context)
+
+            Перед каждым ходом:
+            1. Что угрожает соперник?
+            2. Есть ли шахи, взятия и нападения?
+            3. Не остаётся ли фигура без защиты?
+            4. Как изменится безопасность короля?
+            \(extra.isEmpty ? "" : "\nЗаметка к позиции:\n\(extra)")
+            """
+        default:
+            toolOutput = """
+            ПЛАН ПРИВЫЧКИ
+            Привычка: \(topic)
+            Маленький шаг: \(context)
+            Дата проверки: \(dueDate.formatted(date: .long, time: .omitted))
+
+            Отметь выполнение после действия и оцени, насколько легко повторить его завтра.
+            \(extra)
+            """
         }
-        if !secondValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            lines.append("\(p.1): \(secondValue)")
-        }
-        if item.group == "Планирование" {
-            lines.append("Срок: \(dueDate.formatted(date: .long, time: .omitted))")
-            lines.append("Приоритет: \(priority)")
-            lines.append("Плановое время: \(duration) минут")
-        } else if item.group == "Память и концентрация" {
-            lines.append("Длительность: \(duration) минут")
-        } else if item.group == "Личное пространство" {
-            lines.append("Дата: \(dueDate.formatted(date: .long, time: .omitted))")
-        }
-        if !details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            lines.append("\(p.2):\n\(details)")
-        }
-        model.data.notes.append(Note(title: item.title, text: lines.joined(separator: "\n"),
-                                     date: item.group == "Планирование" ? dueDate : nil))
-        saved = true
     }
+
 }
