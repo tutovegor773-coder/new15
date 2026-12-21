@@ -1028,13 +1028,17 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
             // Геометрия копируется отдельно, поэтому исходные материалы и блики остаются нетронутыми.
             let outline = figure.clone()
             outline.name = "chess-piece-outline"
-            outline.scale = SCNVector3(1.19, 1.19, 1.19)
-            outline.position.y = -0.004
-            let outlineMaterial = makeMaterial(
-                color: UIColor(red: 0.004, green: 0.006, blue: 0.012, alpha: 1),
-                roughness: 0.92,
-                metalness: 0
-            )
+            // Тонкая обводка: увеличиваем силуэт лишь на 3.5% и рисуем только обратные грани.
+            outline.scale = SCNVector3(1.035, 1.035, 1.035)
+            outline.position.y = -0.002
+            let outlineMaterial = SCNMaterial()
+            outlineMaterial.diffuse.contents = UIColor(red: 0.008, green: 0.010, blue: 0.018, alpha: 1)
+            outlineMaterial.lightingModel = .constant
+            outlineMaterial.cullMode = .front
+            outlineMaterial.isDoubleSided = false
+            outlineMaterial.readsFromDepthBuffer = true
+            outlineMaterial.writesToDepthBuffer = false
+            outlineMaterial.blendMode = .alpha
             applyOutlineMaterial(to: outline, material: outlineMaterial)
 
             // Основная модель стала на 12% крупнее прежней.
@@ -1048,7 +1052,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
             node.castsShadow = false
             if let source = node.geometry,
                let geometry = source.copy() as? SCNGeometry {
-                geometry.materials = [material]
+                geometry.materials = geometry.materials.map { _ in material }
                 node.geometry = geometry
             }
             node.childNodes.forEach { applyOutlineMaterial(to: $0, material: material) }
@@ -1645,8 +1649,9 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                             .padding(.horizontal, 10)
                     }
                 }
-                .padding(8)
-                .frame(maxWidth: boardSide)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 6)
+                .frame(maxWidth: max(260, boardSide - 30))
                 .liquidGlassSurface(cornerRadius: 21, tint: Color(red: 0.38, green: 0.48, blue: 0.98))
                 .frame(maxWidth: .infinity)
             }
@@ -1754,7 +1759,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
     }
 
     private func clockCard(title: String, seconds: Int, active: Bool, color: ChessColor) -> some View {
-        HStack(spacing: 11) {
+        HStack(spacing: 7) {
             ZStack {
                 Circle().fill(color == .white
                     ? LinearGradient(colors: [.white, Color(red: 0.78, green: 0.75, blue: 0.68)], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -1764,15 +1769,16 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(color == .white ? Color(red: 0.20, green: 0.22, blue: 0.28) : .white)
             }
-            .frame(width: 29, height: 29)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.caption.weight(.bold)).tracking(0.5)
-                Text(color == .white ? "Светлые фигуры" : "Тёмные фигуры")
-                    .font(.caption2).foregroundStyle(.secondary)
+            .frame(width: 24, height: 24)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title == "КОМПЬЮТЕР" ? "КОМП." : "ВЫ")
+                    .font(.system(size: 9, weight: .bold)).tracking(0.25).lineLimit(1)
+                Text(color == .white ? "Светлые" : "Тёмные")
+                    .font(.system(size: 8, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: 1)
             Text(timeText(seconds))
-                .font(.system(size: 19, weight: .bold, design: .rounded))
+                .font(.system(size: 16, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(seconds <= 30 ? Color.red : Color.primary)
             if active {
