@@ -1001,6 +1001,15 @@ private struct LearningPlanet: Identifiable {
     let color: UIColor
     let diameterValue: Double
     let orbitalPeriodDays: Double
+    var mass: String = "—"
+    var gravity: String = "—"
+    var dayLength: String = "—"
+    var temperature: String = "—"
+    var moons: String = "—"
+    var atmosphere: String = "—"
+    var axialTilt: String = "—"
+    var composition: String = "—"
+    var magneticField: String = "—"
 }
 
 private enum SolarSystemSceneFactory {
@@ -1042,29 +1051,52 @@ private enum SolarSystemSceneFactory {
             root.addChildNode(pivot)
             let material = SCNMaterial()
             material.diffuse.contents = item.2
-            material.roughness.contents = 0.72
-            material.metalness.contents = 0.04
+            material.roughness.contents = 0.82
+            material.metalness.contents = 0.015
+            material.lightingModel = .physicallyBased
             let sphere = SCNNode(geometry: SCNSphere(radius: item.1))
             sphere.name = "planet-\(index)"
             sphere.geometry?.materials = [material]
             sphere.position = SCNVector3(Float(item.0), 0, 0)
             pivot.addChildNode(sphere)
+            if index == 1 || index == 2 || index == 3 || index >= 4 {
+                let shell = SCNNode(geometry: SCNSphere(radius: item.1 * 1.035))
+                let atmosphere = SCNMaterial()
+                atmosphere.diffuse.contents = UIColor.clear
+                atmosphere.emission.contents = item.2.withAlphaComponent(0.10)
+                atmosphere.transparency = 0.12
+                atmosphere.isDoubleSided = true
+                shell.geometry?.materials = [atmosphere]
+                pivot.addChildNode(shell)
+            }
 
             if index == 5 {
                 let ringMaterial = SCNMaterial()
                 ringMaterial.diffuse.contents = UIColor(red: 0.77, green: 0.69, blue: 0.53, alpha: 0.75)
-                let ring = SCNNode(geometry: SCNTorus(ringRadius: 0.57, pipeRadius: 0.045))
-                ring.geometry?.materials = [ringMaterial]
-                ring.position = sphere.position
-                ring.eulerAngles.x = .pi / 2.7
-                pivot.addChildNode(ring)
+                for band in 0..<5 {
+                    let ring = SCNNode(geometry: SCNTorus(
+                        ringRadius: item.1 * (1.42 + CGFloat(band) * 0.24),
+                        pipeRadius: 0.016
+                    ))
+                    let bandMaterial = SCNMaterial()
+                    bandMaterial.diffuse.contents = UIColor(
+                        red: 0.68 + CGFloat(band) * 0.025,
+                        green: 0.60 + CGFloat(band) * 0.02,
+                        blue: 0.48 + CGFloat(band) * 0.018,
+                        alpha: 0.62 - CGFloat(band) * 0.07
+                    )
+                    ring.geometry?.materials = [bandMaterial]
+                    ring.position = sphere.position
+                    ring.eulerAngles.x = .pi / 2.7
+                    pivot.addChildNode(ring)
+                }
             }
 
             let rotation = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: item.3)
             pivot.runAction(.repeatForever(rotation))
         }
 
-        for i in 0..<90 {
+        for i in 0..<240 {
             let x = Float((i * 37) % 31 - 15)
             let y = Float((i * 19) % 23 - 11)
             let z = Float((i * 13) % 37 - 18)
@@ -1080,14 +1112,14 @@ private enum SolarSystemSceneFactory {
         let lightNode = SCNNode()
         let light = SCNLight()
         light.type = .omni
-        light.intensity = 1150
+        light.intensity = 1650
         lightNode.light = light
         lightNode.position = SCNVector3(0, 7, 5)
         root.addChildNode(lightNode)
 
         let cameraNode = SCNNode()
         cameraNode.camera = SCNCamera()
-        cameraNode.position = SCNVector3(0, 11, 24)
+        cameraNode.position = SCNVector3(0, 12.5, 27)
         cameraNode.constraints = [SCNLookAtConstraint(target: root)]
         root.addChildNode(cameraNode)
         return scene
@@ -1140,14 +1172,14 @@ struct SolarSystemView: View {
         SpaceMission(id: "perseverance", title: "Perseverance", period: "На Марсе с 2021", detail: "Марсоход исследует геологию Марса и собирает образцы пород для будущих исследовательских программ.")
     ]
     private let planets: [LearningPlanet] = [
-        .init(id: "mercury", name: "Меркурий", diameter: "4 879 км", distance: "57,9 млн км", fact: "Самая близкая к Солнцу планета. Из-за почти отсутствующей атмосферы её поверхность сильно нагревается и остывает.", color: .gray, diameterValue: 4_879, orbitalPeriodDays: 88),
-        .init(id: "venus", name: "Венера", diameter: "12 104 км", distance: "108,2 млн км", fact: "Плотная атмосфера Венеры создаёт мощный парниковый эффект. Средняя температура поверхности выше, чем на Меркурии.", color: .orange, diameterValue: 12_104, orbitalPeriodDays: 225),
-        .init(id: "earth", name: "Земля", diameter: "12 742 км", distance: "149,6 млн км", fact: "На Земле существует большое количество жидкой воды на поверхности и известная нам жизнь.", color: .systemBlue, diameterValue: 12_742, orbitalPeriodDays: 365.25),
-        .init(id: "mars", name: "Марс", diameter: "6 779 км", distance: "227,9 млн км", fact: "Марс имеет тонкую атмосферу, полярные шапки и следы древней воды на поверхности.", color: .systemRed, diameterValue: 6_779, orbitalPeriodDays: 687),
-        .init(id: "jupiter", name: "Юпитер", diameter: "139 820 км", distance: "778,6 млн км", fact: "Крупнейшая планета Солнечной системы. Юпитер — газовый гигант с мощными атмосферными потоками.", color: .brown, diameterValue: 139_820, orbitalPeriodDays: 4_333),
-        .init(id: "saturn", name: "Сатурн", diameter: "116 460 км", distance: "1 433,5 млн км", fact: "Сатурн известен системой колец, состоящих преимущественно из частиц водяного льда и пыли.", color: .systemYellow, diameterValue: 116_460, orbitalPeriodDays: 10_759),
-        .init(id: "uranus", name: "Уран", diameter: "50 724 км", distance: "2 872,5 млн км", fact: "Ось вращения Урана сильно наклонена, поэтому планета как будто вращается на боку.", color: .cyan, diameterValue: 50_724, orbitalPeriodDays: 30_687),
-        .init(id: "neptune", name: "Нептун", diameter: "49 244 км", distance: "4 495 млн км", fact: "Нептун — далёкий ледяной гигант с очень быстрыми ветрами в атмосфере.", color: .blue, diameterValue: 49_244, orbitalPeriodDays: 60_190)
+        .init(id: "mercury", name: "Меркурий", diameter: "4 879 км", distance: "57,9 млн км", fact: "Самая близкая к Солнцу планета. Из-за почти отсутствующей атмосферы её поверхность сильно нагревается и остывает.", color: .gray, diameterValue: 4_879, orbitalPeriodDays: 88, mass: "3,30 × 10²³ кг", gravity: "3,7 м/с²", dayLength: "58,6 земных суток", temperature: "−180…+430 °C", moons: "Нет", atmosphere: "Крайне разреженная экзосфера", axialTilt: "0,03°", composition: "Железное ядро и силикатная мантия", magneticField: "Слабое глобальное поле"),
+        .init(id: "venus", name: "Венера", diameter: "12 104 км", distance: "108,2 млн км", fact: "Плотная атмосфера Венеры создаёт мощный парниковый эффект. Средняя температура поверхности выше, чем на Меркурии.", color: .orange, diameterValue: 12_104, orbitalPeriodDays: 225, mass: "4,87 × 10²⁴ кг", gravity: "8,87 м/с²", dayLength: "243 земных суток; вращение ретроградное", temperature: "Около +465 °C", moons: "Нет", atmosphere: "Около 96,5% CO₂; облака серной кислоты", axialTilt: "177,4°", composition: "Каменистая мантия и крупное металлическое ядро", magneticField: "Глобального внутреннего поля почти нет"),
+        .init(id: "earth", name: "Земля", diameter: "12 742 км", distance: "149,6 млн км", fact: "На Земле существует большое количество жидкой воды на поверхности и известная нам жизнь.", color: .systemBlue, diameterValue: 12_742, orbitalPeriodDays: 365.25, mass: "5,97 × 10²⁴ кг", gravity: "9,81 м/с²", dayLength: "23 ч 56 мин (звёздные сутки)", temperature: "Средняя около +15 °C", moons: "1 — Луна", atmosphere: "Азот и кислород", axialTilt: "23,4°", composition: "Железное ядро, силикатная мантия и кора", magneticField: "Защищает от части солнечного ветра"),
+        .init(id: "mars", name: "Марс", diameter: "6 779 км", distance: "227,9 млн км", fact: "Марс имеет тонкую атмосферу, полярные шапки и следы древней воды на поверхности.", color: .systemRed, diameterValue: 6_779, orbitalPeriodDays: 687, mass: "6,42 × 10²³ кг", gravity: "3,71 м/с²", dayLength: "24 ч 37 мин", temperature: "В среднем около −63 °C", moons: "2 — Фобос и Деймос", atmosphere: "Преимущественно CO₂; давление менее 1% земного", axialTilt: "25,2°", composition: "Каменистая кора, мантия и металлическое ядро", magneticField: "Глобального поля нет; есть локальные области"),
+        .init(id: "jupiter", name: "Юпитер", diameter: "139 820 км", distance: "778,6 млн км", fact: "Крупнейшая планета Солнечной системы. Юпитер — газовый гигант с мощными атмосферными потоками.", color: .brown, diameterValue: 139_820, orbitalPeriodDays: 4_333, mass: "1,90 × 10²⁷ кг", gravity: "24,79 м/с²", dayLength: "Около 9 ч 56 мин", temperature: "Около −110 °C на уровне облаков", moons: "Много известных спутников; состав системы уточняется", atmosphere: "Водород и гелий; Большое красное пятно — гигантский шторм", axialTilt: "3,1°", composition: "Газовый гигант; водород переходит в металлическую фазу", magneticField: "Очень мощное магнитное поле"),
+        .init(id: "saturn", name: "Сатурн", diameter: "116 460 км", distance: "1 433,5 млн км", fact: "Сатурн известен системой колец, состоящих преимущественно из частиц водяного льда и пыли.", color: .systemYellow, diameterValue: 116_460, orbitalPeriodDays: 10_759, mass: "5,68 × 10²⁶ кг", gravity: "10,44 м/с²", dayLength: "Около 10 ч 33 мин", temperature: "Около −140 °C на уровне облаков", moons: "Много известных спутников; число уточняется", atmosphere: "Водород и гелий; кольца из льда и каменных частиц", axialTilt: "26,7°", composition: "Газовый гигант с глубокими слоями водорода и гелия", magneticField: "Есть; ось поля близка к оси вращения"),
+        .init(id: "uranus", name: "Уран", diameter: "50 724 км", distance: "2 872,5 млн км", fact: "Ось вращения Урана сильно наклонена, поэтому планета как будто вращается на боку.", color: .cyan, diameterValue: 50_724, orbitalPeriodDays: 30_687, mass: "8,68 × 10²⁵ кг", gravity: "8,69 м/с²", dayLength: "Около 17 ч 14 мин", temperature: "Около −195 °C", moons: "28 известных спутников", atmosphere: "Водород, гелий и метан", axialTilt: "97,8°", composition: "Ледяной гигант: вода, аммиак и метан в глубине", magneticField: "Наклонённое и смещённое относительно центра поле"),
+        .init(id: "neptune", name: "Нептун", diameter: "49 244 км", distance: "4 495 млн км", fact: "Нептун — далёкий ледяной гигант с очень быстрыми ветрами в атмосфере.", color: .blue, diameterValue: 49_244, orbitalPeriodDays: 60_190, mass: "1,02 × 10²⁶ кг", gravity: "11,15 м/с²", dayLength: "Около 16 ч 6 мин", temperature: "Около −200 °C", moons: "16 известных спутников", atmosphere: "Водород, гелий и метан; очень быстрые ветры", axialTilt: "28,3°", composition: "Ледяной гигант с водно-аммиачно-метановой мантией", magneticField: "Наклонённое и смещённое магнитное поле")
     ]
 
     var body: some View {
@@ -1222,6 +1254,17 @@ struct SolarSystemView: View {
                         }
                         .font(.subheadline)
                         Text(planet.fact).font(.body).foregroundStyle(.secondary)
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], alignment: .leading, spacing: 10) {
+                            planetFact("Масса", planet.mass, "scalemass")
+                            planetFact("У поверхности", planet.gravity, "gauge.with.dots.needle.67percent")
+                            planetFact("Продолжительность суток", planet.dayLength, "clock")
+                            planetFact("Температура", planet.temperature, "thermometer.medium")
+                            planetFact("Спутники", planet.moons, "moon.stars")
+                            planetFact("Атмосфера", planet.atmosphere, "wind")
+                            planetFact("Наклон оси", planet.axialTilt, "rotate.3d")
+                            planetFact("Строение", planet.composition, "mountain.2")
+                            planetFact("Магнитное поле", planet.magneticField, "magnet")
+                        }
                     }
                     .padding(16).liquidGlassSurface(cornerRadius: 20, tint: Color(uiColor: planet.color))
 
@@ -1301,6 +1344,21 @@ struct SolarSystemView: View {
                 SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: value)
             }
         }
+    }
+
+    private func planetFact(_ title: String, _ value: String, _ symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(title, systemImage: symbol)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.cyan)
+            Text(value)
+                .font(.caption)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+        .padding(9)
+        .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 11))
     }
 
     private func solarQuizOption(_ option: String) -> some View {
