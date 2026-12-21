@@ -1058,7 +1058,7 @@ private enum SolarSystemSceneFactory {
             sphere.name = "planet-\(index)"
             sphere.geometry?.materials = [material]
             sphere.position = SCNVector3(Float(item.0), 0, 0)
-            let axialTilts: [Float] = [0.034, 2.64, 0.41, 0.44, 0.05, 0.47, 1.71, 0.49]
+            let axialTilts: [Float] = [0.00052, 3.10, 0.41, 0.44, 0.054, 0.47, 1.71, 0.49]
             sphere.eulerAngles.z = axialTilts[index]
             pivot.addChildNode(sphere)
 
