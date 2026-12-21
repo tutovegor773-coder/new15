@@ -1914,9 +1914,11 @@ private enum ChemistryReaction: String, CaseIterable, Identifiable, Equatable, H
     var reactantB: String { self == .water ? "O₂" : "H₂" }
     var product: String { self == .water ? "H₂O" : "NH₃" }
     var equation: String { self == .water ? "2H₂ + O₂ → 2H₂O" : "N₂ + 3H₂ → 2NH₃" }
-    var coefficientA: Double { 1 }
-    var coefficientB: Double { self == .water ? 0.5 : 3 }
-    var coefficientProduct: Double { self == .water ? 1 : 2 }
+    // Коэффициенты совпадают с уравнением, которое показано пользователю:
+    // 2H₂ + O₂ → 2H₂O и N₂ + 3H₂ → 2NH₃.
+    var coefficientA: Double { self == .water ? 2 : 1 }
+    var coefficientB: Double { self == .water ? 1 : 3 }
+    var coefficientProduct: Double { 2 }
     var molarMassA: Double { self == .water ? 2 : 28 }
     var molarMassB: Double { self == .water ? 32 : 2 }
     var molarMassProduct: Double { self == .water ? 18 : 17 }
