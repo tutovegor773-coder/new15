@@ -296,7 +296,7 @@ struct NotesView: View {
 
 struct NotesCalendarView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var displayedMonth = Calendar.current.startOfMonth
+    @State private var displayedMonth = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
     @State private var selectedDate = Calendar.current.startOfDay(for: Date())
     @State private var editing: Note?
 
@@ -485,7 +485,7 @@ struct NotesCalendarView: View {
                     Button {
                         selectedDate = calendar.startOfDay(for: Date())
                         displayedMonth = Date()
-                    } label: { Image(systemName: "calendar.today") }
+                    } label: { Image(systemName: "calendar") }
                     .accessibilityLabel("Перейти к сегодняшней дате")
                 }
             }
