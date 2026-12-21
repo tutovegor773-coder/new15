@@ -67,3 +67,19 @@ npm run check
 npm test
 npx wrangler dev
 ```
+
+## Развёртывание через GitHub Actions (без установки Wrangler на компьютер)
+
+1. В GitHub открой репозиторий → **Settings → Secrets and variables → Actions**.
+2. Создай repository secrets:
+   - `CLOUDFLARE_API_TOKEN` — API Token Cloudflare с разрешением Workers Scripts: Edit для нужного аккаунта.
+   - `CLOUDFLARE_ACCOUNT_ID` — Account ID из панели Cloudflare.
+   - `APP_ACCESS_TOKEN` — длинный случайный токен приложения.
+   - `PROVIDER_API_KEY` — ключ провайдера ИИ.
+3. Проверь `worker/wrangler.toml`: `UPSTREAM_URL` и `UPSTREAM_MODEL` должны соответствовать провайдеру и модели.
+4. Открой вкладку **Actions → Deploy SchoolPlanner AI Proxy → Run workflow**.
+5. После успешного запуска открой Cloudflare Workers и скопируй адрес Worker. В приложении укажи его endpoint с окончанием `/v1/chat/completions`, название модели и `APP_ACCESS_TOKEN`.
+
+Workflow автоматически устанавливает секреты Worker и публикует код. Он не выводит значения секретов в лог. Никогда не добавляй реальные ключи в файлы репозитория.
+
+Для создания Cloudflare API Token используй шаблон разрешений Workers Scripts: Edit и ограничь его нужным аккаунтом. API Token — отдельный секрет; он не является ключом ИИ-провайдера.
