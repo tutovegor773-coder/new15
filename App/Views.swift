@@ -155,9 +155,6 @@ struct MoreHomeView: View {
                         MoreFeatureTile(title: "Материалы ФИПИ", subtitle: "Демоверсии и банки", icon: "books.vertical.fill", tint: .red, animate: iconsAnimated) {
                             FIPIStudyResourcesView()
                         }
-                        MoreFeatureTile(title: "150 инструментов", subtitle: "Полезные функции по разделам", icon: "sparkles.rectangle.stack.fill", tint: .purple, animate: iconsAnimated) {
-                            FeatureCenter150View()
-                        }
                     }
                 }
                 .padding(16)
