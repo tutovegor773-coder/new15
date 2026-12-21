@@ -177,6 +177,10 @@ struct NotesView: View {
         NavigationStack {
             List {
                 Section {
+                    FeatureCategoryLink(group: "Личное пространство", title: "Личные инструменты", icon: "sparkles", tint: .purple)
+                }
+                .listRowBackground(Color.clear)
+                Section {
                     Picker("Показать", selection: $filter) {
                         Text("Актуальные").tag(0)
                         Text("Готово").tag(1)
