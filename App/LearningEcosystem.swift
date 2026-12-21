@@ -1041,8 +1041,7 @@ struct TutorPageContext: Codable, Equatable {
             selectedText.isEmpty ? "" : "Выделенный фрагмент: \(selectedText)",
             text.isEmpty ? "Текст страницы недоступен для чтения." : "Текст страницы:\n\(text)",
             imageDescriptions.isEmpty ? "" : "Подписи изображений: \(imageDescriptions)",
-            visualText.isEmpty ? "" : "Распознанный текст видимой области страницы (OCR):
-(visualText)"
+            visualText.isEmpty ? "" : "Распознанный текст видимой области страницы (OCR):\n\(visualText)"
         ].filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 }
