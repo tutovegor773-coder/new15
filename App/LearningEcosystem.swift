@@ -1182,153 +1182,216 @@ struct SolarSystemView: View {
         .init(id: "neptune", name: "Нептун", diameter: "49 244 км", distance: "4 495 млн км", fact: "Нептун — далёкий ледяной гигант с очень быстрыми ветрами в атмосфере.", color: .blue, diameterValue: 49_244, orbitalPeriodDays: 60_190, mass: "1,02 × 10²⁶ кг", gravity: "11,15 м/с²", dayLength: "Около 16 ч 6 мин", temperature: "Около −200 °C", moons: "16 известных спутников", atmosphere: "Водород, гелий и метан; очень быстрые ветры", axialTilt: "28,3°", composition: "Ледяной гигант с водно-аммиачно-метановой мантией", magneticField: "Наклонённое и смещённое магнитное поле")
     ]
 
+    private var selectedPlanet: LearningPlanet {
+        planets[min(max(selected, 0), planets.count - 1)]
+    }
+
+    private var solarSceneView: some View {
+        SceneView(
+            scene: SolarSystemSceneFactory.shared,
+            options: [.allowsCameraControl, .autoenablesDefaultLighting]
+        )
+        .frame(height: 320)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(alignment: .bottomLeading) {
+            Text("Модель с условными размерами и расстояниями")
+                .font(.caption2.weight(.medium))
+                .padding(9)
+                .background(.ultraThinMaterial, in: Capsule())
+                .padding(12)
+        }
+    }
+
+    private var simulationControlsView: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Label(
+                    simulationPaused ? "Движение на паузе" : "Орбиты движутся",
+                    systemImage: simulationPaused ? "pause.fill" : "arrow.trianglehead.2.clockwise.rotate.90"
+                )
+                .font(.caption.weight(.semibold))
+                Spacer()
+                Button {
+                    simulationPaused.toggle()
+                    SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: simulationSpeed)
+                } label: {
+                    Image(systemName: simulationPaused ? "play.fill" : "pause.fill")
+                        .frame(width: 34, height: 30)
+                }
+                .buttonStyle(.bordered)
+            }
+            HStack {
+                Text("Скорость модели").font(.caption)
+                Slider(value: $simulationSpeed, in: 0.2...3.0, step: 0.1).tint(.cyan)
+                Text(String(format: "%.1f×", simulationSpeed))
+                    .font(.caption.monospacedDigit())
+                    .frame(width: 38)
+            }
+        }
+        .padding(13)
+        .liquidGlassSurface(cornerRadius: 17, tint: .indigo)
+    }
+
+    private var planetSelectorView: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("Планеты").font(.title3.bold())
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 9) {
+                    ForEach(planets.indices, id: \.self) { index in
+                        planetSelectionButton(at: index)
+                    }
+                }
+            }
+        }
+    }
+
+    private func planetSelectionButton(at index: Int) -> some View {
+        let item = planets[index]
+        let isSelected = selected == index
+        return Button {
+            selected = index
+        } label: {
+            VStack(spacing: 7) {
+                Circle()
+                    .fill(Color(uiColor: item.color))
+                    .frame(width: 28, height: 28)
+                    .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 1))
+                Text(item.name).font(.caption.weight(.semibold))
+            }
+            .padding(12)
+            .liquidGlassSurface(cornerRadius: 16, tint: Color(uiColor: item.color))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(isSelected ? Color.cyan : Color.clear, lineWidth: 1.5)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var selectedPlanetView: some View {
+        let planet = selectedPlanet
+        return VStack(alignment: .leading, spacing: 9) {
+            Text(planet.name).font(.title2.bold())
+            Label("Диаметр: \(planet.diameter)", systemImage: "circle.dotted")
+                .font(.subheadline)
+            Label("От Солнца: \(planet.distance)", systemImage: "sun.max")
+                .font(.subheadline)
+            Text(planet.fact).font(.body).foregroundStyle(.secondary)
+            LazyVGrid(
+                columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+                alignment: .leading,
+                spacing: 10
+            ) {
+                planetFact("Масса", planet.mass, "scalemass")
+                planetFact("У поверхности", planet.gravity, "gauge.with.dots.needle.67percent")
+                planetFact("Продолжительность суток", planet.dayLength, "clock")
+                planetFact("Температура", planet.temperature, "thermometer.medium")
+                planetFact("Спутники", planet.moons, "moon.stars")
+                planetFact("Атмосфера", planet.atmosphere, "wind")
+                planetFact("Наклон оси", planet.axialTilt, "rotate.3d")
+                planetFact("Строение", planet.composition, "mountain.2")
+                planetFact("Магнитное поле", planet.magneticField, "magnet")
+            }
+        }
+        .padding(16)
+        .liquidGlassSurface(cornerRadius: 20, tint: Color(uiColor: planet.color))
+    }
+
+    private var orbitalInfoView: some View {
+        let planet = selectedPlanet
+        return VStack(alignment: .leading, spacing: 9) {
+            Text("Орбитальные характеристики").font(.headline)
+            HStack {
+                Text("Год на планете")
+                Spacer()
+                Text(String(format: "%.0f земных суток", planet.orbitalPeriodDays))
+                    .font(.subheadline.bold().monospacedDigit())
+            }
+            Text("При одинаковом расстоянии от центрального тела большая орбитальная полуось связана с большим периодом обращения. В этой модели орбиты условные, а периоды приведены как справочные значения.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(14)
+        .liquidGlassSurface(cornerRadius: 17, tint: .blue)
+    }
+
+    private var diameterComparisonView: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("Сравнение диаметров планет").font(.headline)
+            Chart(planets) { item in
+                BarMark(
+                    x: .value("Планета", item.name),
+                    y: .value("Диаметр", item.diameterValue)
+                )
+                .foregroundStyle(Color(uiColor: item.color))
+                .cornerRadius(4)
+            }
+            .chartYScale(type: .log)
+            .chartXAxis {
+                AxisMarks(values: .automatic) { _ in
+                    AxisValueLabel().font(.system(size: 8))
+                }
+            }
+            .frame(height: 190)
+            Text("Шкала логарифмическая: она позволяет сравнить небольшие каменистые планеты с гигантами на одном графике.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(14)
+        .liquidGlassSurface(cornerRadius: 17, tint: .cyan)
+    }
+
+    private var planetQuizView: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("Проверь себя").font(.headline)
+            Text("Какая планета совершает полный оборот вокруг Солнца примерно за 225 земных суток?")
+                .font(.subheadline)
+            ForEach(["Венера", "Земля", "Марс"], id: \.self) { option in
+                solarQuizOption(option)
+            }
+            if let quizFeedback {
+                Text(quizFeedback).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(14)
+        .liquidGlassSurface(cornerRadius: 17, tint: .purple)
+    }
+
+    private var missionsView: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            Text("Космические миссии").font(.title3.bold())
+            ForEach(missions) { mission in
+                missionCard(mission)
+            }
+        }
+    }
+
+    private func missionCard(_ mission: SpaceMission) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(mission.title).font(.headline)
+                Spacer()
+                Text(mission.period).font(.caption2).foregroundStyle(.cyan)
+            }
+            Text(mission.detail).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(13)
+        .liquidGlassSurface(cornerRadius: 15, tint: .indigo)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    SceneView(scene: SolarSystemSceneFactory.shared, options: [.allowsCameraControl, .autoenablesDefaultLighting])
-                        .frame(height: 320)
-                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                        .overlay(alignment: .bottomLeading) {
-                            Text("Модель с условными размерами и расстояниями")
-                                .font(.caption2.weight(.medium))
-                                .padding(9)
-                                .background(.ultraThinMaterial, in: Capsule())
-                                .padding(12)
-                        }
-                    VStack(alignment: .leading, spacing: 9) {
-                        HStack {
-                            Label(simulationPaused ? "Движение на паузе" : "Орбиты движутся", systemImage: simulationPaused ? "pause.fill" : "arrow.trianglehead.2.clockwise.rotate.90")
-                                .font(.caption.weight(.semibold))
-                            Spacer()
-                            Button {
-                                simulationPaused.toggle()
-                                SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: simulationSpeed)
-                            } label: {
-                                Image(systemName: simulationPaused ? "play.fill" : "pause.fill")
-                                    .frame(width: 34, height: 30)
-                            }
-                            .buttonStyle(.bordered)
-                        }
-                        HStack {
-                            Text("Скорость модели")
-                                .font(.caption)
-                            Slider(value: $simulationSpeed, in: 0.2...3.0, step: 0.1)
-                                .tint(.cyan)
-                            Text(String(format: "%.1f×", simulationSpeed))
-                                .font(.caption.monospacedDigit())
-                                .frame(width: 38)
-                        }
-                    }
-                    .padding(13)
-                    .liquidGlassSurface(cornerRadius: 17, tint: .indigo)
-                    Text("Планеты").font(.title3.bold())
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 9) {
-                            ForEach(Array(planets.enumerated()), id: \.element.id) { index, planet in
-                                Button { selected = index } label: {
-                                    VStack(spacing: 7) {
-                                        Circle().fill(Color(uiColor: planet.color))
-                                            .frame(width: 28, height: 28)
-                                            .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 1))
-                                        Text(planet.name).font(.caption.weight(.semibold))
-                                    }
-                                    .padding(12)
-                                    .liquidGlassSurface(cornerRadius: 16, tint: Color(uiColor: planet.color))
-                                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(selected == index ? Color.cyan : .clear, lineWidth: 1.5))
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    let planet = planets[selected]
-                    VStack(alignment: .leading, spacing: 9) {
-                        Text(planet.name).font(.title2.bold())
-                        HStack {
-                            Label("Диаметр: \(planet.diameter)", systemImage: "circle.dotted")
-                            Spacer()
-                        }
-                        .font(.subheadline)
-                        HStack {
-                            Label("От Солнца: \(planet.distance)", systemImage: "sun.max")
-                        }
-                        .font(.subheadline)
-                        Text(planet.fact).font(.body).foregroundStyle(.secondary)
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], alignment: .leading, spacing: 10) {
-                            planetFact("Масса", planet.mass, "scalemass")
-                            planetFact("У поверхности", planet.gravity, "gauge.with.dots.needle.67percent")
-                            planetFact("Продолжительность суток", planet.dayLength, "clock")
-                            planetFact("Температура", planet.temperature, "thermometer.medium")
-                            planetFact("Спутники", planet.moons, "moon.stars")
-                            planetFact("Атмосфера", planet.atmosphere, "wind")
-                            planetFact("Наклон оси", planet.axialTilt, "rotate.3d")
-                            planetFact("Строение", planet.composition, "mountain.2")
-                            planetFact("Магнитное поле", planet.magneticField, "magnet")
-                        }
-                    }
-                    .padding(16).liquidGlassSurface(cornerRadius: 20, tint: Color(uiColor: planet.color))
-
-                    VStack(alignment: .leading, spacing: 9) {
-                        Text("Орбитальные характеристики").font(.headline)
-                        HStack {
-                            Text("Год на планете")
-                            Spacer()
-                            Text(String(format: "%.0f земных суток", planet.orbitalPeriodDays))
-                                .font(.subheadline.bold().monospacedDigit())
-                        }
-                        Text("При одинаковом расстоянии от центрального тела большая орбитальная полуось связана с большим периодом обращения. В этой модели орбиты условные, а периоды приведены как справочные значения.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    .padding(14).liquidGlassSurface(cornerRadius: 17, tint: .blue)
-
-                    VStack(alignment: .leading, spacing: 9) {
-                        Text("Сравнение диаметров планет").font(.headline)
-                        Chart(planets) { item in
-                            BarMark(
-                                x: .value("Планета", item.name),
-                                y: .value("Диаметр", item.diameterValue)
-                            )
-                            .foregroundStyle(Color(uiColor: item.color))
-                            .cornerRadius(4)
-                        }
-                        .chartYScale(type: .log)
-                        .chartXAxis {
-                            AxisMarks(values: .automatic) { value in
-                                AxisValueLabel().font(.system(size: 8))
-                            }
-                        }
-                        .frame(height: 190)
-                        Text("Шкала логарифмическая: она позволяет сравнить небольшие каменистые планеты с гигантами на одном графике.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    .padding(14).liquidGlassSurface(cornerRadius: 17, tint: .cyan)
-
-                    VStack(alignment: .leading, spacing: 9) {
-                        Text("Проверь себя").font(.headline)
-                        Text("Какая планета совершает полный оборот вокруг Солнца примерно за 225 земных суток?")
-                            .font(.subheadline)
-                        ForEach(["Венера", "Земля", "Марс"], id: .self) { option in
-                            solarQuizOption(option)
-                        }
-                    }
-                    .padding(14).liquidGlassSurface(cornerRadius: 17, tint: .purple)
-
-                    VStack(alignment: .leading, spacing: 11) {
-                        Text("Космические миссии").font(.title3.bold())
-                        ForEach(missions) { mission in
-                            VStack(alignment: .leading, spacing: 5) {
-                                HStack {
-                                    Text(mission.title).font(.headline)
-                                    Spacer()
-                                    Text(mission.period).font(.caption2).foregroundStyle(.cyan)
-                                }
-                                Text(mission.detail).font(.subheadline).foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(13)
-                            .liquidGlassSurface(cornerRadius: 15, tint: .indigo)
-                        }
-                    }
+                    solarSceneView
+                    simulationControlsView
+                    planetSelectorView
+                    selectedPlanetView
+                    orbitalInfoView
+                    diameterComparisonView
+                    planetQuizView
+                    missionsView
                 }
                 .padding(16)
             }
@@ -1339,7 +1402,9 @@ struct SolarSystemView: View {
                 SolarSystemSceneFactory.setSelected(selected)
                 SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: simulationSpeed)
             }
-            .onChange(of: selected) { _, value in SolarSystemSceneFactory.setSelected(value) }
+            .onChange(of: selected) { _, value in
+                SolarSystemSceneFactory.setSelected(value)
+            }
             .onChange(of: simulationSpeed) { _, value in
                 SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: value)
             }
