@@ -1067,7 +1067,8 @@ private enum SolarSystemSceneFactory {
             )
             pivot.runAction(.repeatForever(rotation), forKey: "orbit")
         }
-    }}
+    }
+}
 
 private struct SpaceMission: Identifiable {
     let id: String
@@ -1216,6 +1217,7 @@ struct SolarSystemView: View {
                         ForEach(["Венера", "Земля", "Марс"], id: .self) { option in
                             solarQuizOption(option)
                         }
+                    }
                     .padding(14).liquidGlassSurface(cornerRadius: 17, tint: .purple)
 
                     VStack(alignment: .leading, spacing: 11) {
