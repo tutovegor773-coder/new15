@@ -1256,6 +1256,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(ChessNightBackground())
+            .animation(.spring(response: 0.52, dampingFraction: 0.88), value: gameStarted)
             .navigationTitle("Шахматы")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -1456,19 +1457,33 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
 
     private var setupContent: some View {
         GeometryReader { proxy in
-            let boardSide = max(210, min(proxy.size.width - 18, proxy.size.height * 0.49))
+            VStack(spacing: 18) {
+                Spacer(minLength: 22)
+                VStack(spacing: 12) {
+                    Image(systemName: "chessboard")
+                        .font(.system(size: 48, weight: .light))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(Color.white, Color.purple)
+                        .shadow(color: .purple.opacity(0.7), radius: 22)
+                    Text("КОСМИЧЕСКИЕ ШАХМАТЫ")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .tracking(3.2)
+                        .foregroundStyle(.white.opacity(0.68))
+                    Text("Твой следующий ход")
+                        .font(.system(size: 29, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                    Text("Выбери настройки. По нажатию кнопки ты сразу перейдёшь к большой игровой доске.")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.68))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 22)
 
-            VStack(spacing: 8) {
-                setupBoardPreview
-                    .frame(width: boardSide, height: boardSide)
-                    .layoutPriority(2)
-
-                VStack(spacing: 8) {
-                    HStack(spacing: 10) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Сложность соперника")
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                VStack(spacing: 13) {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Сложность").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                             Picker("Сложность", selection: $difficulty) {
                                 ForEach(1...10, id: \.self) { level in
                                     Text("\(level) · \(difficultyName(level))").tag(level)
@@ -1477,11 +1492,8 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                             .pickerStyle(.menu)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Цвет фигур")
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Твои фигуры").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                             Picker("Ваш цвет", selection: $playerColor) {
                                 Text("Белые").tag(ChessColor.white)
                                 Text("Чёрные").tag(ChessColor.black)
@@ -1491,14 +1503,14 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                         .frame(maxWidth: .infinity)
                     }
 
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Стиль доски")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("Оформление доски").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
+                            HStack(spacing: 9) {
                                 ForEach(ChessBoardTheme.allCases) { option in
-                                    Button { withAnimation(.easeInOut(duration: 0.22)) { theme = option } } label: {
+                                    Button {
+                                        withAnimation(.easeInOut(duration: 0.22)) { theme = option }
+                                    } label: {
                                         ChessThemePreview(theme: option, selected: theme == option)
                                     }
                                     .buttonStyle(.plain)
@@ -1510,50 +1522,53 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                     }
 
                     HStack {
-                        Text("Стиль фигур")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                        Text("Фигуры").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                         Spacer()
-                        Picker("Фигуры", selection: $pieceStyle) {
+                        Picker("Стиль фигур", selection: $pieceStyle) {
                             ForEach(ChessPieceStyle.allCases) { Text($0.rawValue).tag($0) }
                         }
                         .pickerStyle(.menu)
                     }
-
                     HStack(spacing: 12) {
-                        Toggle(isOn: $audio.musicEnabled) {
-                            Label("Музыка", systemImage: "music.note")
-                        }
-                        Toggle(isOn: $audio.soundsEnabled) {
-                            Label("Звуки", systemImage: "waveform")
-                        }
+                        Toggle(isOn: $audio.musicEnabled) { Label("Музыка", systemImage: "music.note") }
+                        Toggle(isOn: $audio.soundsEnabled) { Label("Звуки", systemImage: "waveform") }
                     }
                     .font(.caption.weight(.medium))
 
                     Button(action: startGame) {
-                        Label("Начать игру", systemImage: "play.fill")
-                            .font(.headline.weight(.bold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .foregroundStyle(.white)
-                            .background(LinearGradient(colors: [Color.purple, Color(red: 0.43, green: 0.34, blue: 0.90)], startPoint: .leading, endPoint: .trailing), in: Capsule())
+                        HStack(spacing: 11) {
+                            Image(systemName: "play.fill").font(.headline.weight(.bold))
+                            Text("Начать игру").font(.headline.weight(.bold))
+                            Spacer()
+                            Image(systemName: "arrow.right").font(.headline.weight(.semibold))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 17)
+                        .background(
+                            LinearGradient(colors: [Color(red: 0.48, green: 0.27, blue: 0.94),
+                                                    Color(red: 0.20, green: 0.48, blue: 0.96)],
+                                           startPoint: .leading, endPoint: .trailing),
+                            in: Capsule()
+                        )
+                        .overlay(Capsule().stroke(.white.opacity(0.26), lineWidth: 1))
+                        .shadow(color: .purple.opacity(0.35), radius: 18, y: 7)
                     }
                     .buttonStyle(PressScaleButtonStyle())
                 }
-                .padding(11)
-                .liquidGlassSurface(cornerRadius: 22, tint: .purple)
-                .frame(maxWidth: boardSide)
-                .frame(maxWidth: .infinity)
+                .padding(17)
+                .liquidGlassSurface(cornerRadius: 26, tint: .purple)
+                .padding(.horizontal, 16)
 
                 Text("10 минут каждому · музыка и звуки настраиваются отдельно")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.48))
                     .multilineTextAlignment(.center)
+                    .padding(.horizontal, 20)
+                Spacer(minLength: 22)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .clipped()
+            .frame(maxWidth: .infinity, minHeight: proxy.size.height, maxHeight: proxy.size.height)
+            .background(ChessNightBackground())
         }
     }
 
@@ -1628,10 +1643,9 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
         )
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: .infinity)
-        .background(Color.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(theme.frameHighlight.opacity(0.46), lineWidth: 1.2))
-        .shadow(color: .black.opacity(0.58), radius: 20, x: 0, y: 12)
-        .accessibilityLabel("Настоящая трёхмерная шахматная доска")
+        .background(Color.clear)
+        .shadow(color: theme.frameHighlight.opacity(0.20), radius: 18, x: 0, y: 8)
+        .accessibilityLabel("Большая трёхмерная шахматная доска в космическом пространстве")
     }
 
     private var moveStatusCard: some View {
@@ -1744,7 +1758,9 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
 
     private func startGame() {
         resetPosition()
-        gameStarted = true
+        withAnimation(.spring(response: 0.52, dampingFraction: 0.88)) {
+            gameStarted = true
+        }
         audio.start()
         startBotIfNeeded()
     }
