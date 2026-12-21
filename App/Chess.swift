@@ -1029,7 +1029,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
             let outline = figure.clone()
             outline.name = "chess-piece-outline"
             // Тонкая обводка: увеличиваем силуэт лишь на 3.5% и рисуем только обратные грани.
-            outline.scale = SCNVector3(1.035, 1.035, 1.035)
+            outline.scale = SCNVector3(1.16, 1.16, 1.16)
             outline.position.y = -0.002
             let outlineMaterial = SCNMaterial()
             outlineMaterial.diffuse.contents = UIColor(red: 0.008, green: 0.010, blue: 0.018, alpha: 1)
