@@ -1,4 +1,5 @@
 import SwiftUI
+import Charts
 import AVFoundation
 import AudioToolbox
 import UIKit
@@ -1223,6 +1224,332 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
 }
 
 
+
+// MARK: - История и разбор шахматных партий
+
+private func chessBoardSnapshot(_ position: ChessPosition) -> String {
+    position.board.map { piece in
+        guard let piece else { return "." }
+        let letter: String
+        switch piece.kind {
+        case .king: letter = "k"
+        case .queen: letter = "q"
+        case .rook: letter = "r"
+        case .bishop: letter = "b"
+        case .knight: letter = "n"
+        case .pawn: letter = "p"
+        }
+        return piece.color == .white ? letter.uppercased() : letter
+    }.joined()
+}
+
+private struct ChessSavedGame: Codable, Identifiable {
+    var id = UUID()
+    let date: Date
+    let playerColor: String
+    let difficulty: Int
+    let result: String
+    let detail: String
+    let moves: [String]
+    let positions: [String]
+}
+
+@MainActor
+private final class ChessGameArchive: ObservableObject {
+    static let shared = ChessGameArchive()
+    @Published private(set) var games: [ChessSavedGame] = []
+    private let storageKey = "schoolplanner.chess.archive.v1"
+
+    private init() {
+        guard let data = UserDefaults.standard.data(forKey: storageKey),
+              let saved = try? JSONDecoder().decode([ChessSavedGame].self, from: data) else { return }
+        games = saved
+    }
+
+    func save(_ game: ChessSavedGame) {
+        guard !game.moves.isEmpty, !games.contains(where: { $0.id == game.id }) else { return }
+        games.insert(game, at: 0)
+        if games.count > 100 { games = Array(games.prefix(100)) }
+        persist()
+    }
+
+    func delete(_ game: ChessSavedGame) {
+        games.removeAll { $0.id == game.id }
+        persist()
+    }
+
+    private func persist() {
+        guard let data = try? JSONEncoder().encode(games) else { return }
+        UserDefaults.standard.set(data, forKey: storageKey)
+    }
+}
+
+private struct ChessMaterialPoint: Identifiable {
+    let move: Int
+    let balance: Double
+    var id: Int { move }
+}
+
+private struct ChessHistoryView: View {
+    @StateObject private var archive = ChessGameArchive.shared
+
+    private var wins: Int { archive.games.filter { $0.result == "Победа" }.count }
+    private var losses: Int { archive.games.filter { $0.result == "Поражение" }.count }
+    private var draws: Int { archive.games.filter { $0.result == "Ничья" }.count }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 9) {
+                        resultStat("Победы", wins, .green)
+                        resultStat("Поражения", losses, .orange)
+                        resultStat("Ничьи", draws, .cyan)
+                    }
+                    if archive.games.isEmpty {
+                        ContentUnavailableView(
+                            "История пока пуста",
+                            systemImage: "figure.chess",
+                            description: Text("Завершённые партии автоматически сохраняются здесь. Открой партию, чтобы просмотреть её ходы.")
+                        )
+                        .padding(.top, 35)
+                    } else {
+                        Text("Сохранённые партии").font(.title3.bold())
+                        ForEach(archive.games) { game in
+                            NavigationLink {
+                                ChessReplayView(game: game)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 7) {
+                                    HStack {
+                                        Text(game.result).font(.headline)
+                                            .foregroundStyle(game.result == "Победа" ? .green : game.result == "Поражение" ? .orange : .cyan)
+                                        Spacer()
+                                        Text(game.date.formatted(date: .abbreviated, time: .shortened))
+                                            .font(.caption2).foregroundStyle(.secondary)
+                                    }
+                                    Text(game.detail).font(.subheadline).foregroundStyle(.secondary)
+                                    HStack {
+                                        Text("\(game.moves.count) полуходов")
+                                        Text("· \(game.playerColor)")
+                                        Text("· \(game.difficulty)/10")
+                                        Spacer()
+                                        Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                                    }
+                                    .font(.caption2).foregroundStyle(.tertiary)
+                                }
+                                .padding(14)
+                                .liquidGlassSurface(cornerRadius: 17, tint: .purple)
+                            }
+                            .buttonStyle(.plain)
+                            .swipeActions {
+                                Button(role: .destructive) { archive.delete(game) } label: {
+                                    Label("Удалить", systemImage: "trash")
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(16)
+            }
+            .background(ChessNightBackground())
+            .navigationTitle("История шахмат")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func resultStat(_ title: String, _ value: Int, _ tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("\(value)").font(.title2.bold().monospacedDigit())
+            Text(title).font(.caption2).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .liquidGlassSurface(cornerRadius: 16, tint: tint)
+    }
+}
+
+private struct ChessReplayView: View {
+    let game: ChessSavedGame
+    @State private var selectedPly = 0
+
+    private var boardCharacters: [Character] {
+        guard game.positions.indices.contains(selectedPly) else { return [] }
+        return Array(game.positions[selectedPly])
+    }
+
+    private var materialPoints: [ChessMaterialPoint] {
+        game.positions.enumerated().map { index, code in
+            ChessMaterialPoint(move: index, balance: materialBalance(code))
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(game.result).font(.title2.bold())
+                        Text(game.detail).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    ShareLink(item: replayText) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.title3).foregroundStyle(.cyan)
+                    }
+                    .accessibilityLabel("Поделиться записью партии")
+                }
+                .padding(15)
+                .liquidGlassSurface(cornerRadius: 18, tint: .purple)
+
+                GeometryReader { proxy in
+                    let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 8)
+                    LazyVGrid(columns: columns, spacing: 0) {
+                        ForEach(0..<64, id: \.self) { index in
+                            ZStack {
+                                Rectangle().fill((index / 8 + index % 8).isMultiple(of: 2)
+                                    ? Color(red: 0.78, green: 0.78, blue: 0.72)
+                                    : Color(red: 0.20, green: 0.30, blue: 0.42))
+                                Text(index < boardCharacters.count ? pieceSymbol(boardCharacters[index]) : "")
+                                    .font(.system(size: proxy.size.width / 12.5, weight: .regular))
+                                    .minimumScaleFactor(0.55)
+                                    .lineLimit(1)
+                            }
+                            .aspectRatio(1, contentMode: .fit)
+                        }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .aspectRatio(1, contentMode: .fit)
+
+                VStack(spacing: 9) {
+                    Text(selectedPly == 0 ? "Начальная позиция" : "Ход \(selectedPly): \(game.moves[min(selectedPly - 1, game.moves.count - 1)])")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                    HStack {
+                        Button {
+                            selectedPly = max(0, selectedPly - 1)
+                        } label: {
+                            Label("Назад", systemImage: "chevron.left").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(selectedPly == 0)
+                        Button {
+                            selectedPly = min(game.positions.count - 1, selectedPly + 1)
+                        } label: {
+                            Label("Вперёд", systemImage: "chevron.right").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.purple)
+                        .disabled(selectedPly >= game.positions.count - 1)
+                    }
+                    Slider(
+                        value: Binding(
+                            get: { Double(selectedPly) },
+                            set: { selectedPly = min(game.positions.count - 1, max(0, Int($0.rounded()))) }
+                        ),
+                        in: 0...Double(max(0, game.positions.count - 1)),
+                        step: 1
+                    )
+                    .tint(.cyan)
+                }
+                .padding(14)
+                .liquidGlassSurface(cornerRadius: 17, tint: .blue)
+
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("Материальный баланс").font(.headline)
+                    Chart(materialPoints) { item in
+                        RuleMark(y: .value("Равный материал", 0.0))
+                            .foregroundStyle(Color.secondary.opacity(0.55))
+                        LineMark(
+                            x: .value("Полуход", item.move),
+                            y: .value("Перевес белых", item.balance)
+                        )
+                        .foregroundStyle(Color.cyan)
+                        .lineStyle(StrokeStyle(lineWidth: 2.2))
+                        PointMark(
+                            x: .value("Полуход", item.move),
+                            y: .value("Перевес белых", item.balance)
+                        )
+                        .foregroundStyle(Color.cyan)
+                    }
+                    .frame(height: 175)
+                    Text("Положительное значение — материальный перевес белых, отрицательное — чёрных. График считает стоимость фигур и пешек; это не полная оценка движком.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(15)
+                .liquidGlassSurface(cornerRadius: 18, tint: .cyan)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Ходы партии").font(.headline)
+                    ForEach(Array(game.moves.enumerated()), id: \.offset) { index, move in
+                        HStack {
+                            Text("\(index + 1).").foregroundStyle(.secondary).frame(width: 32, alignment: .leading)
+                            Text(move).font(.system(.body, design: .monospaced))
+                            Spacer()
+                            if move.contains("×") {
+                                Label("Взятие", systemImage: "arrow.left.arrow.right")
+                                    .font(.caption2).foregroundStyle(.cyan)
+                            }
+                        }
+                    }
+                }
+                .padding(15)
+                .liquidGlassSurface(cornerRadius: 18, tint: .purple)
+            }
+            .padding(16)
+        }
+        .background(ChessNightBackground())
+        .navigationTitle("Разбор партии")
+        .navigationBarTitleDisplayMode(.inline)
+        .preferredColorScheme(.dark)
+    }
+
+    private var replayText: String {
+        var lines = ["SchoolPlanner — запись партии", "Результат: \(game.result) (\(game.detail))", ""]
+        for index in stride(from: 0, to: game.moves.count, by: 2) {
+            let white = game.moves[index]
+            let black = index + 1 < game.moves.count ? game.moves[index + 1] : ""
+            lines.append("\(index / 2 + 1). \(white)\(black.isEmpty ? "" : "   \(black)")")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    private func pieceSymbol(_ value: Character) -> String {
+        switch value {
+        case "K": "♔"
+        case "Q": "♕"
+        case "R": "♖"
+        case "B": "♗"
+        case "N": "♘"
+        case "P": "♙"
+        case "k": "♚"
+        case "q": "♛"
+        case "r": "♜"
+        case "b": "♝"
+        case "n": "♞"
+        case "p": "♟"
+        default: ""
+        }
+    }
+
+    private func materialBalance(_ code: String) -> Double {
+        code.reduce(0.0) { total, value in
+            let worth: Double
+            switch String(value).lowercased() {
+            case "q": worth = 9
+            case "r": worth = 5
+            case "b": worth = 3.3
+            case "n": worth = 3.2
+            case "p": worth = 1
+            default: worth = 0
+            }
+            return total + (value.isUppercase ? worth : -worth)
+        }
+    }
+}
+
+
 // MARK: - Экран шахмат
 
 @MainActor struct ChessHomeView: View {
@@ -1249,6 +1576,8 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
     @State private var lastMove: ChessMove?
     @State private var hintMove: ChessMove?
     @State private var moveLog: [String] = []
+    @State private var archivedCurrentGame = false
+    @StateObject private var gameArchive = ChessGameArchive.shared
 
     private var gameMoveRecord: String {
         var lines = [
@@ -1305,6 +1634,12 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink { ChessHistoryView() } label: {
+                        Image(systemName: "clock.arrow.circlepath")
+                    }
+                    .accessibilityLabel("История партий")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink { FeatureCenter150View(initialGroup: "Шахматы") } label: {
                         Image(systemName: "sparkles")
                     }
@@ -1344,6 +1679,9 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                 hintComputation?.cancel()
                 hintComputation = nil
                 thinking = false
+            }
+            .onChange(of: gameOver) { _, finished in
+                if finished && gameStarted { archiveCompletedGame() }
             }
             .onChange(of: audio.musicEnabled) { _, _ in audio.updateMusic() }
             .onChange(of: scenePhase) { _, phase in
@@ -1810,6 +2148,46 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
         }
     }
 
+    private func archiveCompletedGame() {
+        guard !archivedCurrentGame, !moveLog.isEmpty else { return }
+        let result: String
+        let detail: String
+
+        if let flagFallen {
+            result = flagFallen == playerColor ? "Поражение" : "Победа"
+            detail = "Истекло время"
+        } else if legalCache.isEmpty {
+            if position.inCheck(position.turn) {
+                result = position.turn.opposite == playerColor ? "Победа" : "Поражение"
+                detail = "Мат"
+            } else {
+                result = "Ничья"
+                detail = "Пат"
+            }
+        } else if repetitionCount >= 3 {
+            result = "Ничья"
+            detail = "Троекратное повторение позиции"
+        } else if position.halfmove >= 100 {
+            result = "Ничья"
+            detail = "Правило 50 ходов"
+        } else {
+            result = "Ничья"
+            detail = "Недостаточно материала"
+        }
+
+        let game = ChessSavedGame(
+            date: Date(),
+            playerColor: playerColor == .white ? "Белые" : "Чёрные",
+            difficulty: difficulty,
+            result: result,
+            detail: detail,
+            moves: moveLog,
+            positions: history.map { chessBoardSnapshot($0) }
+        )
+        gameArchive.save(game)
+        archivedCurrentGame = true
+    }
+
     private func startGame() {
         resetPosition()
         withAnimation(.spring(response: 0.52, dampingFraction: 0.88)) {
@@ -1835,6 +2213,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
         hintMove = nil
         promotionChoices = []
         moveLog = []
+        archivedCurrentGame = false
         whiteSeconds = 600
         blackSeconds = 600
         flagFallen = nil
