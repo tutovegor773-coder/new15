@@ -664,7 +664,8 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
             camera.bloomThreshold = 1.15
             let cameraNode = SCNNode()
             cameraNode.camera = camera
-            cameraNode.position = SCNVector3(0, 9.2, 14.4)
+            // Закреплённый обзор примерно под 65° к плоскости доски: хорошо видны и поле, и фигуры.
+            cameraNode.position = SCNVector3(0, 14.4, 6.7)
             let lookAt = SCNLookAtConstraint(target: boardRoot)
             lookAt.isGimbalLockEnabled = true
             cameraNode.constraints = [lookAt]
@@ -911,7 +912,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                     node.name = "chess-piece-\(square)"
                     node.position = target
                     node.opacity = 0
-                    node.scale = SCNVector3(0.84, 0.84, 0.84)
+                    node.scale = SCNVector3(0.94, 0.94, 0.94)
                     boardRoot.addChildNode(node)
                     node.runAction(.group([.fadeIn(duration: 0.18), .scale(to: 1.0, duration: 0.22)]))
                     pieceNodes[id] = node
@@ -927,6 +928,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
         private func makePieceNode(piece: ChessPiece, style: ChessPieceStyle) -> SCNNode {
             let root = SCNNode()
             root.name = "chess-piece"
+            let figure = SCNNode()
             let main = pieceMaterial(style: style, color: piece.color)
             let accent = makeMaterial(
                 color: piece.color == .white ? UIColor(red: 0.98, green: 0.86, blue: 0.60, alpha: 1) : UIColor(red: 0.29, green: 0.36, blue: 0.50, alpha: 1),
@@ -934,24 +936,24 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
             )
 
             let body = SCNNode(geometry: latheGeometry(profile: bodyProfile(for: piece.kind), material: main))
-            root.addChildNode(body)
-            addRing(to: root, y: 0.105, radius: 0.265, material: accent)
-            addRing(to: root, y: 0.485, radius: 0.178, material: accent)
+            figure.addChildNode(body)
+            addRing(to: figure, y: 0.105, radius: 0.265, material: accent)
+            addRing(to: figure, y: 0.485, radius: 0.178, material: accent)
 
             switch piece.kind {
             case .pawn:
-                addSphere(to: root, radius: 0.132, x: 0, y: 0.735, z: 0, material: main, scaleY: 1.02)
-                addRing(to: root, y: 0.615, radius: 0.105, material: accent)
+                addSphere(to: figure, radius: 0.132, x: 0, y: 0.735, z: 0, material: main, scaleY: 1.02)
+                addRing(to: figure, y: 0.615, radius: 0.105, material: accent)
             case .rook:
-                addCylinder(to: root, radius: 0.205, height: 0.12, y: 0.655, material: main)
-                addRing(to: root, y: 0.72, radius: 0.205, material: accent)
+                addCylinder(to: figure, radius: 0.205, height: 0.12, y: 0.655, material: main)
+                addRing(to: figure, y: 0.72, radius: 0.205, material: accent)
                 for index in 0..<8 {
                     let angle = Float(index) * .pi / 4
                     let block = SCNBox(width: 0.105, height: 0.13, length: 0.105, chamferRadius: 0.012)
                     block.materials = [main]
                     let node = SCNNode(geometry: block)
                     node.position = SCNVector3(cos(angle) * 0.145, 0.79, sin(angle) * 0.145)
-                    root.addChildNode(node)
+                    figure.addChildNode(node)
                 }
             case .bishop:
                 let mitre = SCNCone(topRadius: 0.018, bottomRadius: 0.155, height: 0.30)
@@ -959,44 +961,44 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                 mitre.materials = [main]
                 let head = SCNNode(geometry: mitre)
                 head.position.y = 0.735
-                root.addChildNode(head)
-                addSphere(to: root, radius: 0.075, x: 0, y: 0.91, z: 0, material: accent)
+                figure.addChildNode(head)
+                addSphere(to: figure, radius: 0.075, x: 0, y: 0.91, z: 0, material: accent)
                 let slit = SCNBox(width: 0.018, height: 0.19, length: 0.025, chamferRadius: 0.008)
                 slit.firstMaterial = makeMaterial(color: UIColor.black.withAlphaComponent(0.72), roughness: 0.65, metalness: 0)
                 let slitNode = SCNNode(geometry: slit)
                 slitNode.position = SCNVector3(0.035, 0.755, 0.125)
                 slitNode.eulerAngles.z = -0.42
-                root.addChildNode(slitNode)
+                figure.addChildNode(slitNode)
             case .queen:
                 let crown = SCNCone(topRadius: 0.095, bottomRadius: 0.17, height: 0.19)
                 crown.radialSegmentCount = 40
                 crown.materials = [main]
                 let crownNode = SCNNode(geometry: crown)
                 crownNode.position.y = 0.735
-                root.addChildNode(crownNode)
-                addRing(to: root, y: 0.825, radius: 0.13, material: accent)
+                figure.addChildNode(crownNode)
+                addRing(to: figure, y: 0.825, radius: 0.13, material: accent)
                 for index in 0..<7 {
                     let angle = Float(index) * 2 * .pi / 7
-                    addSphere(to: root, radius: 0.045, x: cos(angle) * 0.13, y: 0.86, z: sin(angle) * 0.13, material: accent)
+                    addSphere(to: figure, radius: 0.045, x: cos(angle) * 0.13, y: 0.86, z: sin(angle) * 0.13, material: accent)
                 }
-                addSphere(to: root, radius: 0.075, x: 0, y: 0.92, z: 0, material: main)
+                addSphere(to: figure, radius: 0.075, x: 0, y: 0.92, z: 0, material: main)
             case .king:
                 let crown = SCNCone(topRadius: 0.08, bottomRadius: 0.16, height: 0.18)
                 crown.materials = [main]
                 let crownNode = SCNNode(geometry: crown)
                 crownNode.position.y = 0.715
-                root.addChildNode(crownNode)
-                addSphere(to: root, radius: 0.085, x: 0, y: 0.83, z: 0, material: accent)
+                figure.addChildNode(crownNode)
+                addSphere(to: figure, radius: 0.085, x: 0, y: 0.83, z: 0, material: accent)
                 let vertical = SCNBox(width: 0.065, height: 0.30, length: 0.075, chamferRadius: 0.012)
                 vertical.materials = [accent]
                 let verticalNode = SCNNode(geometry: vertical)
                 verticalNode.position.y = 0.985
-                root.addChildNode(verticalNode)
+                figure.addChildNode(verticalNode)
                 let horizontal = SCNBox(width: 0.23, height: 0.065, length: 0.075, chamferRadius: 0.012)
                 horizontal.materials = [accent]
                 let horizontalNode = SCNNode(geometry: horizontal)
                 horizontalNode.position.y = 1.00
-                root.addChildNode(horizontalNode)
+                figure.addChildNode(horizontalNode)
             case .knight:
                 let path = UIBezierPath()
                 path.move(to: CGPoint(x: -0.22, y: 0.02))
@@ -1013,16 +1015,43 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                 horse.materials = [main]
                 let horseNode = SCNNode(geometry: horse)
                 horseNode.position = SCNVector3(0, 0.42, -0.085)
-                root.addChildNode(horseNode)
-                addSphere(to: root, radius: 0.025, x: 0.13, y: 0.90, z: 0.095, material: accent)
+                figure.addChildNode(horseNode)
+                addSphere(to: figure, radius: 0.025, x: 0.13, y: 0.90, z: 0.095, material: accent)
                 let ear = SCNCone(topRadius: 0, bottomRadius: 0.055, height: 0.15)
                 ear.materials = [main]
                 let earNode = SCNNode(geometry: ear)
                 earNode.position = SCNVector3(-0.07, 0.90, 0)
                 earNode.eulerAngles.z = -0.20
-                root.addChildNode(earNode)
+                figure.addChildNode(earNode)
             }
+            // Чёрная копия, увеличенная чуть сильнее основной фигуры, создаёт контур по силуэту.
+            // Геометрия копируется отдельно, поэтому исходные материалы и блики остаются нетронутыми.
+            let outline = figure.clone()
+            outline.name = "chess-piece-outline"
+            outline.scale = SCNVector3(1.19, 1.19, 1.19)
+            outline.position.y = -0.004
+            let outlineMaterial = makeMaterial(
+                color: UIColor(red: 0.004, green: 0.006, blue: 0.012, alpha: 1),
+                roughness: 0.92,
+                metalness: 0
+            )
+            applyOutlineMaterial(to: outline, material: outlineMaterial)
+
+            // Основная модель стала на 12% крупнее прежней.
+            figure.scale = SCNVector3(1.12, 1.12, 1.12)
+            root.addChildNode(outline)
+            root.addChildNode(figure)
             return root
+        }
+
+        private func applyOutlineMaterial(to node: SCNNode, material: SCNMaterial) {
+            node.castsShadow = false
+            if let source = node.geometry,
+               let geometry = source.copy() as? SCNGeometry {
+                geometry.materials = [material]
+                node.geometry = geometry
+            }
+            node.childNodes.forEach { applyOutlineMaterial(to: $0, material: material) }
         }
 
         private func bodyProfile(for kind: ChessKind) -> [(CGFloat, CGFloat)] {
@@ -1583,7 +1612,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
     /// Часы, статус и действия собраны в компактную панель под ней.
     private var gameContent: some View {
         GeometryReader { proxy in
-            let boardSide = max(150, min(proxy.size.width - 14, min(480, proxy.size.height - 176)))
+            let boardSide = max(150, min(proxy.size.width - 6, min(620, proxy.size.height - 148)))
 
             VStack(spacing: 7) {
                 chessBoard
@@ -1616,10 +1645,12 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                             .padding(.horizontal, 10)
                     }
                 }
+                .padding(8)
                 .frame(maxWidth: boardSide)
+                .liquidGlassSurface(cornerRadius: 21, tint: Color(red: 0.38, green: 0.48, blue: 0.98))
                 .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 7)
+            .padding(.horizontal, 3)
             .padding(.top, 3)
             .padding(.bottom, 5)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -1674,35 +1705,52 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                     .font(.caption.monospaced().weight(.medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                Text("Показаны последние ходы · кнопка со стрелкой экспортирует всю партию")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
             } else {
                 Text(position.status(using: legalCache, repetitionCount: repetitionCount))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
-        .glassCard(cornerRadius: 15)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
     }
 
     private var gameControls: some View {
-        HStack(spacing: 8) {
-            Button { undo() } label: {
-                Label("Назад", systemImage: "arrow.uturn.backward")
-                    .font(.caption.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 11)
+        HStack(spacing: 6) {
+            compactGameButton(title: "Назад", symbol: "arrow.uturn.backward",
+                              tint: .cyan, isEnabled: history.count >= 2 && !thinking) {
+                undo()
             }
-            .buttonStyle(.bordered).disabled(history.count < 2 || thinking)
-            Button { requestHint() } label: {
-                Label("Подсказка", systemImage: "lightbulb")
-                    .font(.caption.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 11)
+            compactGameButton(title: "Подсказка", symbol: "lightbulb",
+                              tint: .purple, isEnabled: humanTurn) {
+                requestHint()
             }
-            .buttonStyle(.bordered).disabled(!humanTurn)
-            Button { resetAndContinue() } label: {
-                Label("Новая", systemImage: "arrow.clockwise")
-                    .font(.caption.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 11)
+            compactGameButton(title: "Новая", symbol: "arrow.clockwise",
+                              tint: .blue, isEnabled: true) {
+                resetAndContinue()
             }
-            .buttonStyle(.borderedProminent)
         }
+    }
+
+    private func compactGameButton(
+        title: String,
+        symbol: String,
+        tint: Color,
+        isEnabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.system(size: 11, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.76)
+                .frame(maxWidth: .infinity)
+                .frame(height: 31)
+                .foregroundStyle(Color.white.opacity(isEnabled ? 0.96 : 0.42))
+                .background(Color.white.opacity(isEnabled ? 0.085 : 0.035), in: Capsule())
+                .overlay(Capsule().stroke(tint.opacity(isEnabled ? 0.42 : 0.16), lineWidth: 0.8))
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
     }
 
     private func clockCard(title: String, seconds: Int, active: Bool, color: ChessColor) -> some View {
@@ -1716,7 +1764,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(color == .white ? Color(red: 0.20, green: 0.22, blue: 0.28) : .white)
             }
-            .frame(width: 36, height: 36)
+            .frame(width: 29, height: 29)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.caption.weight(.bold)).tracking(0.5)
                 Text(color == .white ? "Светлые фигуры" : "Тёмные фигуры")
@@ -1724,7 +1772,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
             }
             Spacer(minLength: 4)
             Text(timeText(seconds))
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(.system(size: 19, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(seconds <= 30 ? Color.red : Color.primary)
             if active {
@@ -1733,8 +1781,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
                     .symbolEffect(.pulse, options: .repeating)
             }
         }
-        .padding(.horizontal, 14).padding(.vertical, 9)
-.liquidGlassSurface(cornerRadius: 16, tint: active ? Color.cyan : Color.blue)
+        .padding(.horizontal, 10).padding(.vertical, 5)
     }
 
     private func timeText(_ seconds: Int) -> String {
