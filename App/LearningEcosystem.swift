@@ -487,6 +487,8 @@ private struct LearningPlanet: Identifiable {
 }
 
 private enum SolarSystemSceneFactory {
+    static let shared = make()
+
     static func make() -> SCNScene {
         let scene = SCNScene()
         scene.background.contents = UIColor(red: 0.012, green: 0.018, blue: 0.055, alpha: 1)
@@ -589,7 +591,7 @@ struct SolarSystemView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    SceneView(scene: SolarSystemSceneFactory.make(), options: [.allowsCameraControl, .autoenablesDefaultLighting])
+                    SceneView(scene: SolarSystemSceneFactory.shared, options: [.allowsCameraControl, .autoenablesDefaultLighting])
                         .frame(height: 320)
                         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                         .overlay(alignment: .bottomLeading) {

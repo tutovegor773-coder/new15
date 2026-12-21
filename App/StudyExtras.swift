@@ -32,7 +32,7 @@ final class BrowserTab: ObservableObject, Identifiable {
     @Published var title: String
     @Published var currentURL: String
     @Published var savedScrollY: CGFloat
-    var navigationDelegate: BrowserNavigationDelegate?
+    fileprivate var navigationDelegate: BrowserNavigationDelegate?
     @Published var pageContext: TutorPageContext?
     var isLoaded = false
 
@@ -149,7 +149,10 @@ private final class BrowserStore: ObservableObject {
     }
 
     func recordNavigation(for tab: BrowserTab, url: URL, title: String?) {
-        if tab.currentURL != url.absoluteString { tab.savedScrollY = 0 }
+        if tab.currentURL != url.absoluteString {
+            tab.savedScrollY = 0
+            tab.pageContext = nil
+        }
         tab.currentURL = url.absoluteString
         tab.title = (title?.isEmpty == false ? title! : url.host) ?? "Страница"
         if history.first?.url != url.absoluteString {
