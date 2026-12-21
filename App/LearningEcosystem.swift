@@ -2567,32 +2567,31 @@ private struct TutorConnectionSettingsView: View {
                 if let error {
                     Section { Text(error).foregroundStyle(.red) }
                 }
-                Section {
-                    Button("Сохранить подключение") {
-                        guard let url = URL(string: endpoint),
-                              let scheme = url.scheme?.lowercased(),
-                              let host = url.host, !host.isEmpty,
-                              scheme == "https" || (scheme == "http" && (host == "localhost" || host == "127.0.0.1")) else {
-                            error = "Укажи корректный HTTPS endpoint. HTTP разрешён только для localhost."
-                            return
-                        }
-                        guard !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                              !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                            error = "Нужно заполнить модель и API-ключ."
-                            return
-                        }
-                        guard TutorConfiguration.save(endpoint: endpoint, model: model, key: key) else {
-                            error = "Не удалось сохранить ключ в Keychain."
-                            return
-                        }
-                        dismiss()
-                    }
-                    .disabled(endpoint.isEmpty || model.isEmpty || key.isEmpty)
+                Section("Перед сохранением") {
+                    Text("Укажи полный HTTPS-адрес совместимого API, точное имя модели и личный API-ключ. Без этих данных приложение не может отправлять запросы к ИИ. Сохранение не активирует тестовый или встроенный ИИ.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Подключение ИИ")
             .navigationBarTitleDisplayMode(.inline)
             .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Button(action: saveConnection) {
+                    Text("Сохранить подключение")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.cyan)
+                .disabled(endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                          model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                          key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 8)
+                .background(.ultraThinMaterial)
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { Button("Готово") { dismiss() } }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -2603,6 +2602,28 @@ private struct TutorConnectionSettingsView: View {
                 }
             }
         }
+    }
+
+    private func saveConnection() {
+        let cleanEndpoint = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanModel = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: cleanEndpoint),
+              let scheme = url.scheme?.lowercased(),
+              let host = url.host, !host.isEmpty,
+              scheme == "https" || (scheme == "http" && (host == "localhost" || host == "127.0.0.1")) else {
+            error = "Укажи корректный HTTPS endpoint. HTTP разрешён только для localhost."
+            return
+        }
+        guard !cleanModel.isEmpty, !cleanKey.isEmpty else {
+            error = "Нужно заполнить название модели и API-ключ."
+            return
+        }
+        guard TutorConfiguration.save(endpoint: cleanEndpoint, model: cleanModel, key: cleanKey) else {
+            error = "Не удалось сохранить ключ в Keychain."
+            return
+        }
+        dismiss()
     }
 
     private func testConnection() {
