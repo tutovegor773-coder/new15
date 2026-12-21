@@ -199,6 +199,13 @@ enum NotificationIcon {
 
 // MARK: Прогресс
 
+struct StudyAttempt: Codable, Identifiable {
+    var id = UUID()
+    let questionID: String
+    let isCorrect: Bool
+    let date: Date
+}
+
 final class StudyStore: ObservableObject {
     static let shared = StudyStore()
 
@@ -207,6 +214,8 @@ final class StudyStore: ObservableObject {
     @Published private(set) var todayCount: Int
     /// Время следующего повторения для каждого вопроса (Unix time).
     @Published private(set) var reviewDates: [String: TimeInterval]
+    /// История попыток. Старые версии её не сохраняли, поэтому журнал начинается с обновления.
+    @Published private(set) var attempts: [StudyAttempt]
     /// Текущий интервал интервального повторения в днях.
     private var reviewIntervals: [String: Int]
     private var todayDay: String
@@ -218,6 +227,12 @@ final class StudyStore: ObservableObject {
         results = (d.dictionary(forKey: "study.results") as? [String: Int]) ?? [:]
         todayCount = d.integer(forKey: "study.todayCount")
         reviewDates = (d.dictionary(forKey: "study.reviewDates") as? [String: TimeInterval]) ?? [:]
+        if let attemptData = d.data(forKey: "study.attempts"),
+           let savedAttempts = try? JSONDecoder().decode([StudyAttempt].self, from: attemptData) {
+            attempts = savedAttempts
+        } else {
+            attempts = []
+        }
         reviewIntervals = (d.dictionary(forKey: "study.reviewIntervals") as? [String: Int]) ?? [:]
         todayDay = d.string(forKey: "study.todayDay") ?? ""
         lastDay = d.string(forKey: "study.lastDay") ?? ""
@@ -261,6 +276,10 @@ final class StudyStore: ObservableObject {
         }
         todayCount += 1
         results[id] = correct ? 1 : 0
+        attempts.append(StudyAttempt(questionID: id, isCorrect: correct, date: now))
+        if attempts.count > 5_000 {
+            attempts = Array(attempts.suffix(5_000))
+        }
 
         // Успешное воспроизведение удваивает интервал: 1 → 2 → 4 → 8 → 16 → 30 дней.
         // Ошибка сбрасывает интервал до одного дня, чтобы вопрос вернулся раньше.
@@ -272,6 +291,9 @@ final class StudyStore: ObservableObject {
         d.set(results, forKey: "study.results")
         d.set(todayCount, forKey: "study.todayCount")
         d.set(reviewDates, forKey: "study.reviewDates")
+        if let attemptData = try? JSONEncoder().encode(attempts) {
+            d.set(attemptData, forKey: "study.attempts")
+        }
         d.set(reviewIntervals, forKey: "study.reviewIntervals")
         d.set(todayDay, forKey: "study.todayDay")
         d.set(lastDay, forKey: "study.lastDay")
@@ -280,13 +302,14 @@ final class StudyStore: ObservableObject {
 
     func resetAll() {
         let d = UserDefaults.standard
-        for key in ["study.results", "study.todayCount", "study.reviewDates", "study.reviewIntervals",
+        for key in ["study.results", "study.todayCount", "study.reviewDates", "study.attempts", "study.reviewIntervals",
                     "study.todayDay", "study.lastDay", "study.streak"] {
             d.removeObject(forKey: key)
         }
         results = [:]
         todayCount = 0
         reviewDates = [:]
+        attempts = []
         reviewIntervals = [:]
         todayDay = ""
         lastDay = ""
@@ -486,6 +509,16 @@ struct StudyHomeView: View {
                         .buttonStyle(PressScaleButtonStyle())
                         NavigationLink { ChessHomeView(isActive: true) } label: {
                             quickAccessTile("Шахматы", subtitle: "Тренировка", icon: "crown.fill", tint: .purple)
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
+                    }
+                    HStack(spacing: 10) {
+                        NavigationLink { FlashcardsHomeView() } label: {
+                            quickAccessTile("Карточки", subtitle: "Запоминание", icon: "rectangle.on.rectangle.fill", tint: .cyan)
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
+                        NavigationLink { StudyAnalyticsView() } label: {
+                            quickAccessTile("Аналитика", subtitle: "Мой прогресс", icon: "chart.xyaxis.line", tint: .blue)
                         }
                         .buttonStyle(PressScaleButtonStyle())
                     }
@@ -712,6 +745,34 @@ struct GradeListView: View {
         ScrollView {
             VStack(spacing: 12) {
                 if subject == .physics {
+                    NavigationLink { SolarSystemView() } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "planet").font(.title2).foregroundStyle(.indigo).frame(width: 44)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Космос и Солнечная система").font(.headline).foregroundStyle(.primary)
+                                Text("3D-модель планет и справочные данные").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                        }
+                        .formulaCard()
+                    }
+                    .buttonStyle(PressScaleButtonStyle())
+
+                    NavigationLink { PhysicsLabView() } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "atom").font(.title2).foregroundStyle(.teal).frame(width: 44)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Виртуальная лаборатория").font(.headline).foregroundStyle(.primary)
+                                Text("Проводи учебные эксперименты с параметрами").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                        }
+                        .formulaCard()
+                    }
+                    .buttonStyle(PressScaleButtonStyle())
+
                     NavigationLink { FormulasView() } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "function").font(.title2).foregroundStyle(.blue).frame(width: 44)

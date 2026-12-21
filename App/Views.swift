@@ -364,6 +364,19 @@ struct TodayView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         StatusCard(snap: snap, now: ctx.date)
                         FeatureCategoryLink(group: "Память и концентрация", title: "Фокус и память", icon: "brain.head.profile", tint: .cyan)
+                        NavigationLink { LearningAchievementsView() } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "rosette").font(.title3).foregroundStyle(.orange)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Достижения").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                                    Text("Отмечай учебные успехи без наказания за перерывы").font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                            }
+                            .formulaCard()
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
                         MoodCard(now: ctx.date)
                         if !notes.isEmpty {
                             TodayNotesCard(notes: notes)

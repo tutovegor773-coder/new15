@@ -1,4 +1,5 @@
 import SwiftUI
+import Charts
 import SceneKit
 import UIKit
 import Security
@@ -319,14 +320,116 @@ private struct FlashcardReviewView: View {
 
 // MARK: - Аналитика накопленных результатов
 
+private struct StudyTopicStat: Identifiable {
+    let subject: String
+    let title: String
+    let correct: Int
+    let total: Int
+    var id: String { subject + ":" + title }
+    var accuracy: Double { total == 0 ? 0 : Double(correct) / Double(total) * 100 }
+}
+
+private struct StudySubjectStat: Identifiable {
+    let title: String
+    let correct: Int
+    let total: Int
+    var id: String { title }
+    var accuracy: Double { total == 0 ? 0 : Double(correct) / Double(total) * 100 }
+}
+
+private struct DailyAttemptStat: Identifiable {
+    let day: Date
+    let correct: Int
+    let total: Int
+    var id: Date { day }
+    var accuracy: Double { total == 0 ? 0 : Double(correct) / Double(total) * 100 }
+}
+
 struct StudyAnalyticsView: View {
     @ObservedObject private var store = StudyStore.shared
     @StateObject private var flashcards = FlashcardStore.shared
+    @State private var periodDays = 7
+
+    private static let topicLookup: [String: (subject: String, topic: String)] = {
+        var result: [String: (subject: String, topic: String)] = [:]
+        for subject in StudySubject.allCases {
+            for grade in subject.grades {
+                guard let course = StudyLibrary.course(subject, grade: grade) else { continue }
+                for topic in course.topics {
+                    for question in topic.questions {
+                        result[question.id] = (subject.title, topic.title)
+                    }
+                }
+            }
+        }
+        return result
+    }()
 
     private var answered: Int { store.results.count }
     private var accuracy: Double {
         guard answered > 0 else { return 0 }
-        return Double(store.totalCorrect) / Double(answered)
+        return Double(store.totalCorrect) / Double(answered) * 100
+    }
+
+    private var topicStats: [StudyTopicStat] {
+        var grouped: [String: (subject: String, title: String, total: Int, correct: Int)] = [:]
+        for (questionID, result) in store.results {
+            guard let meta = Self.topicLookup[questionID] else { continue }
+            let key = meta.subject + "\u{1F}" + meta.topic
+            var value = grouped[key] ?? (meta.subject, meta.topic, 0, 0)
+            value.total += 1
+            value.correct += result == 1 ? 1 : 0
+            grouped[key] = value
+        }
+        return grouped.values
+            .map { StudyTopicStat(subject: $0.subject, title: $0.title, correct: $0.correct, total: $0.total) }
+            .sorted {
+                if $0.accuracy == $1.accuracy { return $0.total > $1.total }
+                return $0.accuracy < $1.accuracy
+            }
+    }
+
+    private var subjectStats: [StudySubjectStat] {
+        var grouped: [String: (total: Int, correct: Int)] = [:]
+        for topic in topicStats {
+            var value = grouped[topic.subject] ?? (0, 0)
+            value.total += topic.total
+            value.correct += topic.correct
+            grouped[topic.subject] = value
+        }
+        return grouped.keys.sorted().compactMap { title in
+            guard let value = grouped[title] else { return nil }
+            return StudySubjectStat(title: title, correct: value.correct, total: value.total)
+        }
+        .sorted { $0.accuracy > $1.accuracy }
+    }
+
+    private var dailyStats: [DailyAttemptStat] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let start = calendar.date(byAdding: .day, value: 1 - periodDays, to: today) ?? today
+        let end = calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        var totals: [Date: (total: Int, correct: Int)] = [:]
+        for attempt in store.attempts where attempt.date >= start && attempt.date < end {
+            let day = calendar.startOfDay(for: attempt.date)
+            var value = totals[day] ?? (0, 0)
+            value.total += 1
+            value.correct += attempt.isCorrect ? 1 : 0
+            totals[day] = value
+        }
+        return (0..<periodDays).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: start),
+                  let value = totals[day], value.total > 0 else { return nil }
+            return DailyAttemptStat(day: day, correct: value.correct, total: value.total)
+        }
+    }
+
+    private var attemptsInPeriod: Int {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let start = calendar.date(byAdding: .day, value: 1 - periodDays, to: today) ?? today
+        let end = calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        return store.attempts.filter { $0.date >= start && $0.date < end }.count
     }
 
     var body: some View {
@@ -334,32 +437,128 @@ struct StudyAnalyticsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Текущая картина обучения").font(.title2.bold())
-                        Text("Здесь показан последний сохранённый результат каждого вопроса — повторные попытки пока не образуют отдельный временной график.")
+                        Text("Аналитика обучения").font(.title2.bold())
+                        Text("Точность по последнему ответу каждой задачи, сильные и слабые темы, а также история новых попыток.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
-                    .liquidGlassSurface(cornerRadius: 20, tint: .blue)
+                    .padding(16).liquidGlassSurface(cornerRadius: 20, tint: .blue)
+
                     HStack(spacing: 10) {
                         stat("Ответы сегодня", "\(store.answeredToday)", "calendar")
-                        stat("Вопросы с результатом", "\(answered)", "checkmark.circle")
+                        stat("Заданий с результатом", "\(answered)", "checkmark.circle")
                     }
                     HStack(spacing: 10) {
                         stat("Верно", "\(store.totalCorrect)", "checkmark.seal")
                         stat("Ошибки", "\(store.wrongCount)", "exclamationmark.circle")
                     }
+
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text("Точность").font(.headline)
+                            Text("Точность по заданиям").font(.headline)
                             Spacer()
-                            Text("\(Int(accuracy * 100))%").font(.title2.bold().monospacedDigit()).foregroundStyle(.cyan)
+                            Text("\(Int(accuracy))%").font(.title2.bold().monospacedDigit()).foregroundStyle(.cyan)
                         }
-                        ProgressView(value: accuracy).tint(.cyan)
-                        Text("Доля вопросов, у которых последний сохранённый ответ правильный.")
+                        ProgressView(value: accuracy, total: 100).tint(.cyan)
+                        Text("Учитывается последний сохранённый результат каждого уникального вопроса.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     .padding(16).liquidGlassSurface(cornerRadius: 18, tint: .cyan)
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text("Динамика попыток").font(.headline)
+                            Spacer()
+                            Picker("Период", selection: $periodDays) {
+                                Text("7 дней").tag(7)
+                                Text("30 дней").tag(30)
+                            }
+                            .pickerStyle(.segmented)
+                            .frame(width: 142)
+                        }
+
+                        if store.attempts.isEmpty {
+                            ContentUnavailableView(
+                                "История только начинается",
+                                systemImage: "chart.xyaxis.line",
+                                description: Text("Начиная с этой версии приложение сохраняет дату каждой попытки. Старые результаты остаются в общей сводке, но без выдуманных дат.")
+                            )
+                            .frame(minHeight: 150)
+                        } else if dailyStats.isEmpty {
+                            ContentUnavailableView(
+                                "За этот период попыток нет",
+                                systemImage: "calendar",
+                                description: Text("Продолжай решать задания — график будет обновляться автоматически.")
+                            )
+                            .frame(minHeight: 150)
+                        } else {
+                            Chart(dailyStats) { item in
+                                AreaMark(
+                                    x: .value("День", item.day),
+                                    y: .value("Точность", item.accuracy)
+                                )
+                                .foregroundStyle(Color.cyan.opacity(0.16))
+                                LineMark(
+                                    x: .value("День", item.day),
+                                    y: .value("Точность", item.accuracy)
+                                )
+                                .foregroundStyle(Color.cyan)
+                                .lineStyle(StrokeStyle(lineWidth: 2.5))
+                                PointMark(
+                                    x: .value("День", item.day),
+                                    y: .value("Точность", item.accuracy)
+                                )
+                                .foregroundStyle(Color.cyan)
+                            }
+                            .chartYScale(domain: 0.0...100.0)
+                            .frame(height: 190)
+                            Text("\(attemptsInPeriod) попыток за выбранный период")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(16).liquidGlassSurface(cornerRadius: 18, tint: .blue)
+
+                    if !subjectStats.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Результаты по предметам").font(.headline)
+                            ForEach(subjectStats) { item in
+                                VStack(alignment: .leading, spacing: 5) {
+                                    HStack {
+                                        Text(item.title).font(.subheadline.weight(.semibold))
+                                        Spacer()
+                                        Text("\(Int(item.accuracy))% · \(item.total)")
+                                            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                    }
+                                    ProgressView(value: item.accuracy, total: 100).tint(.cyan)
+                                }
+                            }
+                        }
+                        .padding(16).liquidGlassSurface(cornerRadius: 18, tint: .cyan)
+                    }
+
+                    if !topicStats.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Темы, которым стоит уделить внимание").font(.headline)
+                            ForEach(Array(topicStats.prefix(5))) { item in
+                                VStack(alignment: .leading, spacing: 5) {
+                                    HStack(alignment: .firstTextBaseline) {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(item.title).font(.subheadline.weight(.semibold))
+                                            Text(item.subject).font(.caption2).foregroundStyle(.secondary)
+                                        }
+                                        Spacer()
+                                        Text("\(Int(item.accuracy))%")
+                                            .font(.subheadline.bold().monospacedDigit())
+                                            .foregroundStyle(item.accuracy < 60 ? .orange : .cyan)
+                                    }
+                                    ProgressView(value: item.accuracy, total: 100)
+                                        .tint(item.accuracy < 60 ? .orange : .cyan)
+                                }
+                            }
+                        }
+                        .padding(16).liquidGlassSurface(cornerRadius: 18, tint: .purple)
+                    }
+
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Карточки").font(.headline)
                         HStack {
@@ -374,10 +573,6 @@ struct StudyAnalyticsView: View {
                         }
                     }
                     .padding(16).liquidGlassSurface(cornerRadius: 18, tint: .purple)
-                    if answered == 0 {
-                        ContentUnavailableView("Пока нет результатов", systemImage: "chart.bar",
-                                               description: Text("Решай задания в разделе «Учёба», и здесь появится статистика."))
-                    }
                 }
                 .padding(16)
             }
