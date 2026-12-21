@@ -47,22 +47,27 @@ for move in ["e2e4", "e7e5", "d1h5", "b8c6", "f1c4", "g8f6", "h5f7"] {
 precondition(matePosition.legalMoves().isEmpty && matePosition.inCheck(matePosition.turn), "Checkmate state was not detected")
 print("checkmate state detection: OK")
 
-let initialFEN = ChessPosition.initial.fenString
-guard let restoredInitial = ChessPosition(fenString: initialFEN) else {
-    fatalError("Initial FEN could not be decoded")
+private func testFENAndForcedMate() {
+    let initialFEN = ChessPosition.initial.fenString
+    guard let restoredInitial = ChessPosition(fenString: initialFEN) else {
+        fatalError("Initial FEN could not be decoded")
+    }
+    precondition(restoredInitial.fenString == initialFEN, "Initial FEN round-trip failed")
+    print("FEN initial-position round-trip: OK")
+    
+    let matePuzzleFEN = "7k/8/5KQ1/8/8/8/8/8 w - - 0 1"
+    guard let matePuzzle = ChessPosition(fenString: matePuzzleFEN),
+          let mateLine = ChessEngine.forcedMateLine(in: matePuzzle, attackerMoves: 1) else {
+        fatalError("Mate-in-one solver failed to find a forced mate")
+    }
+    let solvedMate = mateLine.reduce(matePuzzle) { $0.applying($1) }
+    precondition(solvedMate.legalMoves().isEmpty && solvedMate.inCheck(solvedMate.turn),
+                 "Forced-mate solver returned a line that is not checkmate")
+    print("forced mate-in-one search: OK")
+    
 }
-precondition(restoredInitial.fenString == initialFEN, "Initial FEN round-trip failed")
-print("FEN initial-position round-trip: OK")
 
-let matePuzzleFEN = "7k/8/5KQ1/8/8/8/8/8 w - - 0 1"
-guard let matePuzzle = ChessPosition(fenString: matePuzzleFEN),
-      let mateLine = ChessEngine.forcedMateLine(in: matePuzzle, attackerMoves: 1) else {
-    fatalError("Mate-in-one solver failed to find a forced mate")
-}
-let solvedMate = mateLine.reduce(matePuzzle) { $0.applying($1) }
-precondition(solvedMate.legalMoves().isEmpty && solvedMate.inCheck(solvedMate.turn),
-             "Forced-mate solver returned a line that is not checkmate")
-print("forced mate-in-one search: OK")
+testFENAndForcedMate()
 
 var testedPlies = 0
 for _ in 0..<120 {
