@@ -564,11 +564,11 @@ struct WeekView: View {
                             ForEach(ls) { l in
                                 Button {
                                     if e.oneDaySet(on: day) != nil {
-                                        replacing = Replacement(date: day, number: l.number)
+                                        replacing = Replacement(date: day, number: l.origNumber)
                                     } else if let id = l.baseID, let base = model.data.lessons.first(where: { $0.id == id }) {
                                         editing = base
                                     } else {
-                                        editing = Lesson(weekday: e.weekday(of: day), number: l.number,
+                                        editing = Lesson(weekday: e.weekday(of: day), number: l.origNumber,
                                                          subject: l.subject, teacher: l.teacher, room: l.room)
                                     }
                                 } label: { WeekRow(lesson: l) }

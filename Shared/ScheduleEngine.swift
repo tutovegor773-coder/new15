@@ -101,6 +101,7 @@ struct ScheduleEngine {
             }
         }
         let reps = data.replacements.filter { cal.isDate($0.date, inSameDayAs: day) }
+        let cancelledNumbers = Set(reps.filter(\\.cancelled).map(\\.number))
         var numbers = Set(base.map { $0.number })
         numbers.formUnion(reps.map { $0.number })
 
@@ -127,7 +128,24 @@ struct ScheduleEngine {
                                          start: s, end: e, changed: changed, baseID: b?.id, origNumber: n))
         }
         result.sort { $0.start < $1.start }
-        return applyManualOrder(result, day: day)
+        let ordered = applyManualOrder(result, day: day)
+
+        // Отмена урока закрывает освободившееся место: следующие уроки сдвигаются
+        // на ближайший свободный номер и время звонка. Исходный номер сохраняется
+        // в origNumber, чтобы последующие замены по-прежнему попадали в нужный урок.
+        guard !cancelledNumbers.isEmpty else { return ordered }
+        return ordered.map { lesson in
+            let shift = cancelledNumbers.filter { $0 < lesson.number }.count
+            let newNumber = lesson.number - shift
+            guard let nextBell = data.bells.first(where: { $0.number == newNumber }),
+                  let start = cal.date(byAdding: .minute, value: nextBell.startMinutes, to: day),
+                  let end = cal.date(byAdding: .minute, value: nextBell.endMinutes, to: day) else { return lesson }
+            var shifted = lesson
+            shifted.number = newNumber
+            shifted.start = start
+            shifted.end = end
+            return shifted
+        }
     }
 
     /// Ручная перестановка уроков на конкретный день: урок занимает «место» (номер и время звонка) того,
