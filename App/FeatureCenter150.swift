@@ -63,13 +63,28 @@ private enum SP150Catalog {
         ])
     ]
 
+    static func summary(for group: String, title: String) -> String {
+        switch group {
+        case "Учёба": return "Разбери тему «\(title)»: сформулируй главную мысль, проверь понимание и сохрани собственное объяснение."
+        case "Экзамены": return "Используй «\(title)» для подготовки: зафиксируй предмет, трудные задания, срок и следующий шаг."
+        case "Математика": return "Практика «\(title)»: запиши условие, выбери математический метод, проверь вычисления и сохрани решение."
+        case "Естественные науки": return "Научный инструмент «\(title)»: укажи величины, единицы, формулу или наблюдение и сформулируй вывод."
+        case "Языки": return "Языковая практика «\(title)»: добавь слово или конструкцию, перевод, пример и собственный вариант."
+        case "История и общество": return "Разбор «\(title)»: свяжи событие или понятие с датой, причинами, последствиями и аргументом."
+        case "Планирование": return "Организуй «\(title)»: запиши задачу, срок, приоритет, длительность и конкретный следующий шаг."
+        case "Память и концентрация": return "Инструмент «\(title)»: выбери длительность, цель занятия и способ проверить результат."
+        case "Шахматы": return "Шахматная работа «\(title)»: зафиксируй позицию, план, ключевой ход и вывод для следующей партии."
+        default: return "Личное пространство «\(title)»: запиши идею, привычку или наблюдение и определи небольшой следующий шаг."
+        }
+    }
+
     static let all: [SP150Feature] = {
         var result: [SP150Feature] = []
         for (group, icon, titles) in groups {
             for title in titles {
                 let id = result.count + 1
                 result.append(SP150Feature(id: id, group: group, title: title,
-                    summary: "Практический инструмент «\(title.lowercased())» — короткий сценарий с понятным результатом, заметкой и отметкой выполнения.",
+                    summary: summary(for: group, title: title),
                     icon: icon))
             }
         }
@@ -81,7 +96,11 @@ struct FeatureCenter150View: View {
     @AppStorage("sp150.favorites") private var favoritesRaw = ""
     @AppStorage("sp150.completed") private var completedRaw = ""
     @State private var search = ""
-    @State private var selectedGroup = "Все"
+    @State private var selectedGroup: String
+
+    init(initialGroup: String? = nil) {
+        _selectedGroup = State(initialValue: initialGroup ?? "Все")
+    }
     @State private var selected: SP150Feature?
     @State private var showOnlyFavorites = false
 
@@ -144,8 +163,8 @@ struct FeatureCenter150View: View {
             }
             .padding(16)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle("Центр возможностей")
+        .background(BackgroundView())
+        .navigationTitle(selectedGroup == "Все" ? "150 возможностей" : selectedGroup)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selected) { item in
             SP150DetailView(item: item, isFavorite: favorites.contains(item.id), isCompleted: completed.contains(item.id),
@@ -172,15 +191,63 @@ struct FeatureCenter150View: View {
     }
 }
 
+struct FeatureCategoryLink: View {
+    let group: String
+    let title: String
+    let icon: String
+    let tint: Color
+
+    var body: some View {
+        NavigationLink {
+            FeatureCenter150View(initialGroup: group)
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(tint)
+                Text(title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .liquidGlassSurface(cornerRadius: 14, tint: tint)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 private struct SP150DetailView: View {
     let item: SP150Feature
     let isFavorite: Bool
     let isCompleted: Bool
     let toggleFavorite: () -> Void
     let toggleCompleted: () -> Void
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("sp150.notes") private var notesRaw = ""
-    @State private var note = ""
+    @State private var firstValue = ""
+    @State private var secondValue = ""
+    @State private var details = ""
+    @State private var dueDate = Date()
+    @State private var duration = 25
+    @State private var priority = "Средний"
+    @State private var saved = false
+
+    private var prompts: (String, String, String) {
+        switch item.group {
+        case "Учёба": return ("Тема или предмет", "Главный вопрос для самопроверки", "Объяснение, пример и что нужно повторить")
+        case "Экзамены": return ("Предмет или экзамен", "Сложные темы и задания", "План подготовки и результат тренировки")
+        case "Математика": return ("Условие или выражение", "Формула или выбранный метод", "Ход решения, проверка и ответ")
+        case "Естественные науки": return ("Явление или физическая величина", "Значение и единицы измерения", "Формула, наблюдение и вывод")
+        case "Языки": return ("Слово, фраза или конструкция", "Перевод или правило", "Пример собственного употребления")
+        case "История и общество": return ("Событие, личность или понятие", "Дата, эпоха или контекст", "Причины, последствия и аргумент")
+        case "Планирование": return ("Задача или цель", "Ожидаемый результат", "Шаги выполнения и заметки")
+        case "Память и концентрация": return ("Что нужно запомнить или сделать", "Метод концентрации или повторения", "Что получилось и что отвлекало")
+        case "Шахматы": return ("Позиция, дебют или тема", "План или ключевой ход", "Разбор ошибки, варианта и вывода")
+        default: return ("Идея, привычка или наблюдение", "Следующий небольшой шаг", "Личная запись и результат")
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -188,35 +255,116 @@ private struct SP150DetailView: View {
                 Section("Инструмент") {
                     Label(item.title, systemImage: item.icon).font(.headline)
                     Text(item.summary)
-                    Text("Разбей работу на небольшой шаг, выполни его и зафиксируй результат. При необходимости сохрани заметку ниже.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-                Section("Мой результат") {
-                    TextEditor(text: $note).frame(minHeight: 110)
-                    Button("Сохранить заметку") {
-                        var store = decodeNotes()
-                        store[item.id] = note
-                        if let data = try? JSONEncoder().encode(store) { notesRaw = data.base64EncodedString() }
+
+                Section("Рабочая область") {
+                    TextField(prompts.0, text: $firstValue)
+                    TextField(prompts.1, text: $secondValue)
+                    if item.group == "Планирование" || item.group == "Личное пространство" {
+                        DatePicker("Дата или срок", selection: $dueDate, displayedComponents: .date)
+                    }
+                    if item.group == "Планирование" {
+                        Picker("Приоритет", selection: $priority) {
+                            Text("Низкий").tag("Низкий")
+                            Text("Средний").tag("Средний")
+                            Text("Высокий").tag("Высокий")
+                        }
+                    }
+                    if item.group == "Планирование" || item.group == "Память и концентрация" {
+                        Stepper("Длительность: \(duration) мин", value: $duration, in: 5...240, step: 5)
+                    }
+                    Text(prompts.2)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    TextEditor(text: $details)
+                        .frame(minHeight: 115)
+                }
+
+                if item.group != "Учёба" {
+                    Section("Связанный раздел") {
+                        relatedLink
                     }
                 }
+
+                Section("Мой результат") {
+                    Button {
+                        saveResult()
+                    } label: {
+                        Label(saved ? "Сохранено в заметки" : "Сохранить результат в заметки",
+                              systemImage: saved ? "checkmark.circle.fill" : "note.text.badge.plus")
+                    }
+                    .disabled(firstValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+                              secondValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+                              details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+
                 Section {
                     Button { toggleFavorite() } label: {
-                        Label(isFavorite ? "Убрать из избранного" : "Добавить в избранное", systemImage: isFavorite ? "star.slash" : "star")
+                        Label(isFavorite ? "Убрать из избранного" : "Добавить в избранное",
+                              systemImage: isFavorite ? "star.slash" : "star")
                     }
                     Button { toggleCompleted() } label: {
-                        Label(isCompleted ? "Снять отметку выполнения" : "Отметить выполненным", systemImage: isCompleted ? "arrow.uturn.backward" : "checkmark.circle")
+                        Label(isCompleted ? "Снять отметку выполнения" : "Отметить выполненным",
+                              systemImage: isCompleted ? "arrow.uturn.backward" : "checkmark.circle")
                     }
                 }
             }
-            .navigationTitle("Инструмент \(item.id)")
+            .navigationTitle(item.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Готово") { dismiss() } } }
-            .onAppear { note = decodeNotes()[item.id] ?? "" }
         }
     }
 
-    private func decodeNotes() -> [Int: String] {
-        guard let data = Data(base64Encoded: notesRaw), let value = try? JSONDecoder().decode([Int: String].self, from: data) else { return [:] }
-        return value
+    @ViewBuilder private var relatedLink: some View {
+        switch item.group {
+        case "Экзамены":
+            NavigationLink { ExamPrepView(subject: .math) } label: { Label("Открыть подготовку к ОГЭ и ЕГЭ", systemImage: "graduationcap") }
+        case "Математика":
+            NavigationLink { ExamPrepView(subject: .math) } label: { Label("Открыть задания по математике", systemImage: "function") }
+        case "Естественные науки":
+            NavigationLink { FormulasView() } label: { Label("Формулы и физический калькулятор", systemImage: "atom") }
+        case "Языки":
+            NavigationLink { GradeListView(subject: .english) } label: { Label("Открыть курс английского", systemImage: "character.book.closed") }
+        case "История и общество":
+            NavigationLink { HistoryConspectusView() } label: { Label("Исторические материалы", systemImage: "books.vertical") }
+        case "Планирование":
+            NavigationLink { WeekView() } label: { Label("Открыть расписание недели", systemImage: "calendar") }
+        case "Память и концентрация":
+            NavigationLink { FocusTimerView() } label: { Label("Открыть таймер концентрации", systemImage: "timer") }
+        case "Шахматы":
+            NavigationLink { ChessHomeView(isActive: true) } label: { Label("Открыть шахматы", systemImage: "crown") }
+        case "Личное пространство":
+            NavigationLink { NotesView() } label: { Label("Открыть заметки", systemImage: "note.text") }
+        default:
+            EmptyView()
+        }
+    }
+
+    private func saveResult() {
+        let p = prompts
+        var lines = ["Инструмент: \(item.title)", "Раздел: \(item.group)"]
+        if !firstValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            lines.append("\(p.0): \(firstValue)")
+        }
+        if !secondValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            lines.append("\(p.1): \(secondValue)")
+        }
+        if item.group == "Планирование" {
+            lines.append("Срок: \(dueDate.formatted(date: .long, time: .omitted))")
+            lines.append("Приоритет: \(priority)")
+            lines.append("Плановое время: \(duration) минут")
+        } else if item.group == "Память и концентрация" {
+            lines.append("Длительность: \(duration) минут")
+        } else if item.group == "Личное пространство" {
+            lines.append("Дата: \(dueDate.formatted(date: .long, time: .omitted))")
+        }
+        if !details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            lines.append("\(p.2):\n\(details)")
+        }
+        model.data.notes.append(Note(title: item.title, text: lines.joined(separator: "\n"),
+                                     date: item.group == "Планирование" ? dueDate : nil))
+        saved = true
     }
 }
