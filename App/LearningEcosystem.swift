@@ -636,6 +636,53 @@ private final class AchievementTracker: ObservableObject {
     }
 }
 
+private struct LearningAchievementRow: View {
+    let item: LearningAchievement
+    let unlockedAt: Date?
+
+    var body: some View {
+        let isUnlocked = unlockedAt != nil
+        HStack(spacing: 12) {
+            achievementIcon(isUnlocked: isUnlocked)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.title).font(.headline)
+                Text(item.detail).font(.caption).foregroundStyle(.secondary)
+                unlockDate
+            }
+            Spacer(minLength: 4)
+            statusIcon(isUnlocked: isUnlocked)
+        }
+        .padding(14)
+        .liquidGlassSurface(cornerRadius: 17, tint: isUnlocked ? .purple : .gray)
+    }
+
+    private func achievementIcon(isUnlocked: Bool) -> some View {
+        Image(systemName: item.icon)
+            .font(.title2)
+            .foregroundStyle(isUnlocked ? Color.yellow : Color.secondary)
+            .frame(width: 48, height: 48)
+            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    @ViewBuilder
+    private var unlockDate: some View {
+        if let unlockedAt {
+            Text("Получено \(unlockedAt.formatted(date: .abbreviated, time: .omitted))")
+                .font(.caption2)
+                .foregroundStyle(.cyan)
+        } else {
+            Text("Ещё впереди")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+        }
+    }
+
+    private func statusIcon(isUnlocked: Bool) -> some View {
+        Image(systemName: isUnlocked ? "checkmark.seal.fill" : "lock.fill")
+            .foregroundStyle(isUnlocked ? Color.green : Color.secondary)
+    }
+}
+
 struct LearningAchievementsView: View {
     @StateObject private var tracker = AchievementTracker.shared
     private let items = [
@@ -655,27 +702,7 @@ struct LearningAchievementsView: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                         .padding(15).liquidGlassSurface(cornerRadius: 18, tint: .purple)
                     ForEach(items) { item in
-                        let date = tracker.unlocked[item.id]
-                        HStack(spacing: 12) {
-                            Image(systemName: item.icon)
-                                .font(.title2).foregroundStyle(date == nil ? .secondary : .yellow)
-                                .frame(width: 48, height: 48)
-                                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(item.title).font(.headline)
-                                Text(item.detail).font(.caption).foregroundStyle(.secondary)
-                                if let date {
-                                    Text("Получено \(date.formatted(date: .abbreviated, time: .omitted))")
-                                        .font(.caption2).foregroundStyle(.cyan)
-                                } else {
-                                    Text("Ещё впереди").font(.caption2).foregroundStyle(.tertiary)
-                                }
-                            }
-                            Spacer()
-                            Image(systemName: date == nil ? "lock.fill" : "checkmark.seal.fill")
-                                .foregroundStyle(date == nil ? .secondary : .green)
-                        }
-                        .padding(14).liquidGlassSurface(cornerRadius: 17, tint: date == nil ? .gray : .purple)
+                        LearningAchievementRow(item: item, unlockedAt: tracker.unlocked[item.id])
                     }
                 }
                 .padding(16)
