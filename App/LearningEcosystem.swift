@@ -2590,12 +2590,16 @@ private struct TutorConnectionSettingsView: View {
                         .textInputAutocapitalization(.never)
                         .keyboardType(.URL)
                         .autocorrectionDisabled()
-                    TextField("Название модели", text: $model)
+                    TextField("Название модели на сервере", text: $model)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    SecureField("API-ключ", text: $key)
-                    Text("Ключ хранится в системном Keychain. Для публичного сервиса используй собственный защищённый сервер-посредник; не встраивай секреты в исходники приложения.")
+                    SecureField("Токен доступа сервера", text: $key)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Text("Если используешь Cloudflare Worker из инструкции SchoolPlanner, сюда вводится APP_ACCESS_TOKEN. Ключ настоящего ИИ-провайдера хранится только в Cloudflare Secrets и сюда не вводится.")
                         .font(.caption).foregroundStyle(.secondary)
+                    Text("Пример адреса: https://имя.аккаунт.workers.dev/v1/chat/completions")
+                        .font(.caption2).foregroundStyle(.tertiary)
                     Button {
                         testConnection()
                     } label: {
@@ -2612,33 +2616,42 @@ private struct TutorConnectionSettingsView: View {
                 if let error {
                     Section { Text(error).foregroundStyle(.red) }
                 }
-                Section {
-                    Button("Сохранить подключение") {
-                        guard let url = URL(string: endpoint),
-                              let scheme = url.scheme?.lowercased(),
-                              let host = url.host, !host.isEmpty,
-                              scheme == "https" || (scheme == "http" && (host == "localhost" || host == "127.0.0.1")) else {
-                            error = "Укажи корректный HTTPS endpoint. HTTP разрешён только для localhost."
-                            return
-                        }
-                        guard !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                              !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                            error = "Нужно заполнить модель и API-ключ."
-                            return
-                        }
-                        guard TutorConfiguration.save(endpoint: endpoint, model: model, key: key) else {
-                            error = "Не удалось сохранить ключ в Keychain."
-                            return
-                        }
-                        dismiss()
-                    }
-                    .disabled(endpoint.isEmpty || model.isEmpty || key.isEmpty)
-                }
             }
             .navigationTitle("Подключение ИИ")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Готово") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Закрыть") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Сохранить") { saveConnection() }
+                        .disabled(endpoint.isEmpty || model.isEmpty || key.isEmpty)
+                }
+            }
         }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func saveConnection() {
+        error = nil
+        guard let url = URL(string: endpoint),
+              let scheme = url.scheme?.lowercased(),
+              let host = url.host, !host.isEmpty,
+              scheme == "https" || (scheme == "http" && (host == "localhost" || host == "127.0.0.1")) else {
+            error = "Укажи корректный HTTPS endpoint. HTTP разрешён только для localhost."
+            return
+        }
+        guard !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            error = "Нужно заполнить название модели и токен доступа сервера."
+            return
+        }
+        guard TutorConfiguration.save(endpoint: endpoint, model: model, key: key) else {
+            error = "Не удалось сохранить токен в Keychain."
+            return
+        }
+        dismiss()
     }
 
     private func testConnection() {
