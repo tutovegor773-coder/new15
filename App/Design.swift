@@ -96,78 +96,38 @@ extension View {
     @ViewBuilder
     func liquidGlassSurface(cornerRadius: CGFloat = 18, tint: Color = .white) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        if #available(iOS 26.0, *) {
-            self
-                .background(tint.opacity(0.07), in: shape)
-                .glassEffect(.regular, in: shape)
-                .overlay {
-                    shape.stroke(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.72), tint.opacity(0.34), Color.white.opacity(0.12)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.1
-                    )
-                }
-                .overlay(alignment: .top) {
-                    Capsule()
-                        .fill(LinearGradient(colors: [.white.opacity(0.82), .white.opacity(0.12), .clear],
-                                             startPoint: .leading, endPoint: .trailing))
-                        .frame(height: 1.5)
-                        .padding(.horizontal, 22)
-                        .padding(.top, 1)
-                        .allowsHitTesting(false)
-                }
-                .shadow(color: tint.opacity(0.10), radius: 16, y: 7)
-        } else {
-            self
-                .background(.ultraThinMaterial, in: shape)
-                .background {
-                    shape.fill(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.19),
-                                tint.opacity(0.12),
-                                Color.white.opacity(0.035),
-                                Color.black.opacity(0.07)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                }
-                .overlay(alignment: .topLeading) {
-                    Circle()
-                        .fill(RadialGradient(
-                            colors: [Color.white.opacity(0.24), tint.opacity(0.055), .clear],
-                            center: .topLeading, startRadius: 0, endRadius: 190
-                        ))
-                        .frame(width: 250, height: 190)
-                        .blur(radius: 13)
-                        .offset(x: -72, y: -82)
-                        .allowsHitTesting(false)
-                }
-                .overlay {
-                    shape.stroke(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.66), tint.opacity(0.30),
-                                     Color.white.opacity(0.12), tint.opacity(0.18)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.15
-                    )
-                }
-                .overlay(alignment: .top) {
-                    Capsule()
-                        .fill(LinearGradient(colors: [.white.opacity(0.80), .white.opacity(0.08), .clear],
-                                             startPoint: .leading, endPoint: .trailing))
-                        .frame(height: 1.5)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 1)
-                        .allowsHitTesting(false)
-                }
+        Group {
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, *) {
+                self.glassEffect(.regular, in: shape)
+            } else {
+                self.background(.ultraThinMaterial, in: shape)
+            }
+            #else
+            self.background(.ultraThinMaterial, in: shape)
+            #endif
         }
+        .background(tint.opacity(0.07), in: shape)
+        .overlay {
+            shape.stroke(
+                LinearGradient(
+                    colors: [Color.white.opacity(0.72), tint.opacity(0.34), Color.white.opacity(0.12)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: 1.1
+            )
+        }
+        .overlay(alignment: .top) {
+            Capsule()
+                .fill(LinearGradient(colors: [.white.opacity(0.82), .white.opacity(0.12), .clear],
+                                     startPoint: .leading, endPoint: .trailing))
+                .frame(height: 1.5)
+                .padding(.horizontal, 22)
+                .padding(.top, 1)
+                .allowsHitTesting(false)
+        }
+        .shadow(color: tint.opacity(0.10), radius: 16, y: 7)
     }
 
     func glassCard(cornerRadius: CGFloat = 18) -> some View {

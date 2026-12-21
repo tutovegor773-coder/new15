@@ -14,7 +14,7 @@ required = {
     "extruded horse head": "SCNShape(path: path, extrusionDepth:",
     "3D camera": "SCNCamera()",
     "real lighting": "keyLight.castsShadow = true",
-    "interactive orbit camera": "view.allowsCameraControl = true",
+    "fixed camera controls": "view.allowsCameraControl = false",
     "60 FPS target": "view.preferredFramesPerSecond = 60",
     "idle rendering pause": "view.isPlaying = false",
 }
@@ -33,8 +33,8 @@ board_start = text.index("private var chessBoard: some View {", game_start)
 game_view = text[game_start:board_start]
 layout_requirements = {
     "fixed in-game viewport": "GeometryReader { proxy in",
-    "height-aware board sizing": "proxy.size.height - reservedHeight",
-    "reserved space for clocks, status and controls": "? 330 : 280",
+    "large height-aware board sizing": "proxy.size.height - 176",
+    "compact player clocks below board": "HStack(spacing: 7)",
     "explicit square board frame": ".frame(width: boardSide, height: boardSide)",
     "clipped fixed layout": ".clipped()",
 }
