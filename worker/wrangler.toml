@@ -1,0 +1,11 @@
+name = "schoolplanner-ai-proxy"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# OpenAI-compatible HTTPS endpoint. Replace with the endpoint from your AI provider.
+UPSTREAM_URL = "https://api.openai.com/v1/chat/completions"
+# Must match the model available to your provider account.
+UPSTREAM_MODEL = "gpt-4o-mini"
+# Optional comma-separated browser origins. Native iOS requests do not send Origin.
+# ALLOWED_ORIGINS = "https://your-site.example"

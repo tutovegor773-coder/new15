@@ -1001,95 +1001,39 @@ private struct LearningPlanet: Identifiable {
     let color: UIColor
     let diameterValue: Double
     let orbitalPeriodDays: Double
-    let gravity: String
-    let dayLength: String
-    let temperature: String
-    let moons: String
-    let atmosphere: String
-    let mass: String
-    let axialTilt: String
-    let composition: String
-    let magneticField: String
 }
 
 private enum SolarSystemSceneFactory {
     static let shared = make()
     private static let orbitPeriods: [TimeInterval] = [9, 13, 17, 22, 31, 40, 50, 60]
 
-    private static func surfaceTexture(_ index: Int) -> UIImage {
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 768, height: 384))
-        return renderer.image { context in
-            let cg = context.cgContext
-            let bases: [UIColor] = [
-                UIColor(red: 0.43, green: 0.39, blue: 0.34, alpha: 1),
-                UIColor(red: 0.70, green: 0.48, blue: 0.30, alpha: 1),
-                UIColor(red: 0.025, green: 0.18, blue: 0.48, alpha: 1),
-                UIColor(red: 0.48, green: 0.16, blue: 0.09, alpha: 1),
-                UIColor(red: 0.62, green: 0.48, blue: 0.31, alpha: 1),
-                UIColor(red: 0.68, green: 0.58, blue: 0.40, alpha: 1),
-                UIColor(red: 0.20, green: 0.55, blue: 0.62, alpha: 1),
-                UIColor(red: 0.06, green: 0.18, blue: 0.55, alpha: 1)
-            ]
-            bases[index].setFill()
-            cg.fill(CGRect(x: 0, y: 0, width: 768, height: 384))
-            if index == 2 {
-                let land = UIColor(red: 0.18, green: 0.43, blue: 0.22, alpha: 1)
-                for rect in [CGRect(x: 70, y: 80, width: 190, height: 115), CGRect(x: 285, y: 45, width: 125, height: 90), CGRect(x: 445, y: 145, width: 220, height: 130), CGRect(x: 205, y: 245, width: 105, height: 62)] {
-                    land.setFill()
-                    UIBezierPath(ovalIn: rect).fill()
-                }
-                UIColor.white.withAlphaComponent(0.72).setFill()
-                cg.fill(CGRect(x: 0, y: 0, width: 768, height: 13))
-                cg.fill(CGRect(x: 0, y: 371, width: 768, height: 13))
-            } else if index == 4 || index == 5 || index == 7 {
-                let colors: [UIColor] = index == 4
-                    ? [UIColor(red: 0.83, green: 0.68, blue: 0.49, alpha: 1), UIColor(red: 0.45, green: 0.29, blue: 0.20, alpha: 1), UIColor(red: 0.91, green: 0.78, blue: 0.59, alpha: 1)]
-                    : index == 5
-                        ? [UIColor(red: 0.85, green: 0.76, blue: 0.59, alpha: 1), UIColor(red: 0.48, green: 0.39, blue: 0.29, alpha: 1), UIColor(red: 0.94, green: 0.85, blue: 0.68, alpha: 1)]
-                        : [UIColor(red: 0.10, green: 0.28, blue: 0.72, alpha: 1), UIColor(red: 0.22, green: 0.50, blue: 0.85, alpha: 1)]
-                for band in 0..<18 {
-                    colors[band % colors.count].withAlphaComponent(0.62).setFill()
-                    cg.fill(CGRect(x: 0, y: CGFloat(band) * 22, width: 768, height: 13 + CGFloat((band * 7) % 8)))
-                }
-                if index == 4 {
-                    UIColor(red: 0.68, green: 0.22, blue: 0.13, alpha: 0.95).setFill()
-                    UIBezierPath(ovalIn: CGRect(x: 485, y: 165, width: 94, height: 44)).fill()
-                }
-            } else {
-                for n in 0..<95 {
-                    let x = CGFloat((n * 83 + index * 29) % 768)
-                    let y = CGFloat((n * 47 + index * 61) % 384)
-                    let d = CGFloat(2 + n % 5)
-                    UIColor.white.withAlphaComponent(0.08 + CGFloat(n % 4) * 0.035).setFill()
-                    UIBezierPath(ovalIn: CGRect(x: x, y: y, width: d, height: d)).fill()
-                }
-            }
-        }
-    }
-
     static func make() -> SCNScene {
         let scene = SCNScene()
-        scene.background.contents = UIColor(red: 0.004, green: 0.008, blue: 0.025, alpha: 1)
-        scene.lightingEnvironment.intensity = 0.45
+        scene.background.contents = UIColor(red: 0.012, green: 0.018, blue: 0.055, alpha: 1)
         let root = scene.rootNode
 
         let sunMaterial = SCNMaterial()
-        sunMaterial.diffuse.contents = UIColor(red: 1, green: 0.48, blue: 0.06, alpha: 1)
-        sunMaterial.emission.contents = UIColor(red: 1, green: 0.25, blue: 0.015, alpha: 1)
-        sunMaterial.roughness.contents = 0.9
-        sunMaterial.lightingModel = .physicallyBased
+        sunMaterial.diffuse.contents = UIColor.systemOrange
+        sunMaterial.emission.contents = UIColor(red: 1.0, green: 0.32, blue: 0.035, alpha: 1)
+        sunMaterial.roughness.contents = 0.8
         let sun = SCNNode(geometry: SCNSphere(radius: 0.78))
         sun.geometry?.materials = [sunMaterial]
         root.addChildNode(sun)
 
-        let data: [(CGFloat, CGFloat, UIColor, TimeInterval)] = [
-            (2.0, 0.13, .gray, 9), (2.7, 0.20, .orange, 13), (3.5, 0.22, .systemBlue, 17),
-            (4.4, 0.17, .systemRed, 22), (5.8, 0.48, .brown, 31), (7.2, 0.40, .systemYellow, 40),
-            (8.5, 0.31, .cyan, 50), (9.7, 0.30, .blue, 60)
+        let planets: [(CGFloat, CGFloat, UIColor, TimeInterval)] = [
+            (2.0, 0.13, UIColor(red: 0.58, green: 0.56, blue: 0.52, alpha: 1), 9),
+            (2.7, 0.20, UIColor(red: 0.86, green: 0.64, blue: 0.36, alpha: 1), 13),
+            (3.5, 0.22, UIColor.systemBlue, 17),
+            (4.4, 0.17, UIColor.systemRed, 22),
+            (5.8, 0.48, UIColor(red: 0.82, green: 0.65, blue: 0.43, alpha: 1), 31),
+            (7.2, 0.40, UIColor(red: 0.78, green: 0.69, blue: 0.48, alpha: 1), 40),
+            (8.5, 0.31, UIColor(red: 0.40, green: 0.78, blue: 0.83, alpha: 1), 50),
+            (9.7, 0.30, UIColor(red: 0.22, green: 0.36, blue: 0.88, alpha: 1), 60)
         ]
-        for (index, item) in data.enumerated() {
-            let orbit = SCNNode(geometry: SCNTorus(ringRadius: item.0, pipeRadius: 0.006))
-            orbit.geometry?.firstMaterial?.diffuse.contents = UIColor.white.withAlphaComponent(0.16)
+
+        for (index, item) in planets.enumerated() {
+            let orbit = SCNNode(geometry: SCNTorus(ringRadius: item.0, pipeRadius: 0.008))
+            orbit.geometry?.firstMaterial?.diffuse.contents = UIColor.white.withAlphaComponent(0.22)
             orbit.eulerAngles.x = .pi / 2
             root.addChildNode(orbit)
 
@@ -1097,50 +1041,37 @@ private enum SolarSystemSceneFactory {
             pivot.name = "orbit-pivot-\(index)"
             root.addChildNode(pivot)
             let material = SCNMaterial()
-            material.diffuse.contents = surfaceTexture(index)
-            material.roughness.contents = 0.78
-            material.metalness.contents = 0.0
-            material.lightingModel = .physicallyBased
-            material.specular.contents = UIColor.white.withAlphaComponent(index == 2 ? 0.42 : 0.12)
+            material.diffuse.contents = item.2
+            material.roughness.contents = 0.72
+            material.metalness.contents = 0.04
             let sphere = SCNNode(geometry: SCNSphere(radius: item.1))
             sphere.name = "planet-\(index)"
             sphere.geometry?.materials = [material]
             sphere.position = SCNVector3(Float(item.0), 0, 0)
-            if index == 6 { sphere.eulerAngles.z = .pi * 0.48 }
             pivot.addChildNode(sphere)
 
-            if index == 2 {
-                let atmosphere = SCNNode(geometry: SCNSphere(radius: item.1 * 1.055))
-                let atmosphereMaterial = SCNMaterial()
-                atmosphereMaterial.diffuse.contents = UIColor.cyan.withAlphaComponent(0.10)
-                atmosphereMaterial.emission.contents = UIColor.cyan.withAlphaComponent(0.12)
-                atmosphereMaterial.transparency = 0.22
-                atmosphereMaterial.isDoubleSided = true
-                atmosphere.geometry?.materials = [atmosphereMaterial]
-                sphere.addChildNode(atmosphere)
-            }
             if index == 5 {
-                for ringIndex in 0..<4 {
-                    let ring = SCNNode(geometry: SCNTorus(ringRadius: CGFloat(0.48 + Double(ringIndex) * 0.095), pipeRadius: ringIndex == 1 ? 0.035 : 0.018))
-                    let ringMaterial = SCNMaterial()
-                    ringMaterial.diffuse.contents = UIColor(red: 0.76, green: 0.68, blue: 0.52, alpha: 0.78 - Double(ringIndex) * 0.10)
-                    ringMaterial.roughness.contents = 0.9
-                    ring.geometry?.materials = [ringMaterial]
-                    ring.position = sphere.position
-                    ring.eulerAngles.x = .pi / 2.7
-                    pivot.addChildNode(ring)
-                }
+                let ringMaterial = SCNMaterial()
+                ringMaterial.diffuse.contents = UIColor(red: 0.77, green: 0.69, blue: 0.53, alpha: 0.75)
+                let ring = SCNNode(geometry: SCNTorus(ringRadius: 0.57, pipeRadius: 0.045))
+                ring.geometry?.materials = [ringMaterial]
+                ring.position = sphere.position
+                ring.eulerAngles.x = .pi / 2.7
+                pivot.addChildNode(ring)
             }
-            pivot.runAction(.repeatForever(SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: item.3)), forKey: "orbit")
+
+            let rotation = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: item.3)
+            pivot.runAction(.repeatForever(rotation))
         }
 
-        for i in 0..<180 {
-            let x = Float((i * 37) % 43 - 21), y = Float((i * 19) % 31 - 15), z = Float((i * 13) % 47 - 23)
-            let radius = CGFloat(i % 11 == 0 ? 0.022 : 0.010)
-            let star = SCNNode(geometry: SCNSphere(radius: radius))
+        for i in 0..<90 {
+            let x = Float((i * 37) % 31 - 15)
+            let y = Float((i * 19) % 23 - 11)
+            let z = Float((i * 13) % 37 - 18)
+            let star = SCNNode(geometry: SCNSphere(radius: 0.012))
             let material = SCNMaterial()
-            material.diffuse.contents = UIColor.white.withAlphaComponent(0.82)
-            material.emission.contents = UIColor.white.withAlphaComponent(0.62)
+            material.diffuse.contents = UIColor.white.withAlphaComponent(0.75)
+            material.emission.contents = UIColor.white.withAlphaComponent(0.55)
             star.geometry?.materials = [material]
             star.position = SCNVector3(x, y, z)
             root.addChildNode(star)
@@ -1149,15 +1080,13 @@ private enum SolarSystemSceneFactory {
         let lightNode = SCNNode()
         let light = SCNLight()
         light.type = .omni
-        light.intensity = 1800
-        light.attenuationStartDistance = 2
-        light.attenuationEndDistance = 28
+        light.intensity = 1150
         lightNode.light = light
+        lightNode.position = SCNVector3(0, 7, 5)
         root.addChildNode(lightNode)
 
         let cameraNode = SCNNode()
         cameraNode.camera = SCNCamera()
-        cameraNode.camera?.fieldOfView = 48
         cameraNode.position = SCNVector3(0, 11, 24)
         cameraNode.constraints = [SCNLookAtConstraint(target: root)]
         root.addChildNode(cameraNode)
@@ -1168,7 +1097,9 @@ private enum SolarSystemSceneFactory {
         for planetIndex in 0..<8 {
             guard let node = shared.rootNode.childNode(withName: "planet-\(planetIndex)", recursively: true),
                   let material = node.geometry?.firstMaterial else { continue }
-            material.emission.contents = planetIndex == index ? UIColor.systemCyan.withAlphaComponent(0.20) : UIColor.black
+            material.emission.contents = planetIndex == index
+                ? UIColor.systemCyan.withAlphaComponent(0.28)
+                : UIColor.black
         }
     }
 
@@ -1178,7 +1109,12 @@ private enum SolarSystemSceneFactory {
             guard let pivot = shared.rootNode.childNode(withName: "orbit-pivot-\(index)", recursively: true) else { continue }
             pivot.removeAction(forKey: "orbit")
             guard !paused else { continue }
-            let rotation = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: orbitPeriods[index] / safeSpeed)
+            let rotation = SCNAction.rotateBy(
+                x: 0,
+                y: CGFloat.pi * 2,
+                z: 0,
+                duration: orbitPeriods[index] / safeSpeed
+            )
             pivot.runAction(.repeatForever(rotation), forKey: "orbit")
         }
     }
@@ -1204,25 +1140,15 @@ struct SolarSystemView: View {
         SpaceMission(id: "perseverance", title: "Perseverance", period: "На Марсе с 2021", detail: "Марсоход исследует геологию Марса и собирает образцы пород для будущих исследовательских программ.")
     ]
     private let planets: [LearningPlanet] = [
-        .init(id: "mercury", name: "Меркурий", diameter: "4 879 км", distance: "57,9 млн км", fact: "Самая близкая к Солнцу планета. Из-за почти отсутствующей атмосферы её поверхность сильно нагревается и остывает.", color: .gray, diameterValue: 4_879, orbitalPeriodDays: 88, gravity: "3,7 м/с²", dayLength: "58,6 земных суток", temperature: "−180…+430 °C", moons: "Нет", atmosphere: "Крайне разреженная экзосфера", mass: "3,30 × 10²³ кг", axialTilt: "0,03°", composition: "Железное ядро и силикатная мантия", magneticField: "Слабое глобальное поле"),
-        .init(id: "venus", name: "Венера", diameter: "12 104 км", distance: "108,2 млн км", fact: "Плотная атмосфера Венеры создаёт мощный парниковый эффект. Средняя температура поверхности выше, чем на Меркурии.", color: .orange, diameterValue: 12_104, orbitalPeriodDays: 225, gravity: "8,87 м/с²", dayLength: "243 земных суток (ретроградное вращение)", temperature: "Около +465 °C", moons: "Нет", atmosphere: "Около 96,5% CO₂; облака серной кислоты", mass: "4,87 × 10²⁴ кг", axialTilt: "177,4°", composition: "Каменистая мантия и крупное металлическое ядро", magneticField: "Глобального внутреннего поля почти нет"),
-        .init(id: "earth", name: "Земля", diameter: "12 742 км", distance: "149,6 млн км", fact: "На Земле существует большое количество жидкой воды на поверхности и известная нам жизнь.", color: .systemBlue, diameterValue: 12_742, orbitalPeriodDays: 365.25, gravity: "9,81 м/с²", dayLength: "23 ч 56 мин (звёздные сутки)", temperature: "Средняя около +15 °C", moons: "1 — Луна", atmosphere: "Азот и кислород", mass: "5,97 × 10²⁴ кг", axialTilt: "23,4°", composition: "Железное ядро, силикатная мантия и кора", magneticField: "Защищает от части солнечного ветра"),
-        .init(id: "mars", name: "Марс", diameter: "6 779 км", distance: "227,9 млн км", fact: "Марс имеет тонкую атмосферу, полярные шапки и следы древней воды на поверхности.", color: .systemRed, diameterValue: 6_779, orbitalPeriodDays: 687, gravity: "3,71 м/с²", dayLength: "24 ч 37 мин", temperature: "В среднем около −63 °C", moons: "2 — Фобос и Деймос", atmosphere: "Преимущественно CO₂; давление менее 1% земного", mass: "6,42 × 10²³ кг", axialTilt: "25,2°", composition: "Каменистая кора, мантия и металлическое ядро", magneticField: "Глобального поля нет; есть локальные области"),
-        .init(id: "jupiter", name: "Юпитер", diameter: "139 820 км", distance: "778,6 млн км", fact: "Крупнейшая планета Солнечной системы. Юпитер — газовый гигант с мощными атмосферными потоками.", color: .brown, diameterValue: 139_820, orbitalPeriodDays: 4_333, gravity: "24,79 м/с²", dayLength: "Около 9 ч 56 мин", temperature: "Около −110 °C на уровне облаков", moons: "95 известных спутников (число уточняется)", atmosphere: "Водород и гелий; Большое красное пятно — гигантский шторм", mass: "1,90 × 10²⁷ кг", axialTilt: "3,1°", composition: "Газовый гигант; водород переходит в металлическую фазу", magneticField: "Очень мощное магнитное поле"),
-        .init(id: "saturn", name: "Сатурн", diameter: "116 460 км", distance: "1 433,5 млн км", fact: "Сатурн известен системой колец, состоящих преимущественно из частиц водяного льда и пыли.", color: .systemYellow, diameterValue: 116_460, orbitalPeriodDays: 10_759, gravity: "10,44 м/с²", dayLength: "Около 10 ч 33 мин", temperature: "Около −140 °C на уровне облаков", moons: "146 подтверждённых спутников", atmosphere: "Водород и гелий; кольца из льда и каменных частиц", mass: "5,68 × 10²⁶ кг", axialTilt: "26,7°", composition: "Газовый гигант с глубокими слоями водорода и гелия", magneticField: "Есть; ось поля близка к оси вращения"),
-        .init(id: "uranus", name: "Уран", diameter: "50 724 км", distance: "2 872,5 млн км", fact: "Ось вращения Урана сильно наклонена, поэтому планета как будто вращается на боку.", color: .cyan, diameterValue: 50_724, orbitalPeriodDays: 30_687, gravity: "8,69 м/с²", dayLength: "Около 17 ч 14 мин", temperature: "Около −195 °C", moons: "28 известных спутников", atmosphere: "Водород, гелий и метан", mass: "8,68 × 10²⁵ кг", axialTilt: "97,8°", composition: "Ледяной гигант: вода, аммиак и метан в глубине", magneticField: "Наклонённое и смещённое относительно центра поле"),
-        .init(id: "neptune", name: "Нептун", diameter: "49 244 км", distance: "4 495 млн км", fact: "Нептун — далёкий ледяной гигант с очень быстрыми ветрами в атмосфере.", color: .blue, diameterValue: 49_244, orbitalPeriodDays: 60_190, gravity: "11,15 м/с²", dayLength: "Около 16 ч 6 мин", temperature: "Около −200 °C", moons: "16 известных спутников", atmosphere: "Водород, гелий и метан; очень быстрые ветры", mass: "1,02 × 10²⁶ кг", axialTilt: "28,3°", composition: "Ледяной гигант с водно-аммиачно-метановой мантией", magneticField: "Наклонённое и смещённое магнитное поле")
+        .init(id: "mercury", name: "Меркурий", diameter: "4 879 км", distance: "57,9 млн км", fact: "Самая близкая к Солнцу планета. Из-за почти отсутствующей атмосферы её поверхность сильно нагревается и остывает.", color: .gray, diameterValue: 4_879, orbitalPeriodDays: 88),
+        .init(id: "venus", name: "Венера", diameter: "12 104 км", distance: "108,2 млн км", fact: "Плотная атмосфера Венеры создаёт мощный парниковый эффект. Средняя температура поверхности выше, чем на Меркурии.", color: .orange, diameterValue: 12_104, orbitalPeriodDays: 225),
+        .init(id: "earth", name: "Земля", diameter: "12 742 км", distance: "149,6 млн км", fact: "На Земле существует большое количество жидкой воды на поверхности и известная нам жизнь.", color: .systemBlue, diameterValue: 12_742, orbitalPeriodDays: 365.25),
+        .init(id: "mars", name: "Марс", diameter: "6 779 км", distance: "227,9 млн км", fact: "Марс имеет тонкую атмосферу, полярные шапки и следы древней воды на поверхности.", color: .systemRed, diameterValue: 6_779, orbitalPeriodDays: 687),
+        .init(id: "jupiter", name: "Юпитер", diameter: "139 820 км", distance: "778,6 млн км", fact: "Крупнейшая планета Солнечной системы. Юпитер — газовый гигант с мощными атмосферными потоками.", color: .brown, diameterValue: 139_820, orbitalPeriodDays: 4_333),
+        .init(id: "saturn", name: "Сатурн", diameter: "116 460 км", distance: "1 433,5 млн км", fact: "Сатурн известен системой колец, состоящих преимущественно из частиц водяного льда и пыли.", color: .systemYellow, diameterValue: 116_460, orbitalPeriodDays: 10_759),
+        .init(id: "uranus", name: "Уран", diameter: "50 724 км", distance: "2 872,5 млн км", fact: "Ось вращения Урана сильно наклонена, поэтому планета как будто вращается на боку.", color: .cyan, diameterValue: 50_724, orbitalPeriodDays: 30_687),
+        .init(id: "neptune", name: "Нептун", diameter: "49 244 км", distance: "4 495 млн км", fact: "Нептун — далёкий ледяной гигант с очень быстрыми ветрами в атмосфере.", color: .blue, diameterValue: 49_244, orbitalPeriodDays: 60_190)
     ]
-
-    private func factRow(_ title: String, _ value: String, _ icon: String) -> some View {
-        HStack(alignment: .top, spacing: 9) {
-            Image(systemName: icon).foregroundStyle(.cyan).frame(width: 19)
-            Text(title).foregroundStyle(.secondary)
-            Spacer(minLength: 8)
-            Text(value).fontWeight(.semibold).multilineTextAlignment(.trailing)
-        }
-        .font(.caption)
-    }
 
     var body: some View {
         NavigationStack {
@@ -1296,16 +1222,6 @@ struct SolarSystemView: View {
                         }
                         .font(.subheadline)
                         Text(planet.fact).font(.body).foregroundStyle(.secondary)
-                        Divider().overlay(Color.white.opacity(0.12))
-                        factRow("Сила тяжести", planet.gravity, "figure.fall")
-                        factRow("Длительность суток", planet.dayLength, "clock")
-                        factRow("Температура", planet.temperature, "thermometer.medium")
-                        factRow("Спутники", planet.moons, "moon.stars")
-                        factRow("Атмосфера", planet.atmosphere, "wind")
-                        factRow("Масса", planet.mass, "scalemass")
-                        factRow("Наклон оси", planet.axialTilt, "axis.3d")
-                        factRow("Внутреннее строение", planet.composition, "circle.hexagongrid")
-                        factRow("Магнитное поле", planet.magneticField, "magnet")
                     }
                     .padding(16).liquidGlassSurface(cornerRadius: 20, tint: Color(uiColor: planet.color))
 
@@ -1998,11 +1914,9 @@ private enum ChemistryReaction: String, CaseIterable, Identifiable, Equatable, H
     var reactantB: String { self == .water ? "O₂" : "H₂" }
     var product: String { self == .water ? "H₂O" : "NH₃" }
     var equation: String { self == .water ? "2H₂ + O₂ → 2H₂O" : "N₂ + 3H₂ → 2NH₃" }
-    // Коэффициенты совпадают с уравнением, которое показано пользователю:
-    // 2H₂ + O₂ → 2H₂O и N₂ + 3H₂ → 2NH₃.
-    var coefficientA: Double { self == .water ? 2 : 1 }
-    var coefficientB: Double { self == .water ? 1 : 3 }
-    var coefficientProduct: Double { 2 }
+    var coefficientA: Double { 1 }
+    var coefficientB: Double { self == .water ? 0.5 : 3 }
+    var coefficientProduct: Double { self == .water ? 1 : 2 }
     var molarMassA: Double { self == .water ? 2 : 28 }
     var molarMassB: Double { self == .water ? 32 : 2 }
     var molarMassProduct: Double { self == .water ? 18 : 17 }
@@ -2394,15 +2308,9 @@ private enum TutorConfiguration {
     }
 
     static func save(endpoint: String, model: String, key: String) -> Bool {
-        let cleanEndpoint = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanModel = model.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanEndpoint.isEmpty, !cleanModel.isEmpty, !cleanKey.isEmpty else { return false }
-        // Сначала сохраняем секрет; настройки не меняются, если Keychain отклонил запись.
-        guard TutorKeychain.save(cleanKey) else { return false }
-        UserDefaults.standard.set(cleanEndpoint, forKey: "schoolplanner.tutor.endpoint")
-        UserDefaults.standard.set(cleanModel, forKey: "schoolplanner.tutor.model")
-        return true
+        UserDefaults.standard.set(endpoint.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "schoolplanner.tutor.endpoint")
+        UserDefaults.standard.set(model.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "schoolplanner.tutor.model")
+        return TutorKeychain.save(key.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 }
 
@@ -2562,10 +2470,9 @@ private struct TutorConnectionSettingsView: View {
                     TextField("Название модели", text: $model)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    SecureField("Токен доступа Worker", text: $key)
-                    Text("Рекомендуемый вариант SchoolPlanner: укажи адрес своего Cloudflare Worker с путём /v1/chat/completions, имя модели из настроек сервера и токен доступа приложения. Ключ настоящего ИИ-провайдера хранится только на сервере. В поле ниже вводится токен Worker, а не ключ провайдера.")
+                    SecureField("API-ключ", text: $key)
+                    Text("Ключ хранится в системном Keychain. Для публичного сервиса используй собственный защищённый сервер-посредник; не встраивай секреты в исходники приложения.")
                         .font(.caption).foregroundStyle(.secondary)
-                    Link("Инструкция по запуску сервера", destination: URL(string: "https://github.com/tutovegor773-coder/new15/blob/schoolplanner-v12-150-liquid-glass/AI_TUTOR_DEPLOY.md")!)
                     Button {
                         testConnection()
                     } label: {
@@ -2582,63 +2489,33 @@ private struct TutorConnectionSettingsView: View {
                 if let error {
                     Section { Text(error).foregroundStyle(.red) }
                 }
-                Section("Перед сохранением") {
-                    Text("Укажи полный HTTPS-адрес совместимого API, точное имя модели и личный API-ключ. Без этих данных приложение не может отправлять запросы к ИИ. Сохранение не активирует тестовый или встроенный ИИ.")
-                        .font(.caption).foregroundStyle(.secondary)
+                Section {
+                    Button("Сохранить подключение") {
+                        guard let url = URL(string: endpoint),
+                              let scheme = url.scheme?.lowercased(),
+                              let host = url.host, !host.isEmpty,
+                              scheme == "https" || (scheme == "http" && (host == "localhost" || host == "127.0.0.1")) else {
+                            error = "Укажи корректный HTTPS endpoint. HTTP разрешён только для localhost."
+                            return
+                        }
+                        guard !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                              !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                            error = "Нужно заполнить модель и API-ключ."
+                            return
+                        }
+                        guard TutorConfiguration.save(endpoint: endpoint, model: model, key: key) else {
+                            error = "Не удалось сохранить ключ в Keychain."
+                            return
+                        }
+                        dismiss()
+                    }
+                    .disabled(endpoint.isEmpty || model.isEmpty || key.isEmpty)
                 }
             }
             .navigationTitle("Подключение ИИ")
             .navigationBarTitleDisplayMode(.inline)
-            .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Button(action: saveConnection) {
-                    Text("Сохранить подключение")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 13)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.cyan)
-                .disabled(endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
-                          model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
-                          key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 8)
-                .background(.ultraThinMaterial)
-            }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button("Готово") { dismiss() } }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Скрыть клавиатуру") {
-                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                    }
-                }
-            }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Готово") { dismiss() } } }
         }
-    }
-
-    private func saveConnection() {
-        let cleanEndpoint = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanModel = model.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = URL(string: cleanEndpoint),
-              let scheme = url.scheme?.lowercased(),
-              let host = url.host, !host.isEmpty,
-              scheme == "https" || (scheme == "http" && (host == "localhost" || host == "127.0.0.1")) else {
-            error = "Укажи корректный HTTPS endpoint. HTTP разрешён только для localhost."
-            return
-        }
-        guard !cleanModel.isEmpty, !cleanKey.isEmpty else {
-            error = "Нужно заполнить название модели и API-ключ."
-            return
-        }
-        guard TutorConfiguration.save(endpoint: cleanEndpoint, model: cleanModel, key: cleanKey) else {
-            error = "Не удалось сохранить ключ в Keychain."
-            return
-        }
-        dismiss()
     }
 
     private func testConnection() {
@@ -2807,12 +2684,7 @@ private struct TutorPanel: View {
             isSending = false
             synchronizeConversation()
         }
-        .sheet(isPresented: $showSettings) {
-            TutorConnectionSettingsView()
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(28)
-        }
+        .sheet(isPresented: $showSettings) { TutorConnectionSettingsView().presentationDetents([.medium, .large]) }
     }
 
     private func messageBubble(_ message: TutorMessage) -> some View {
