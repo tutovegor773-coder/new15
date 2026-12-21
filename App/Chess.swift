@@ -1612,7 +1612,7 @@ private enum ChessPieceStyle: String, CaseIterable, Identifiable {
     /// Часы, статус и действия собраны в компактную панель под ней.
     private var gameContent: some View {
         GeometryReader { proxy in
-            let boardSide = max(150, min(proxy.size.width - 6, min(620, proxy.size.height - 148)))
+            let boardSide = max(150, min(proxy.size.width - 6, min(620, proxy.size.height - 176)))
 
             VStack(spacing: 7) {
                 chessBoard
