@@ -26,13 +26,14 @@ private struct BrowserHistoryEntry: Codable, Identifiable {
 }
 
 @MainActor
-private final class BrowserTab: ObservableObject, Identifiable {
+final class BrowserTab: ObservableObject, Identifiable {
     let id: UUID
     @Published var webView: WKWebView
     @Published var title: String
     @Published var currentURL: String
     @Published var savedScrollY: CGFloat
     var navigationDelegate: BrowserNavigationDelegate?
+    @Published var pageContext: TutorPageContext?
     var isLoaded = false
 
     init(id: UUID = UUID(), title: String = "Новая вкладка", url: String = "about:blank", scrollY: CGFloat = 0) {
@@ -234,6 +235,7 @@ private final class BrowserNavigationDelegate: NSObject, WKNavigationDelegate, W
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard let tab, let url = webView.url else { return }
         store?.recordNavigation(for: tab, url: url, title: webView.title)
+        tab.capturePageContext()
         let y = max(0, tab.savedScrollY)
         if y > 0 {
             webView.evaluateJavaScript("window.scrollTo(0, \(Int(y)));", completionHandler: nil)
@@ -327,7 +329,10 @@ private struct BrowserView: View {
                 }
                 Divider()
                 if let tab = browser.selectedTab {
-                    BrowserWebView(tab: tab).id(tab.id)
+                    ZStack(alignment: .bottomTrailing) {
+                        BrowserWebView(tab: tab).id(tab.id)
+                        BrowserTutorOverlay(tab: tab)
+                    }
                 } else {
                     ContentUnavailableView("Нет открытых вкладок", systemImage: "safari")
                 }

@@ -155,6 +155,21 @@ struct MoreHomeView: View {
                         MoreFeatureTile(title: "Материалы ФИПИ", subtitle: "Демоверсии и банки", icon: "books.vertical.fill", tint: .red, animate: iconsAnimated) {
                             FIPIStudyResourcesView()
                         }
+                        MoreFeatureTile(title: "Карточки", subtitle: "Запоминание и интервальное повторение", icon: "rectangle.on.rectangle.fill", tint: .cyan, animate: iconsAnimated) {
+                            FlashcardsHomeView()
+                        }
+                        MoreFeatureTile(title: "Аналитика знаний", subtitle: "Результаты и точность ответов", icon: "chart.xyaxis.line", tint: .purple, animate: iconsAnimated) {
+                            StudyAnalyticsView()
+                        }
+                        MoreFeatureTile(title: "Космос", subtitle: "Интерактивная Солнечная система", icon: "planet", tint: .indigo, animate: iconsAnimated) {
+                            SolarSystemView()
+                        }
+                        MoreFeatureTile(title: "Виртуальная лаборатория", subtitle: "Модели законов физики", icon: "atom", tint: .teal, animate: iconsAnimated) {
+                            PhysicsLabView()
+                        }
+                        MoreFeatureTile(title: "Достижения", subtitle: "Личный прогресс без штрафов", icon: "rosette", tint: .orange, animate: iconsAnimated) {
+                            LearningAchievementsView()
+                        }
                     }
                 }
                 .padding(16)
