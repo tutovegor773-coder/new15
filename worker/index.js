@@ -69,7 +69,12 @@ export default {
     if (!payload.messages.every(isValidMessage) || !payload.messages.some(message => message.role === "user")) {
       return json({ error: { message: "messages contain an unsupported role or content format" } }, 400, cors);
     }
-    if (JSON.stringify(payload.messages).length > 180_000) {
+    const textContextLength = payload.messages.reduce((total, message) => {
+      if (typeof message.content === "string") return total + message.content.length;
+      return total + message.content.reduce((sum, part) =>
+        sum + (part.type === "text" ? part.text.length : 0), 0);
+    }, 0);
+    if (textContextLength > 180_000) {
       return json({ error: { message: "Conversation context is too long" } }, 413, cors);
     }
 
