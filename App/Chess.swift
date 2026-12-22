@@ -2174,6 +2174,7 @@ private struct ChessSessionSnapshot: Codable {
     @State private var hintComputation: Task<Void, Never>?
     @State private var whiteSeconds = 600
     @State private var blackSeconds = 600
+    @State private var clockRunID = UUID()
     @State private var flagFallen: ChessColor?
     @StateObject private var audio = ChessAudio()
     private var legal: [ChessMove] { legalCache }
@@ -2273,7 +2274,7 @@ private struct ChessSessionSnapshot: Codable {
                     audio.stop()
                 }
             }
-            .task(id: gameStarted) { await runClock() }
+            .task(id: clockRunID) { await runClock() }
             .overlay {
                 if showWelcome && !gameStarted {
                     chessWelcomeToast
@@ -2792,6 +2793,7 @@ private struct ChessSessionSnapshot: Codable {
         withAnimation(.spring(response: 0.52, dampingFraction: 0.88)) {
             gameStarted = true
         }
+        clockRunID = UUID()
         audio.start()
         saveSessionIfNeeded()
         startBotIfNeeded()
@@ -2818,6 +2820,7 @@ private struct ChessSessionSnapshot: Codable {
         blackSeconds = 600
         flagFallen = nil
         showMateAnnouncement = false
+        clockRunID = UUID()
         UserDefaults.standard.removeObject(forKey: "schoolplanner.chess.activeSession.v2")
     }
 
@@ -2884,6 +2887,7 @@ private struct ChessSessionSnapshot: Codable {
         flagFallen = nil
         archivedCurrentGame = false
         gameStarted = true
+        clockRunID = UUID()
         audio.start()
         startBotIfNeeded()
     }
