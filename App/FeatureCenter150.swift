@@ -1345,7 +1345,7 @@ private struct SP150DetailView: View {
                         let leftYear = lhs.0 ?? 0
                         let rightYear = rhs.0 ?? 0
                         return leftYear == rightYear ? lhs.1 < rhs.1 : leftYear < rightYear
-                    }.map(\\.2)
+                    }.map { $0.2 }
                 } else {
                     orderedEntries = entries
                 }
