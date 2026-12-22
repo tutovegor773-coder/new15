@@ -101,8 +101,10 @@ struct ScheduleEngine {
             }
         }
         let reps = data.replacements.filter { cal.isDate($0.date, inSameDayAs: day) }
-        let cancelledNumbers = Set(reps.filter(\.cancelled).map(\.number))
-        var numbers = Set(base.map { $0.number })
+        let baseNumbers = Set(base.map { $0.number })
+        // Отмена сдвигает только реально существовавший в этом расписании урок.
+        let cancelledNumbers = Set(reps.filter { $0.cancelled && baseNumbers.contains($0.number) }.map(\.number))
+        var numbers = baseNumbers
         numbers.formUnion(reps.map { $0.number })
 
         var result: [ResolvedLesson] = []
@@ -152,18 +154,22 @@ struct ScheduleEngine {
     /// на чьё место его поставили. Если расписание дня изменилось и порядок больше не подходит — он игнорируется.
     private func applyManualOrder(_ slots: [ResolvedLesson], day: Date) -> [ResolvedLesson] {
         guard slots.count > 1,
-              let order = data.dayOrders[DayKey.string(day)],
-              order.count == slots.count,
-              Set(order) == Set(slots.map { $0.origNumber }) else { return slots }
+              let order = data.dayOrders[DayKey.string(day)] else { return slots }
+        let activeOriginalNumbers = Set(slots.map { $0.origNumber })
+        // Если один урок отменён, сохраняем ручной порядок остальных; если появились
+        // новые или исчезли другие уроки, устаревший порядок безопасно игнорируется.
+        let activeOrder = order.filter { activeOriginalNumbers.contains($0) }
+        guard activeOrder.count == slots.count,
+              Set(activeOrder) == activeOriginalNumbers else { return slots }
         var byOrig: [Int: ResolvedLesson] = [:]
-        for l in slots { byOrig[l.origNumber] = l }
+        for lesson in slots { byOrig[lesson.origNumber] = lesson }
         var out: [ResolvedLesson] = []
-        for (i, n) in order.enumerated() {
-            guard var l = byOrig[n] else { return slots }
-            l.number = slots[i].number
-            l.start = slots[i].start
-            l.end = slots[i].end
-            out.append(l)
+        for (index, originalNumber) in activeOrder.enumerated() {
+            guard var lesson = byOrig[originalNumber] else { return slots }
+            lesson.number = slots[index].number
+            lesson.start = slots[index].start
+            lesson.end = slots[index].end
+            out.append(lesson)
         }
         return out
     }
