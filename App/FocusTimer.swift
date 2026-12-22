@@ -32,7 +32,7 @@ struct FocusTimerView: View {
         guard let deadline else { return min(max(0, pausedSeconds), preset.seconds) }
         let interval = deadline.timeIntervalSince(date)
         guard interval.isFinite else { return 0 }
-        return min(preset.seconds, max(0, Int(ceil(interval))))
+        return Int(min(Double(preset.seconds), max(0, ceil(interval))))
     }
 
     private func formatted(_ seconds: Int) -> String {
@@ -157,7 +157,7 @@ struct FocusTimerView: View {
             }
             .onAppear {
                 if !presets.indices.contains(selectedPreset) { selectedPreset = 0 }
-                if pausedSeconds < 0 || pausedSeconds > presets.map(\.seconds).max() ?? 3_000 {
+                if pausedSeconds < 0 || pausedSeconds > 3_000 {
                     pausedSeconds = preset.seconds
                 }
                 if !deadlineTimestamp.isFinite || deadlineTimestamp < 0 { deadlineTimestamp = 0 }
