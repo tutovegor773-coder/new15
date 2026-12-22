@@ -76,56 +76,166 @@ private struct SP150ExpressionEvaluator {
     }
 }
 
-private enum SP150LinearEquation {
-    private static func form(_ source: String) -> (coefficient: Double, constant: Double)? {
-        let chars = Array(source.lowercased().filter { !$0.isWhitespace })
-        guard !chars.isEmpty else { return nil }
-        var index = 0
-        var sign = 1.0
-        var coefficient = 0.0
-        var constant = 0.0
-        while index < chars.count {
-            if chars[index] == "+" { sign = 1; index += 1; continue }
-            if chars[index] == "-" { sign = -1; index += 1; continue }
-            let start = index
-            var hasDigit = false
-            while index < chars.count && (chars[index].isNumber || chars[index] == ".") {
-                hasDigit = hasDigit || chars[index].isNumber
-                index += 1
-            }
-            let number = hasDigit ? Double(String(chars[start..<index])) : nil
-            guard index < chars.count || number != nil else { return nil }
-            if index < chars.count && chars[index] == "x" {
-                coefficient += sign * (number ?? 1)
-                index += 1
-            } else if let number {
-                constant += sign * number
+private struct SP150LinearValue {
+    var x: Double
+    var constant: Double
+
+    var isConstant: Bool { abs(x) < 1e-12 }
+}
+
+private struct SP150LinearParser {
+    private let characters: [Character]
+    private var index = 0
+
+    init(_ source: String) {
+        let normalized = source.lowercased()
+            .replacingOccurrences(of: "×", with: "*")
+            .replacingOccurrences(of: "·", with: "*")
+            .replacingOccurrences(of: "−", with: "-")
+            .replacingOccurrences(of: "–", with: "-")
+            .replacingOccurrences(of: ",", with: ".")
+            .filter { !$0.isWhitespace }
+        characters = Array(normalized)
+    }
+
+    mutating func parse() -> SP150LinearValue? {
+        guard let value = parseExpression() else { return nil }
+        skipSpaces()
+        return index == characters.count &&
+            value.x.isFinite && value.constant.isFinite ? value : nil
+    }
+
+    private mutating func parseExpression() -> SP150LinearValue? {
+        guard var value = parseTerm() else { return nil }
+        while true {
+            skipSpaces()
+            if consume("+") {
+                guard let rhs = parseTerm() else { return nil }
+                value.x += rhs.x
+                value.constant += rhs.constant
+            } else if consume("-") {
+                guard let rhs = parseTerm() else { return nil }
+                value.x -= rhs.x
+                value.constant -= rhs.constant
             } else {
-                return nil
+                return value
             }
-            sign = 1
         }
-        return (coefficient, constant)
+    }
+
+    private mutating func parseTerm() -> SP150LinearValue? {
+        guard var value = parseFactor() else { return nil }
+        while true {
+            skipSpaces()
+            if consume("*") {
+                guard let rhs = parseFactor(), let product = multiply(value, rhs) else { return nil }
+                value = product
+            } else if consume("/") {
+                guard let rhs = parseFactor(), rhs.isConstant, abs(rhs.constant) > 1e-12 else { return nil }
+                value.x /= rhs.constant
+                value.constant /= rhs.constant
+            } else if beginsImplicitFactor {
+                guard let rhs = parseFactor(), let product = multiply(value, rhs) else { return nil }
+                value = product
+            } else {
+                return value
+            }
+        }
+    }
+
+    private mutating func parseFactor() -> SP150LinearValue? {
+        skipSpaces()
+        if consume("+") { return parseFactor() }
+        if consume("-") {
+            guard var value = parseFactor() else { return nil }
+            value.x = -value.x
+            value.constant = -value.constant
+            return value
+        }
+        if consume("(") {
+            guard let value = parseExpression(), consume(")") else { return nil }
+            return value
+        }
+        if consume("x") { return SP150LinearValue(x: 1, constant: 0) }
+
+        let start = index
+        var sawDigit = false
+        while let character = current, character.isNumber || character == "." {
+            if character.isNumber { sawDigit = true }
+            index += 1
+        }
+        guard sawDigit, let number = Double(String(characters[start..<index])), number.isFinite else { return nil }
+        return SP150LinearValue(x: 0, constant: number)
+    }
+
+    private func multiply(_ lhs: SP150LinearValue, _ rhs: SP150LinearValue) -> SP150LinearValue? {
+        // Произведение двух выражений с x уже не является линейным.
+        guard lhs.isConstant || rhs.isConstant else { return nil }
+        return SP150LinearValue(
+            x: lhs.x * rhs.constant + rhs.x * lhs.constant,
+            constant: lhs.constant * rhs.constant
+        )
+    }
+
+    private var beginsImplicitFactor: Bool {
+        guard let character = current else { return false }
+        return character == "x" || character == "(" || character.isNumber || character == "."
+    }
+
+    private var current: Character? {
+        characters.indices.contains(index) ? characters[index] : nil
+    }
+
+    private mutating func skipSpaces() {
+        while let character = current, character.isWhitespace { index += 1 }
+    }
+
+    @discardableResult
+    private mutating func consume(_ character: Character) -> Bool {
+        skipSpaces()
+        guard current == character else { return false }
+        index += 1
+        return true
+    }
+}
+
+private enum SP150LinearEquation {
+    private static func formatted(_ value: Double) -> String {
+        String(format: "%.6g", value)
     }
 
     static func solve(_ equation: String) -> String? {
         let parts = equation.split(separator: "=", omittingEmptySubsequences: false)
-        guard parts.count == 2,
-              let left = form(String(parts[0])),
-              let right = form(String(parts[1])) else { return nil }
-        let coefficient = left.coefficient - right.coefficient
+        guard parts.count == 2 else { return nil }
+        var leftParser = SP150LinearParser(String(parts[0]))
+        var rightParser = SP150LinearParser(String(parts[1]))
+        guard let left = leftParser.parse(), let right = rightParser.parse() else { return nil }
+
+        let coefficient = left.x - right.x
         let constant = right.constant - left.constant
         guard abs(coefficient) > 1e-12 else {
-            return abs(constant) < 1e-12 ? "Уравнение имеет бесконечно много решений." : "Уравнение не имеет решений."
+            return abs(constant) < 1e-12
+                ? "Уравнение верно при любом значении x: получилось тождество."
+                : "Уравнение не имеет решений: после упрощения получено противоречие."
         }
-        let x = constant / coefficient
-        guard x.isFinite else { return nil }
+        let answer = constant / coefficient
+        guard answer.isFinite else { return nil }
+
         return """
-        Приведём подобные:
-        (\(left.coefficient) − \(right.coefficient))x = \(right.constant) − \(left.constant)
-        \(coefficient)x = \(constant)
-        x = \(constant) / \(coefficient)
-        **Ответ: x = \(String(format: "%.6g", x))**
+        ЛИНЕЙНОЕ УРАВНЕНИЕ · ПОШАГОВО
+
+        Левая часть: (formatted(left.x))x + (formatted(left.constant))
+        Правая часть: (formatted(right.x))x + (formatted(right.constant))
+
+        Переносим слагаемые с x влево, числа — вправо:
+        ((formatted(left.x)) − (formatted(right.x)))x = (formatted(right.constant)) − (formatted(left.constant))
+        (formatted(coefficient))x = (formatted(constant))
+
+        Делим обе части на коэффициент при x:
+        x = (formatted(constant)) / (formatted(coefficient))
+        **Ответ: x = (formatted(answer))**
+
+        Проверка: подставь найденное значение в исходное уравнение и сравни обе части.
         """
     }
 }
