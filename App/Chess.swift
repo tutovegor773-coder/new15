@@ -481,15 +481,68 @@ private enum ChessEngine {
 
     private static func search(_ position: ChessPosition, depth: Int, alpha: Int, beta: Int, nodes: inout Int, budget: Int) -> Int {
         nodes += 1
-        if Task.isCancelled || nodes >= budget || depth <= 0 { return evaluate(position) }
-        let moves = ordered(position.legalMoves(), in: position)
-        if moves.isEmpty { return position.inCheck(position.turn) ? -25_000 - depth : 0 }
+        if Task.isCancelled { return evaluate(position) }
+        let legalMoves = position.legalMoves()
+        if legalMoves.isEmpty {
+            return position.inCheck(position.turn) ? -25_000 - max(0, depth) : 0
+        }
+        if depth <= 0 || nodes >= budget {
+            return quiescence(position, legalMoves: legalMoves, alpha: alpha, beta: beta,
+                              nodes: &nodes, budget: budget, remaining: 3)
+        }
+
         var best = alpha
-        for move in moves {
+        for move in ordered(legalMoves, in: position) {
             if Task.isCancelled { break }
-            let score = -search(position.applying(move), depth: depth - 1, alpha: -beta, beta: -best, nodes: &nodes, budget: budget)
+            let score = -search(position.applying(move), depth: depth - 1,
+                                alpha: -beta, beta: -best, nodes: &nodes, budget: budget)
             if score > best { best = score }
             if best >= beta || nodes >= budget { break }
+        }
+        return best
+    }
+
+    /// Тактическое продолжение на границе глубины: учитывает взятия, превращения
+    /// и обязательные ответы на шах, чтобы не обрывать расчёт прямо посреди размена.
+    private static func quiescence(
+        _ position: ChessPosition,
+        legalMoves: [ChessMove],
+        alpha: Int,
+        beta: Int,
+        nodes: inout Int,
+        budget: Int,
+        remaining: Int
+    ) -> Int {
+        if legalMoves.isEmpty {
+            return position.inCheck(position.turn) ? -25_000 : 0
+        }
+        if Task.isCancelled { return evaluate(position) }
+        let inCheck = position.inCheck(position.turn)
+        if remaining <= 0 || nodes >= budget { return evaluate(position) }
+
+        var best = alpha
+        let candidates: [ChessMove]
+        if inCheck {
+            candidates = ordered(legalMoves, in: position)
+        } else {
+            let standPat = evaluate(position)
+            if standPat >= beta { return beta }
+            best = max(best, standPat)
+            candidates = ordered(legalMoves.filter {
+                position.board[$0.to] != nil || $0.enPassant || $0.promotion != nil
+            }, in: position)
+            if candidates.isEmpty { return best }
+        }
+
+        for move in candidates {
+            if Task.isCancelled || nodes >= budget { break }
+            let next = position.applying(move)
+            nodes += 1
+            let replies = next.legalMoves()
+            let score = -quiescence(next, legalMoves: replies, alpha: -beta, beta: -best,
+                                    nodes: &nodes, budget: budget, remaining: remaining - 1)
+            if score > best { best = score }
+            if best >= beta { break }
         }
         return best
     }
