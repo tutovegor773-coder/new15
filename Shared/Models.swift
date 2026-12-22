@@ -329,7 +329,7 @@ struct Note: Codable, Identifiable, Hashable {
         self.kind = kind
         self.priority = priority
         self.reminderEnabled = reminderEnabled
-        self.estimatedMinutes = max(5, estimatedMinutes)
+        self.estimatedMinutes = min(600, max(5, estimatedMinutes))
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -349,7 +349,7 @@ struct Note: Codable, Identifiable, Hashable {
         kind = try c.decodeIfPresent(NoteKind.self, forKey: .kind) ?? .homework
         priority = try c.decodeIfPresent(NotePriority.self, forKey: .priority) ?? .normal
         reminderEnabled = try c.decodeIfPresent(Bool.self, forKey: .reminderEnabled) ?? false
-        estimatedMinutes = max(5, try c.decodeIfPresent(Int.self, forKey: .estimatedMinutes) ?? 30)
+        estimatedMinutes = min(600, max(5, try c.decodeIfPresent(Int.self, forKey: .estimatedMinutes) ?? 30))
     }
 
     func encode(to encoder: Encoder) throws {
