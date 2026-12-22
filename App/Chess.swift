@@ -1693,6 +1693,34 @@ private struct ChessReplayView: View {
                 .liquidGlassSurface(cornerRadius: 18, tint: .purple)
 
                 VStack(alignment: .leading, spacing: 9) {
+                    HStack {
+                        Text("Качество ходов").font(.headline)
+                        Spacer()
+                        Button {
+                            analyzeWholeGame()
+                        } label: {
+                            if isReviewingWholeGame { ProgressView() }
+                            else { Label("Проверить партию", systemImage: "chart.bar.xaxis") }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.cyan)
+                        .disabled(isReviewingWholeGame || game.positions.count < 2)
+                    }
+                    Text("Движок сравнивает каждый сыгранный ход с найденным им сильнейшим продолжением и оценивает потерю преимущества. Анализ ограничен глубиной встроенного движка.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    if let moveQualityReport {
+                        Text(moveQualityReport)
+                            .font(.subheadline)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(11)
+                            .background(Color.cyan.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                    }
+                }
+                .padding(15)
+                .liquidGlassSurface(cornerRadius: 18, tint: .cyan)
+
+                VStack(alignment: .leading, spacing: 9) {
                     Text("Материальный баланс").font(.headline)
                     Chart(materialPoints) { item in
                         RuleMark(y: .value("Равный материал", 0.0))
