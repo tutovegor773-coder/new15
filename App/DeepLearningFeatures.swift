@@ -21,8 +21,23 @@ final class PlannerPlusStore: ObservableObject {
     private init() {
         if let data = UserDefaults.standard.data(forKey: key),
            let decoded = try? JSONDecoder().decode([PlannerPlusTask].self, from: data) {
-            tasks = decoded
+            var seen = Set<UUID>()
+            tasks = decoded.compactMap { stored in
+                guard let task = Self.normalized(stored), seen.insert(task.id).inserted else { return nil }
+                return task
+            }.prefix(500).map { $0 }
         }
+    }
+
+    private static func normalized(_ task: PlannerPlusTask) -> PlannerPlusTask? {
+        var result = task
+        result.title = task.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !result.title.isEmpty else { return nil }
+        result.subject = task.subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        result.minutes = min(600, max(5, task.minutes))
+        result.priority = min(3, max(1, task.priority))
+        if !task.dueDate.timeIntervalSince1970.isFinite { result.dueDate = Date() }
+        return result
     }
 
     var openTasks: [PlannerPlusTask] { tasks.filter { !$0.isDone }.sorted { a, b in
@@ -39,10 +54,10 @@ final class PlannerPlusStore: ObservableObject {
     var plannedMinutes: Int { openTasks.reduce(0) { $0 + $1.minutes } }
 
     func add(title: String, subject: String, dueDate: Date, minutes: Int, priority: Int) {
-        let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty else { return }
-        let task = PlannerPlusTask(title: clean, subject: subject, dueDate: dueDate,
-                                   minutes: min(600, max(5, minutes)), priority: priority)
+        guard tasks.count < 500 else { return }
+        let candidate = PlannerPlusTask(title: title, subject: subject, dueDate: dueDate,
+                                         minutes: minutes, priority: priority)
+        guard let task = Self.normalized(candidate) else { return }
         tasks.append(task)
         save()
         Notifier.schedulePlannerTask(id: task.id, title: task.title, dueDate: task.dueDate, isDone: false)
@@ -50,13 +65,14 @@ final class PlannerPlusStore: ObservableObject {
 
     func update(_ task: PlannerPlusTask, title: String, subject: String, dueDate: Date, minutes: Int, priority: Int) {
         guard let index = tasks.firstIndex(where: { $0.id == task.id }) else { return }
-        let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty else { return }
-        tasks[index].title = clean
-        tasks[index].subject = subject
-        tasks[index].dueDate = dueDate
-        tasks[index].minutes = min(600, max(5, minutes))
-        tasks[index].priority = min(3, max(1, priority))
+        var candidate = tasks[index]
+        candidate.title = title
+        candidate.subject = subject
+        candidate.dueDate = dueDate
+        candidate.minutes = minutes
+        candidate.priority = priority
+        guard let normalized = Self.normalized(candidate) else { return }
+        tasks[index] = normalized
         save()
         Notifier.schedulePlannerTask(id: tasks[index].id, title: tasks[index].title,
                                      dueDate: tasks[index].dueDate, isDone: tasks[index].isDone)
