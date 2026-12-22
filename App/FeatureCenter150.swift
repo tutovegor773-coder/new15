@@ -6,7 +6,13 @@ private struct SP150ExpressionEvaluator {
     private var index = 0
 
     init(_ expression: String) {
-        characters = Array(expression.replacingOccurrences(of: ",", with: "."))
+        let normalized = expression
+            .replacingOccurrences(of: "×", with: "*")
+            .replacingOccurrences(of: "·", with: "*")
+            .replacingOccurrences(of: "−", with: "-")
+            .replacingOccurrences(of: "–", with: "-")
+            .replacingOccurrences(of: ",", with: ".")
+        characters = Array(normalized)
     }
 
     mutating func evaluate() -> Double? {
@@ -39,6 +45,12 @@ private struct SP150ExpressionEvaluator {
             } else {
                 value *= rhs
             }
+            guard value.isFinite else { return nil }
+        }
+        // Допускаем короткую запись умножения на скобочное выражение: 2(3 + 4).
+        while current == "(" {
+            guard let rhs = parseUnary() else { return nil }
+            value *= rhs
             guard value.isFinite else { return nil }
         }
     }
@@ -1203,7 +1215,7 @@ private struct SP150DetailView: View {
                 if let result = parser.evaluate() {
                     toolOutput = "Результат: \(a) = \(result)\n\nВыражение разобрано с соблюдением приоритета действий: скобки, умножение/деление, сложение/вычитание."
                 } else {
-                    toolOutput = "Не удалось разобрать выражение. Используй числа, десятичную точку или запятую, +, −, *, / и скобки. Деление на ноль и нечисловые результаты не допускаются."
+                    toolOutput = "Не удалось разобрать выражение. Используй числа, десятичную точку или запятую, +, −, *, /, степень ^ и скобки. Допускается запись 2(3+4). Деление на ноль и нечисловые результаты не допускаются."
                 }
             } else if item.title.localizedCaseInsensitiveContains("дроб") {
                 let parts = a.split(separator: "/", omittingEmptySubsequences: false)
