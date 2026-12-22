@@ -46,6 +46,18 @@ final class PlannerPlusStore: ObservableObject {
         save()
     }
 
+    func update(_ task: PlannerPlusTask, title: String, subject: String, dueDate: Date, minutes: Int, priority: Int) {
+        guard let index = tasks.firstIndex(where: { $0.id == task.id }) else { return }
+        let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        tasks[index].title = clean
+        tasks[index].subject = subject
+        tasks[index].dueDate = dueDate
+        tasks[index].minutes = min(600, max(5, minutes))
+        tasks[index].priority = min(3, max(1, priority))
+        save()
+    }
+
     func toggle(_ task: PlannerPlusTask) {
         guard let i = tasks.firstIndex(where: { $0.id == task.id }) else { return }
         tasks[i].isDone.toggle()
@@ -65,6 +77,7 @@ final class PlannerPlusStore: ObservableObject {
 struct PlannerPlusView: View {
     @StateObject private var store = PlannerPlusStore.shared
     @State private var showAdd = false
+    @State private var editingTask: PlannerPlusTask?
     @State private var showCompleted = false
     @State private var searchText = ""
 
@@ -117,17 +130,24 @@ struct PlannerPlusView: View {
                                     Image(systemName: task.isDone ? "checkmark.circle.fill" : "circle")
                                         .font(.title2).foregroundStyle(task.isDone ? .green : .cyan)
                                 }.buttonStyle(.plain)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(task.title).font(.headline)
-                                        .strikethrough(task.isDone)
-                                    HStack(spacing: 5) {
+                                Button {
+                                    editingTask = task
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(task.title).font(.headline)
+                                            .strikethrough(task.isDone)
+                                        HStack(spacing: 5) {
                                         Text("\(task.subject) · \(task.minutes) мин · \(task.dueDate.formatted(date: .abbreviated, time: .omitted))")
                                         if !task.isDone && task.dueDate < Calendar.current.startOfDay(for: Date()) {
                                             Text("Просрочено").foregroundStyle(.orange).fontWeight(.semibold)
                                         }
+                                        }
+                                        .font(.caption).foregroundStyle(.secondary)
                                     }
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
                                 }
+                                .buttonStyle(.plain)
                                 Spacer()
                                 Text(task.priority == 3 ? "Высокий" : task.priority == 2 ? "Средний" : "Обычный")
                                     .font(.caption2.weight(.semibold))
@@ -162,6 +182,11 @@ struct PlannerPlusView: View {
             .sheet(isPresented: $showAdd) { PlannerPlusComposer { title, subject, date, minutes, priority in
                 store.add(title: title, subject: subject, dueDate: date, minutes: minutes, priority: priority)
             }}
+            .sheet(item: $editingTask) { task in
+                PlannerPlusEditSheet(task: task) { title, subject, date, minutes, priority in
+                    store.update(task, title: title, subject: subject, dueDate: date, minutes: minutes, priority: priority)
+                }
+            }
         }
     }
 
@@ -207,6 +232,62 @@ private struct PlannerPlusComposer: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Сохранить") { onSave(title, subject, date, minutes, priority); dismiss() }
                         .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+    }
+}
+
+private struct PlannerPlusEditSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let task: PlannerPlusTask
+    let onSave: (String, String, Date, Int, Int) -> Void
+    @State private var title: String
+    @State private var subject: String
+    @State private var date: Date
+    @State private var minutes: Int
+    @State private var priority: Int
+
+    init(task: PlannerPlusTask, onSave: @escaping (String, String, Date, Int, Int) -> Void) {
+        self.task = task
+        self.onSave = onSave
+        _title = State(initialValue: task.title)
+        _subject = State(initialValue: task.subject)
+        _date = State(initialValue: task.dueDate)
+        _minutes = State(initialValue: task.minutes)
+        _priority = State(initialValue: task.priority)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Задача") {
+                    TextField("Название", text: $title)
+                    Picker("Предмет / категория", selection: $subject) {
+                        ForEach(["Домашнее задание", "Математика", "Физика", "История", "Английский", "Подготовка к экзамену", "Личное"], id: \.self) { Text($0) }
+                    }
+                }
+                Section("План") {
+                    DatePicker("Срок", selection: $date, displayedComponents: .date)
+                    Stepper("Длительность: \(minutes) мин", value: $minutes, in: 5...300, step: 5)
+                    Picker("Приоритет", selection: $priority) {
+                        Text("Обычный").tag(1)
+                        Text("Средний").tag(2)
+                        Text("Высокий").tag(3)
+                    }
+                }
+            }
+            .navigationTitle("Изменить задачу")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Отмена") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Сохранить") {
+                        onSave(title, subject, date, minutes, priority)
+                        dismiss()
+                    }
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
         }
