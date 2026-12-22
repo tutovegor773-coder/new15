@@ -178,9 +178,11 @@ struct PlannerPlusView: View {
             .navigationTitle("Планировщик задач")
             .toolbar { ToolbarItem(placement: .topBarTrailing) {
                 Button { showAdd = true } label: { Image(systemName: "plus") }
-            }}
-            .sheet(isPresented: $showAdd) { PlannerPlusComposer { title, subject, date, minutes, priority in
-                store.add(title: title, subject: subject, dueDate: date, minutes: minutes, priority: priority)
+                    .sheet(isPresented: $showAdd) {
+                        PlannerPlusComposer { title, subject, date, minutes, priority in
+                            store.add(title: title, subject: subject, dueDate: date, minutes: minutes, priority: priority)
+                        }
+                    }
             }}
             .sheet(item: $editingTask) { task in
                 PlannerPlusEditSheet(task: task) { title, subject, date, minutes, priority in
