@@ -2015,6 +2015,17 @@ struct ChessTacticsView: View {
 
 // MARK: - Экран шахмат
 
+private struct ChessSessionSnapshot: Codable {
+    var positions: [String]
+    var moves: [String]
+    var playerColor: Int
+    var difficulty: Int
+    var theme: String
+    var pieceStyle: String
+    var whiteSeconds: Int
+    var blackSeconds: Int
+}
+
 @MainActor struct ChessHomeView: View {
     var isActive: Bool = false
     @Environment(\.scenePhase) private var scenePhase
@@ -2126,6 +2137,9 @@ struct ChessTacticsView: View {
             }
             .onAppear {
                 if isActive { showChessWelcome(); audio.start() }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { saveSessionIfNeeded() }
             }
             .onChange(of: isActive) { _, active in
                 if active { showChessWelcome(); audio.start() }
@@ -2375,6 +2389,19 @@ struct ChessTacticsView: View {
                         Toggle(isOn: $audio.soundsEnabled) { Label("Звуки", systemImage: "waveform") }
                     }
                     .font(.caption.weight(.medium))
+
+                    if UserDefaults.standard.data(forKey: "schoolplanner.chess.activeSession.v2") != nil {
+                        Button(action: resumeSavedSession) {
+                            Label("Продолжить сохранённую партию", systemImage: "arrow.uturn.forward")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .foregroundStyle(.white)
+                                .background(Color.cyan.opacity(0.16), in: Capsule())
+                                .overlay(Capsule().stroke(Color.cyan.opacity(0.35), lineWidth: 1))
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
+                    }
 
                     Button(action: startGame) {
                         HStack(spacing: 11) {
@@ -2655,6 +2682,7 @@ struct ChessTacticsView: View {
         )
         gameArchive.save(game)
         archivedCurrentGame = true
+        UserDefaults.standard.removeObject(forKey: "schoolplanner.chess.activeSession.v2")
     }
 
     private func startGame() {
@@ -2663,6 +2691,7 @@ struct ChessTacticsView: View {
             gameStarted = true
         }
         audio.start()
+        saveSessionIfNeeded()
         startBotIfNeeded()
     }
 
@@ -2687,6 +2716,7 @@ struct ChessTacticsView: View {
         blackSeconds = 600
         flagFallen = nil
         showMateAnnouncement = false
+        UserDefaults.standard.removeObject(forKey: "schoolplanner.chess.activeSession.v2")
     }
 
     private func resetAndContinue() {
@@ -2701,10 +2731,59 @@ struct ChessTacticsView: View {
         hintComputation?.cancel()
         hintComputation = nil
         thinking = false
+        saveSessionIfNeeded()
         gameStarted = false
         promotionChoices = []
         showMateAnnouncement = false
         audio.start()
+    }
+
+    private func saveSessionIfNeeded() {
+        guard gameStarted, !gameOver, history.count > 1 else { return }
+        let snapshot = ChessSessionSnapshot(
+            positions: history.map(\\.fenString),
+            moves: moveLog,
+            playerColor: playerColor.rawValue,
+            difficulty: difficulty,
+            theme: theme.rawValue,
+            pieceStyle: pieceStyle.rawValue,
+            whiteSeconds: whiteSeconds,
+            blackSeconds: blackSeconds
+        )
+        guard let data = try? JSONEncoder().encode(snapshot) else { return }
+        UserDefaults.standard.set(data, forKey: "schoolplanner.chess.activeSession.v2")
+    }
+
+    private func resumeSavedSession() {
+        guard let data = UserDefaults.standard.data(forKey: "schoolplanner.chess.activeSession.v2"),
+              let snapshot = try? JSONDecoder().decode(ChessSessionSnapshot.self, from: data),
+              !snapshot.positions.isEmpty,
+              let restored = snapshot.positions.compactMap({ ChessPosition(fenString: $0) }).last else { return }
+        let restoredHistory = snapshot.positions.compactMap { ChessPosition(fenString: $0) }
+        guard restoredHistory.count == snapshot.positions.count,
+              restoredHistory.count == snapshot.moves.count + 1 else { return }
+        botTaskID = UUID()
+        botComputation?.cancel()
+        hintComputation?.cancel()
+        history = restoredHistory
+        position = restored
+        legalCache = restored.legalMoves()
+        repetitionKeys = restoredHistory.map(\\.repetitionKey)
+        moveLog = snapshot.moves
+        playerColor = ChessColor(rawValue: snapshot.playerColor) ?? .white
+        difficulty = min(10, max(1, snapshot.difficulty))
+        theme = ChessBoardTheme(rawValue: snapshot.theme) ?? .classic
+        pieceStyle = ChessPieceStyle(rawValue: snapshot.pieceStyle) ?? .ivory
+        whiteSeconds = max(0, snapshot.whiteSeconds)
+        blackSeconds = max(0, snapshot.blackSeconds)
+        selected = nil
+        lastMove = nil
+        hintMove = nil
+        flagFallen = nil
+        archivedCurrentGame = false
+        gameStarted = true
+        audio.start()
+        startBotIfNeeded()
     }
 
     private func tapSquare(_ square: Int) {
@@ -2741,6 +2820,7 @@ struct ChessTacticsView: View {
             promotionChoices = []
         }
         if captured { audio.capture() } else { audio.move() }
+        saveSessionIfNeeded()
         announceCheckmateIfNeeded()
         startBotIfNeeded()
     }
@@ -2779,6 +2859,7 @@ struct ChessTacticsView: View {
                         self.lastMove = move
                     }
                     if captured { self.audio.capture() } else { self.audio.move() }
+                    self.saveSessionIfNeeded()
                     self.announceCheckmateIfNeeded()
                 }
             }
