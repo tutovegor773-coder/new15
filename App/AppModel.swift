@@ -712,37 +712,14 @@ enum Notifier {
     /// Отдельные напоминания расширенного планировщика. Идентификатор стабилен,
     /// поэтому изменение срока заменяет старое уведомление, а завершение отменяет его.
     static func schedulePlannerTask(id: UUID, title: String, dueDate: Date, isDone: Bool) {
-        let center = UNUserNotificationCenter.current()
-        let identifier = "planner-\(id.uuidString)"
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
-        guard !isDone else { return }
-        Task {
-            let settings = await center.notificationSettings()
-            if settings.authorizationStatus == .notDetermined {
-                _ = try? await center.requestAuthorization(options: [.alert, .sound])
-            }
-            let updated = await center.notificationSettings()
-            guard updated.authorizationStatus == .authorized || updated.authorizationStatus == .provisional else { return }
-            let calendar = Calendar.current
-            let dueDay = calendar.startOfDay(for: dueDate)
-            let previousDay = calendar.date(byAdding: .day, value: -1, to: dueDay) ?? dueDay
-            var fire = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: previousDay) ?? previousDay
-            if fire <= Date() {
-                fire = calendar.date(bySettingHour: 8, minute: 0, second: 0, of: dueDay) ?? dueDay
-            }
-            guard fire > Date() else { return }
-            let content = UNMutableNotificationContent()
-            content.title = "Срок учебной задачи"
-            content.body = title.isEmpty ? "Проверь задачу в планировщике SchoolPlanner." : title
-            content.sound = .default
-            let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
-            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
-            try? await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
-        }
+        // Все напоминания расширенного планировщика пересчитываются вместе:
+        // это сохраняет приоритет ближайших задач и не превышает выделенный лимит.
+        reschedulePlannerTasksFromStorageForLaunch()
     }
 
     static func cancelPlannerTask(id: UUID) {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["planner-\(id.uuidString)"])
+        reschedulePlannerTasksFromStorageForLaunch()
     }
 
     static func reschedulePlannerTasksFromStorageForLaunch() {
@@ -753,16 +730,33 @@ enum Notifier {
     /// iOS ограничивает очередь 64 запросами, поэтому задачи получают ограниченный приоритетный слот.
     private static func reschedulePlannerTasksFromStorage(center: UNUserNotificationCenter) {
         let key = "schoolplanner.plannerPlus.tasks.v1"
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let tasks = try? JSONDecoder().decode([PlannerPlusTask].self, from: data) else { return }
+        let tasks: [PlannerPlusTask]
+        if let data = UserDefaults.standard.data(forKey: key),
+           let decoded = try? JSONDecoder().decode([PlannerPlusTask].self, from: data) {
+            tasks = decoded
+        } else {
+            tasks = []
+        }
         let active = tasks.filter { !$0.isDone && $0.dueDate > Calendar.current.startOfDay(for: Date()) }
             .sorted {
                 if $0.priority != $1.priority { return $0.priority > $1.priority }
                 return $0.dueDate < $1.dueDate
             }
-        guard !active.isEmpty else { return }
+        let prioritized = Array(active.prefix(12))
+        let desiredIdentifiers = Set(prioritized.map { "planner-\($0.id.uuidString)" })
 
         Task {
+            // Удаляем устаревшие уведомления, в том числе когда все задачи завершены
+            // или задача выпала из первых 12 по сроку и приоритету.
+            let pending = await center.pendingNotificationRequests()
+            let staleIdentifiers = pending
+                .map(\.identifier)
+                .filter { $0.hasPrefix("planner-") && !desiredIdentifiers.contains($0) }
+            if !staleIdentifiers.isEmpty {
+                center.removePendingNotificationRequests(withIdentifiers: staleIdentifiers)
+            }
+            guard !prioritized.isEmpty else { return }
+
             let settings = await center.notificationSettings()
             var authorization = settings.authorizationStatus
             if authorization == .notDetermined {
@@ -772,7 +766,7 @@ enum Notifier {
             guard authorization == .authorized || authorization == .provisional else { return }
 
             let calendar = Calendar.current
-            for task in active.prefix(12) {
+            for task in prioritized {
                 let dueDay = calendar.startOfDay(for: task.dueDate)
                 let previousDay = calendar.date(byAdding: .day, value: -1, to: dueDay) ?? dueDay
                 var fire = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: previousDay) ?? previousDay
