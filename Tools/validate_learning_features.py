@@ -93,7 +93,7 @@ if "kind = try c.decodeIfPresent(NoteKind.self, forKey: .kind) ?? .homework" not
     raise SystemExit("Legacy Note migration for kind is missing.")
 if "priority = try c.decodeIfPresent(NotePriority.self, forKey: .priority) ?? .normal" not in models:
     raise SystemExit("Legacy Note migration for priority is missing.")
-if "estimatedMinutes = max(5, try c.decodeIfPresent(Int.self, forKey: .estimatedMinutes) ?? 30)" not in models:
+if "estimatedMinutes = min(600, max(5, try c.decodeIfPresent(Int.self, forKey: .estimatedMinutes) ?? 30))" not in models:
     raise SystemExit("Legacy Note migration for estimated duration is missing.")
 
 study = read("App/Study.swift")
