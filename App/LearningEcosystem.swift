@@ -880,8 +880,7 @@ private final class AchievementTracker: ObservableObject {
         let spaceAttempts = UserDefaults.standard.integer(forKey: "schoolplanner.space.quiz.attempts.v1")
         let spaceCorrect = UserDefaults.standard.integer(forKey: "schoolplanner.space.quiz.correct.v1")
         let plannerCompleted = PlannerPlusStore.shared.completedCount
-        let reviewTopics = (try? JSONDecoder().decode([ReviewTopic].self,
-            from: UserDefaults.standard.data(forKey: "schoolplanner.reviewTopics.v2") ?? Data()))?.count ?? 0
+        let reviewTopicsExist = UserDefaults.standard.data(forKey: "schoolplanner.reviewTopics.v2").map { !$0.isEmpty } ?? false
         let checks: [(String, Bool)] = [
             ("first-answer", study.results.count >= 1),
             ("ten-answers", study.results.count >= 10),
@@ -909,7 +908,7 @@ private final class AchievementTracker: ObservableObject {
             ("ten-space-quizzes", spaceAttempts >= 10),
             ("first-planner-task", PlannerPlusStore.shared.tasks.count >= 1),
             ("five-planner-completed", plannerCompleted >= 5),
-            ("first-review-topic", reviewTopics >= 1),
+            ("first-review-topic", reviewTopicsExist),
             ("ten-correct-science", physicsCorrect + chemistryCorrect + spaceCorrect >= 10)
         ]
         for (id, passed) in checks where passed && unlocked[id] == nil {
