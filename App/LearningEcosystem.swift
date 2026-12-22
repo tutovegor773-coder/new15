@@ -1543,7 +1543,7 @@ struct SolarSystemView: View {
             }
             .font(.subheadline.monospacedDigit().weight(.semibold))
             GeometryReader { proxy in
-                let maximum = max(first, second, 0.001)
+                let maximum = max(first, max(second, 0.001))
                 HStack(spacing: 4) {
                     Capsule().fill(Color.cyan).frame(width: max(3, proxy.size.width * first / maximum * 0.48))
                     Capsule().fill(Color.purple).frame(width: max(3, proxy.size.width * second / maximum * 0.48))
