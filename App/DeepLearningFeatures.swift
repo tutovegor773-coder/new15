@@ -598,7 +598,7 @@ struct SpaceMissionCenterView: View {
             GeometryReader { geo in
                 HStack(spacing: 2) {
                     RoundedRectangle(cornerRadius: 4).fill(.cyan).frame(width: geo.size.width * a / max(max(a, b), 0.0001))
-                    RoundedRectangle(cornerRadius: 4).fill(.orange).frame(width: geo.size.width * b / max(a, b, 0.0001))
+                    RoundedRectangle(cornerRadius: 4).fill(.orange).frame(width: geo.size.width * b / max(max(a, b), 0.0001))
                 }
             }.frame(height: 8)
             Text(unit).font(.caption2).foregroundStyle(.tertiary)
