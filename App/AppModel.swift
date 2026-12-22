@@ -712,9 +712,9 @@ enum Notifier {
     /// Отдельные напоминания расширенного планировщика. Идентификатор стабилен,
     /// поэтому изменение срока заменяет старое уведомление, а завершение отменяет его.
     static func schedulePlannerTask(id: UUID, title: String, dueDate: Date, isDone: Bool) {
-        // Все напоминания расширенного планировщика пересчитываются вместе:
-        // это сохраняет приоритет ближайших задач и не превышает выделенный лимит.
-        reschedulePlannerTasksFromStorageForLaunch()
+        // Запрос разрешения выполняется только после явного действия с задачей,
+        // но не автоматически при холодном запуске приложения.
+        reschedulePlannerTasksFromStorage(center: .current(), requestAuthorizationIfNeeded: true)
     }
 
     static func cancelPlannerTask(id: UUID) {
@@ -728,7 +728,10 @@ enum Notifier {
 
     /// Восстанавливает напоминания расширенного планировщика после общего пересоздания уведомлений.
     /// iOS ограничивает очередь 64 запросами, поэтому задачи получают ограниченный приоритетный слот.
-    private static func reschedulePlannerTasksFromStorage(center: UNUserNotificationCenter) {
+    private static func reschedulePlannerTasksFromStorage(
+        center: UNUserNotificationCenter,
+        requestAuthorizationIfNeeded: Bool = false
+    ) {
         let key = "schoolplanner.plannerPlus.tasks.v1"
         let tasks: [PlannerPlusTask]
         if let data = UserDefaults.standard.data(forKey: key),
@@ -759,7 +762,7 @@ enum Notifier {
 
             let settings = await center.notificationSettings()
             var authorization = settings.authorizationStatus
-            if authorization == .notDetermined {
+            if authorization == .notDetermined && requestAuthorizationIfNeeded {
                 _ = try? await center.requestAuthorization(options: [.alert, .sound])
                 authorization = await center.notificationSettings().authorizationStatus
             }
