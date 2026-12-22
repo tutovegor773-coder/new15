@@ -1336,9 +1336,9 @@ private struct SpaceMission: Identifiable {
 
 struct SolarSystemView: View {
     @State private var selected = 2
-    @State private var simulationSpeed = 1.0
-    @State private var cameraZoom = 1.0
-    @State private var simulationPaused = false
+    @AppStorage("schoolplanner.space.simulation.speed.v1") private var simulationSpeed = 1.0
+    @AppStorage("schoolplanner.space.simulation.zoom.v1") private var cameraZoom = 1.0
+    @AppStorage("schoolplanner.space.simulation.paused.v1") private var simulationPaused = false
     @State private var quizAnswer: String?
     @State private var quizFeedback: String?
     private let missions = [
@@ -1595,6 +1595,9 @@ struct SolarSystemView: View {
                 SolarSystemSceneFactory.setCameraZoom(cameraZoom)
                 SolarSystemSceneFactory.setSelected(selected)
                 SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: simulationSpeed)
+            }
+            .onChange(of: simulationPaused) { _, paused in
+                SolarSystemSceneFactory.setPlayback(paused: paused, speed: simulationSpeed)
             }
             .onDisappear {
                 SolarSystemSceneFactory.setPlayback(paused: true, speed: simulationSpeed)
