@@ -665,7 +665,7 @@ struct TodayPlannerPlusCard: View {
                 HStack {
                     Label("План задач", systemImage: "checklist").font(.headline)
                     Spacer()
-                    Text("\\(store.openTasks.count) активных").font(.caption).foregroundStyle(.secondary)
+                    Text("\(store.openTasks.count) активных").font(.caption).foregroundStyle(.secondary)
                 }
                 if store.openTasks.isEmpty {
                     Text("Нет активных задач. Можно добавить подготовку к уроку или домашнее задание.")
