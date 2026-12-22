@@ -2522,22 +2522,91 @@ struct PhysicsLabView: View {
 private enum ChemistryReaction: String, CaseIterable, Identifiable, Equatable, Hashable {
     case water = "Синтез воды"
     case ammonia = "Синтез аммиака"
+    case carbonDioxide = "Образование углекислого газа"
+    case magnesiumOxide = "Образование оксида магния"
+    case ironSulfide = "Образование сульфида железа"
     var id: String { rawValue }
 
-    var reactantA: String { self == .water ? "H₂" : "N₂" }
-    var reactantB: String { self == .water ? "O₂" : "H₂" }
-    var product: String { self == .water ? "H₂O" : "NH₃" }
-    var equation: String { self == .water ? "2H₂ + O₂ → 2H₂O" : "N₂ + 3H₂ → 2NH₃" }
+    var reactantA: String {
+        switch self {
+        case .water: "H₂"
+        case .ammonia: "N₂"
+        case .carbonDioxide: "C"
+        case .magnesiumOxide: "Mg"
+        case .ironSulfide: "Fe"
+        }
+    }
+    var reactantB: String {
+        switch self {
+        case .water, .magnesiumOxide: "O₂"
+        case .ammonia: "H₂"
+        case .carbonDioxide: "O₂"
+        case .ironSulfide: "S"
+        }
+    }
+    var product: String {
+        switch self {
+        case .water: "H₂O"
+        case .ammonia: "NH₃"
+        case .carbonDioxide: "CO₂"
+        case .magnesiumOxide: "MgO"
+        case .ironSulfide: "FeS"
+        }
+    }
+    var equation: String {
+        switch self {
+        case .water: "2H₂ + O₂ → 2H₂O"
+        case .ammonia: "N₂ + 3H₂ → 2NH₃"
+        case .carbonDioxide: "C + O₂ → CO₂"
+        case .magnesiumOxide: "2Mg + O₂ → 2MgO"
+        case .ironSulfide: "Fe + S → FeS"
+        }
+    }
     var coefficientA: Double { 1 }
-    var coefficientB: Double { self == .water ? 0.5 : 3 }
-    var coefficientProduct: Double { self == .water ? 1 : 2 }
-    var molarMassA: Double { self == .water ? 2 : 28 }
-    var molarMassB: Double { self == .water ? 32 : 2 }
-    var molarMassProduct: Double { self == .water ? 18 : 17 }
+    var coefficientB: Double {
+        switch self {
+        case .water, .magnesiumOxide: 0.5
+        case .ammonia: 3
+        case .carbonDioxide, .ironSulfide: 1
+        }
+    }
+    var coefficientProduct: Double {
+        self == .ammonia ? 2 : 1
+    }
+    var molarMassA: Double {
+        switch self {
+        case .water: 2
+        case .ammonia: 28
+        case .carbonDioxide: 12
+        case .magnesiumOxide: 24.3
+        case .ironSulfide: 55.85
+        }
+    }
+    var molarMassB: Double {
+        switch self {
+        case .water: 32
+        case .ammonia: 2
+        case .carbonDioxide, .magnesiumOxide: 32
+        case .ironSulfide: 32.06
+        }
+    }
+    var molarMassProduct: Double {
+        switch self {
+        case .water: 18
+        case .ammonia: 17
+        case .carbonDioxide: 44
+        case .magnesiumOxide: 40.3
+        case .ironSulfide: 87.91
+        }
+    }
     var description: String {
-        self == .water
-        ? "Два моля водорода реагируют с одним молем кислорода, образуя два моля воды."
-        : "Один моль азота реагирует с тремя молями водорода, образуя два моля аммиака."
+        switch self {
+        case .water: "В уравнении на два моля водорода приходится один моль кислорода; образуются два моля воды."
+        case .ammonia: "Один моль азота реагирует с тремя молями водорода, образуя два моля аммиака."
+        case .carbonDioxide: "Один моль углерода соединяется с одним молем кислорода с образованием углекислого газа."
+        case .magnesiumOxide: "На один моль магния приходится половина моля кислорода; образуется один моль оксида магния."
+        case .ironSulfide: "Железо и сера соединяются в молярном соотношении 1:1 с образованием сульфида железа."
+        }
     }
 }
 
@@ -2564,7 +2633,10 @@ struct ChemistrySimulationView: View {
         ("Что называют лимитирующим реагентом?", ["Реагент, который расходуется первым", "Вещество-катализатор", "Продукт реакции"], "Реагент, который расходуется первым", "Его количество ограничивает максимально возможное количество продукта."),
         ("Можно ли уравнивать реакцию изменением индексов в формулах?", ["Нет, меняют только коэффициенты", "Да, индексы можно менять свободно", "Только у газов"], "Нет, меняют только коэффициенты", "Индексы определяют состав вещества; изменение индекса означает уже другое вещество."),
         ("Что утверждает закон сохранения массы в закрытой системе?", ["Общая масса реагентов равна массе продуктов", "Масса всегда увеличивается", "Масса зависит от скорости реакции"], "Общая масса реагентов равна массе продуктов", "Атомы не исчезают и не возникают в химической реакции, а перегруппировываются."),
-        ("Как называется число частиц в одном моле вещества?", ["Постоянная Авогадро", "Постоянная Больцмана", "Универсальная газовая постоянная"], "Постоянная Авогадро", "Постоянная Авогадро приблизительно равна 6,02 × 10²³ моль⁻¹.")
+        ("Как называется число частиц в одном моле вещества?", ["Постоянная Авогадро", "Постоянная Больцмана", "Универсальная газовая постоянная"], "Постоянная Авогадро", "Постоянная Авогадро приблизительно равна 6,02 × 10²³ моль⁻¹."),
+        ("Какое соотношение углерода и кислорода нужно для образования CO₂?", ["1:1", "1:2", "2:1"], "1:1", "Уравнение C + O₂ → CO₂ сбалансировано: один атом углерода и два атома кислорода с каждой стороны."),
+        ("Какой реагент ограничивает количество продукта?", ["Тот, которого относительно коэффициента не хватает", "Тот, у которого больше молярная масса", "Всегда первый в уравнении"], "Тот, которого относительно коэффициента не хватает", "Сравнивают количество каждого реагента, делённое на его стехиометрический коэффициент."),
+        ("Почему коэффициенты можно сокращать на общий множитель?", ["Чтобы получить наименьшее целочисленное соотношение", "Чтобы изменить состав веществ", "Чтобы увеличить массу продукта"], "Чтобы получить наименьшее целочисленное соотношение", "Коэффициенты показывают относительные количества, поэтому уравнение записывают в простейшем соотношении.")
     ]
 
     private var extent: Double {
