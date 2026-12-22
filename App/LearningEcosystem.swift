@@ -1010,6 +1010,20 @@ private struct LearningPlanet: Identifiable {
     var axialTilt: String = "—"
     var composition: String = "—"
     var magneticField: String = "—"
+
+    var extraScience: String {
+        switch id {
+        case "mercury": return "Орбита: вытянутая (эксцентриситет около 0,206). Ускорение свободного падения: 3,7 м/с². Солнечный день длится около 176 земных суток. На поверхности много ударных кратеров."
+        case "venus": return "Орбита почти круговая (эксцентриситет около 0,007). Атмосферное давление у поверхности примерно в 92 раза выше земного. Венера вращается в обратном направлении относительно большинства планет."
+        case "earth": return "Средняя скорость движения по орбите — около 29,8 км/с. Океаны покрывают примерно 71% поверхности. Луна постепенно удаляется от Земли примерно на 3,8 см в год."
+        case "mars": return "Средняя скорость по орбите — около 24,1 км/с. На Марсе находится Олимп — крупнейший известный вулкан Солнечной системы. Пылевые бури иногда охватывают почти всю планету."
+        case "jupiter": return "Средняя скорость по орбите — около 13,1 км/с. В атмосфере видны полосы облаков и долгоживущие вихри. Европа, Ганимед, Каллисто и Ио — четыре крупнейших спутника."
+        case "saturn": return "Средняя скорость по орбите — около 9,7 км/с. Плотность Сатурна меньше плотности воды. Кольца очень широкие, но относительно тонкие; они состоят из частиц разных размеров."
+        case "uranus": return "Средняя скорость по орбите — около 6,8 км/с. Из-за наклона оси сезоны очень продолжительные: каждый длится примерно 21 земной год. В атмосфере метан поглощает красный свет."
+        case "neptune": return "Средняя скорость по орбите — около 5,4 км/с. Один оборот вокруг Солнца занимает около 165 земных лет. В атмосфере наблюдаются очень сильные ветры и тёмные вихри."
+        default: return "Параметры приведены как справочные средние значения. Реальные условия могут различаться в зависимости от высоты, широты и времени наблюдения."
+        }
+    }
 }
 
 private enum SolarSystemSceneFactory {
@@ -1416,6 +1430,18 @@ struct SolarSystemView: View {
                 planetFact("Строение", planet.composition, "mountain.2")
                 planetFact("Магнитное поле", planet.magneticField, "magnet")
             }
+            VStack(alignment: .leading, spacing: 5) {
+                Label("Ещё интересные факты", systemImage: "sparkles")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.cyan)
+                Text(planet.extraScience)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 13))
         }
         .padding(16)
         .liquidGlassSurface(cornerRadius: 20, tint: Color(uiColor: planet.color))
