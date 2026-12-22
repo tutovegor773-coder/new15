@@ -1185,7 +1185,9 @@ private enum SolarSystemSceneFactory {
         root.addChildNode(lightNode)
 
         let cameraNode = SCNNode()
+        cameraNode.name = "solar-camera"
         cameraNode.camera = SCNCamera()
+        cameraNode.camera?.fieldOfView = 48
         cameraNode.position = SCNVector3(0, 12.5, 27)
         cameraNode.constraints = [SCNLookAtConstraint(target: root)]
         root.addChildNode(cameraNode)
@@ -1267,13 +1269,28 @@ private enum SolarSystemSceneFactory {
     }
 
     static func setSelected(_ index: Int) {
+        let safeIndex = min(7, max(0, index))
         for planetIndex in 0..<8 {
-            guard let node = shared.rootNode.childNode(withName: "planet-\(planetIndex)", recursively: true),
+            guard let node = shared.rootNode.childNode(withName: "planet-\\(planetIndex)", recursively: true),
                   let material = node.geometry?.firstMaterial else { continue }
-            material.emission.contents = planetIndex == index
+            material.emission.contents = planetIndex == safeIndex
                 ? UIColor.systemCyan.withAlphaComponent(0.28)
                 : UIColor.black
         }
+        focus(on: safeIndex)
+    }
+
+    static func focus(on index: Int) {
+        guard let planet = shared.rootNode.childNode(withName: "planet-\\(min(7, max(0, index)))", recursively: true),
+              let camera = shared.rootNode.childNode(withName: "solar-camera", recursively: true) else { return }
+        let target = planet.presentation.worldPosition
+        camera.constraints = [SCNLookAtConstraint(target: planet)]
+        camera.position = SCNVector3(target.x, target.y + 5.5, target.z + 12.5)
+    }
+
+    static func setCameraZoom(_ value: Double) {
+        guard let camera = shared.rootNode.childNode(withName: "solar-camera", recursively: true)?.camera else { return }
+        camera.fieldOfView = CGFloat(min(70, max(24, 58 / value)))
     }
 
     static func setPlayback(paused: Bool, speed: Double) {
@@ -1320,6 +1337,7 @@ private struct SpaceMission: Identifiable {
 struct SolarSystemView: View {
     @State private var selected = 2
     @State private var simulationSpeed = 1.0
+    @State private var cameraZoom = 1.0
     @State private var simulationPaused = false
     @State private var quizAnswer: String?
     @State private var quizFeedback: String?
@@ -1379,11 +1397,16 @@ struct SolarSystemView: View {
                 .buttonStyle(.bordered)
             }
             HStack {
-                Text("Скорость модели").font(.caption)
+                Text("Скорость орбит").font(.caption)
                 Slider(value: $simulationSpeed, in: 0.2...3.0, step: 0.1).tint(.cyan)
                 Text(String(format: "%.1f×", simulationSpeed))
                     .font(.caption.monospacedDigit())
                     .frame(width: 38)
+            }
+            HStack {
+                Label("Приближение", systemImage: "plus.magnifyingglass").font(.caption)
+                Slider(value: $cameraZoom, in: 0.65...2.2, step: 0.05).tint(.purple)
+                Button("Сброс") { cameraZoom = 1 }.font(.caption.weight(.semibold))
             }
         }
         .padding(13)
@@ -1569,6 +1592,7 @@ struct SolarSystemView: View {
             .navigationTitle("Солнечная система")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
+                SolarSystemSceneFactory.setCameraZoom(cameraZoom)
                 SolarSystemSceneFactory.setSelected(selected)
                 SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: simulationSpeed)
             }
@@ -1580,6 +1604,9 @@ struct SolarSystemView: View {
             }
             .onChange(of: simulationSpeed) { _, value in
                 SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: value)
+            }
+            .onChange(of: cameraZoom) { _, value in
+                SolarSystemSceneFactory.setCameraZoom(value)
             }
         }
     }
