@@ -1930,6 +1930,7 @@ struct ChessTacticsView: View {
     @AppStorage("schoolplanner.chess.tactics.index.v1") private var puzzleIndex = 0
     @State private var position = ChessPosition.initial
     @State private var selectedSquare: Int?
+    @State private var hintDestination: Int?
     @State private var solved = false
     @State private var feedback = ""
     @AppStorage("schoolplanner.chess.tactics.solved.v1") private var solvedCount = 0
@@ -1966,6 +1967,11 @@ struct ChessTacticsView: View {
                                         if selectedSquare == square {
                                             Rectangle().fill(Color.cyan.opacity(0.48))
                                         }
+                                        if hintDestination == square {
+                                            RoundedRectangle(cornerRadius: 4)
+                                                .stroke(Color.yellow.opacity(0.95), lineWidth: 3)
+                                                .padding(3)
+                                        }
                                         if let piece = position.board[square] {
                                             Text(piece.symbol)
                                                 .font(.system(size: side / 12, weight: .regular))
@@ -2001,7 +2007,11 @@ struct ChessTacticsView: View {
                                 .buttonStyle(.bordered)
                             Spacer()
                             Button("Подсказка") {
-                                feedback = "Посмотри на поля вокруг короля: сначала исключи все клетки, куда он может уйти."
+                                let from = String(puzzle.expectedMove.prefix(2))
+                                let to = String(puzzle.expectedMove.suffix(2))
+                                selectedSquare = squareIndex(from)
+                                hintDestination = squareIndex(to)
+                                feedback = "Подсветил фигуру и поле назначения. Проверь, почему король не может уйти от шаха."
                             }
                             .buttonStyle(.bordered)
                         }
@@ -2038,9 +2048,16 @@ struct ChessTacticsView: View {
         puzzleIndex = min(max(puzzleIndex, 0), puzzles.count - 1)
         position = ChessPosition(fenString: puzzle.fen) ?? .initial
         selectedSquare = nil
+        hintDestination = nil
         solved = false
         feedback = ""
         engineLine = nil
+    }
+
+    private func squareIndex(_ name: String) -> Int? {
+        let bytes = Array(name.utf8)
+        guard bytes.count == 2, (97...104).contains(bytes[0]), (49...56).contains(bytes[1]) else { return nil }
+        return (8 - Int(bytes[1] - 48)) * 8 + Int(bytes[0] - 97)
     }
 
     private func findMateInTwo() {
