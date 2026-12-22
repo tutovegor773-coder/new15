@@ -2397,6 +2397,40 @@ private struct ChessSessionSnapshot: Codable {
     private var gameOver: Bool { legalCache.isEmpty || repetitionCount >= 3 || position.halfmove >= 100 || position.isInsufficientMaterial() || flagFallen != nil }
     private var humanTurn: Bool { position.turn == playerColor && !thinking && !gameOver }
 
+    private func configureInitialChessState() {
+        difficulty = min(10, max(1, savedDifficulty))
+        if let storedTheme = ChessBoardTheme(rawValue: savedTheme) { theme = storedTheme }
+        if let storedStyle = ChessPieceStyle(rawValue: savedPieceStyle) { pieceStyle = storedStyle }
+        playerColor = savedPlayerColor == "black" ? .black : .white
+        if isActive {
+            showChessWelcome()
+            audio.start()
+        }
+    }
+
+    private func handleActiveStateChange(_ active: Bool) {
+        if active {
+            showChessWelcome()
+            audio.start()
+        } else {
+            withAnimation(.easeOut(duration: 0.2)) { showWelcome = false }
+            stopGameWork()
+        }
+    }
+
+    private func handleGameOverChange(_ finished: Bool) {
+        if finished && gameStarted { archiveCompletedGame() }
+    }
+
+    private func handleScenePhaseChange(_ phase: ScenePhase) {
+        if phase == .active && isActive {
+            audio.start()
+        } else if phase != .active {
+            saveSessionIfNeeded()
+            audio.stop()
+        }
+    }
+
     private var promotionDialogBinding: Binding<Bool> {
         Binding<Bool>(
             get: { promotionChoices.isEmpty == false },
@@ -2465,42 +2499,16 @@ private struct ChessSessionSnapshot: Codable {
                 }
                 Button("Отмена", role: .cancel) { promotionChoices = [] }
             }
-            .onAppear {
-                difficulty = min(10, max(1, savedDifficulty))
-                if let storedTheme = ChessBoardTheme(rawValue: savedTheme) { theme = storedTheme }
-                if let storedStyle = ChessPieceStyle(rawValue: savedPieceStyle) { pieceStyle = storedStyle }
-                playerColor = savedPlayerColor == "black" ? .black : .white
-                if isActive { showChessWelcome(); audio.start() }
-            }
+            .onAppear(perform: configureInitialChessState)
             .onChange(of: difficulty) { _, value in savedDifficulty = value }
             .onChange(of: theme) { _, value in savedTheme = value.rawValue }
             .onChange(of: pieceStyle) { _, value in savedPieceStyle = value.rawValue }
             .onChange(of: playerColor) { _, value in savedPlayerColor = value == .white ? "white" : "black" }
-            .onChange(of: isActive) { _, active in
-                if active { showChessWelcome(); audio.start() }
-                else {
-                    withAnimation(.easeOut(duration: 0.2)) { showWelcome = false }
-                    audio.stop()
-                    botTaskID = UUID()
-                    botComputation?.cancel()
-                    botComputation = nil
-                    hintComputation?.cancel()
-                    hintComputation = nil
-                    thinking = false
-                }
-            }
+            .onChange(of: isActive) { _, active in handleActiveStateChange(active) }
             .onDisappear(perform: stopGameWork)
-            .onChange(of: gameOver) { _, finished in
-                if finished && gameStarted { archiveCompletedGame() }
-            }
+            .onChange(of: gameOver) { _, finished in handleGameOverChange(finished) }
             .onChange(of: audio.musicEnabled) { _, _ in audio.updateMusic() }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active, isActive { audio.start() }
-                else if phase != .active {
-                    saveSessionIfNeeded()
-                    audio.stop()
-                }
-            }
+            .onChange(of: scenePhase) { _, phase in handleScenePhaseChange(phase) }
             .task(id: clockRunID) { await runClock() }
             .overlay {
                 if showWelcome && !gameStarted {
