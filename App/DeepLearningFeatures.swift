@@ -26,6 +26,7 @@ final class PlannerPlusStore: ObservableObject {
                 guard let task = Self.normalized(stored), seen.insert(task.id).inserted else { return nil }
                 return task
             }.prefix(500).map { $0 }
+            save()
         }
     }
 
