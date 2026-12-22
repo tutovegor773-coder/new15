@@ -931,7 +931,9 @@ private final class AchievementTracker: ObservableObject {
         let spaceAttempts = UserDefaults.standard.integer(forKey: "schoolplanner.space.quiz.attempts.v1")
         let spaceCorrect = UserDefaults.standard.integer(forKey: "schoolplanner.space.quiz.correct.v1")
         let plannerCompleted = PlannerPlusStore.shared.completedCount
-        let reviewTopicsExist = UserDefaults.standard.data(forKey: "schoolplanner.reviewTopics.v2").map { !$0.isEmpty } ?? false
+        let reviewTopicsExist = (try? JSONSerialization.jsonObject(
+            with: UserDefaults.standard.data(forKey: "schoolplanner.reviewTopics.v2") ?? Data()
+        ) as? [[String: Any]])?.isEmpty == false
         let checks: [(String, Bool)] = [
             ("first-answer", study.results.count >= 1),
             ("ten-answers", study.results.count >= 10),
