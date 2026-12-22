@@ -1040,6 +1040,28 @@ private enum ExamKind: String, Identifiable {
     }
 }
 
+private enum Exam2027ChangeSummary {
+    static func text(subject: StudySubject, kind: ExamKind) -> String {
+        switch (kind, subject) {
+        case (.oge, .history):
+            return "В ОГЭ по истории стало 23 задания вместо 24: исключена прежняя позиция на причинно-следственные связи. Максимальный первичный балл — 35 вместо 37. В демоверсию добавлено приложение с параграфами учебников."
+        case (.oge, .social):
+            return "В ОГЭ по обществознанию стало 20 заданий вместо 24, максимальный первичный балл — 32 вместо 37. Изменены модели заданий с фото и статистикой; добавлено задание №17 с развёрнутым анализом социальной информации и аргументами."
+        case (.oge, .russian):
+            return "Структура ОГЭ по русскому языку не изменилась. В сочинениях 13.1–13.3 теперь обязательно пояснять примеры из текста; максимум за сочинение увеличен до 8 баллов, за всю работу — до 38."
+        case (.ege, .history):
+            return "В ЕГЭ по истории стало 22 задания вместо 21, максимальный первичный балл — 43 вместо 42. Добавлена работа с источником по всеобщей истории на позиции №15; обновлены задания на понятия и аргументацию по истории России."
+        default:
+            return "По опубликованной справке ФИПИ существенных изменений структуры и содержания КИМ по этому предмету на 2027 год не заявлено. Перед подготовкой всё равно сверяйся с актуальной спецификацией и демоверсией."
+        }
+    }
+
+    static func sourceURL(for kind: ExamKind) -> String {
+        kind == .oge
+            ? "https://doc.fipi.ru/oge/demoversii-specifikacii-kodifikatory/2027/Izmeneniya_KIM_OGE_2027.pdf"
+            : "https://doc.fipi.ru/ege/demoversii-specifikacii-kodifikatory/2027/Izmeneniya_KIM_EGE_2027.pdf"
+    }
+}
 
 // MARK: - Прямые задания открытого банка из навигаторов ФИПИ
 
@@ -2024,6 +2046,22 @@ struct ExamTaskCatalogView: View {
                     .formulaCard()
                 }
                 .buttonStyle(PressScaleButtonStyle())
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Изменения КИМ-2027", systemImage: "info.circle.fill")
+                        .font(.headline)
+                        .foregroundStyle(subject.color)
+                    Text(Exam2027ChangeSummary.text(subject: subject, kind: exam))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    StudyWebLinkRow(link: StudyWebLink(
+                        title: "Официальная справка ФИПИ · \(exam.rawValue) · 2027",
+                        subtitle: "Открыть PDF с изменениями по всем предметам",
+                        url: Exam2027ChangeSummary.sourceURL(for: exam)
+                    ))
+                }
+                .padding(13)
+                .formulaCard()
 
                 Text("Все позиции КИМ · 2027 · \(tasks.count) заданий")
                     .font(.title3.bold())
