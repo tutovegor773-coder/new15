@@ -1049,14 +1049,28 @@ private struct SP150DetailView: View {
                 if let result = parser.evaluate() {
                     toolOutput = "Результат: \(a) = \(result)\n\nВыражение разобрано с соблюдением приоритета действий: скобки, умножение/деление, сложение/вычитание."
                 } else {
-                    toolOutput = "Не удалось разобрать выражение. Используй числа, десятичную точку или запятую, +, −, *, /, степень ^ и скобки. Деление на ноль и нечисловые результаты не допускаются."
+                    toolOutput = "Не удалось разобрать выражение. Используй числа, десятичную точку или запятую, +, −, *, / и скобки. Деление на ноль и нечисловые результаты не допускаются."
                 }
             } else if item.title.localizedCaseInsensitiveContains("дроб") {
-                let values = a.split(separator: "/").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
-                if values.count == 2, values[1] != 0 {
-                    toolOutput = "Дробь \(a) = \(values[0] / values[1])"
+                let parts = a.split(separator: "/", omittingEmptySubsequences: false)
+                if parts.count == 2,
+                   let numerator = Int64(parts[0].trimmingCharacters(in: .whitespaces)),
+                   let denominator = Int64(parts[1].trimmingCharacters(in: .whitespaces)),
+                   denominator != 0, numerator.magnitude <= 1_000_000_000, denominator.magnitude <= 1_000_000_000 {
+                    func gcd(_ first: UInt64, _ second: UInt64) -> UInt64 {
+                        var x = first, y = second
+                        while y != 0 { let remainder = x % y; x = y; y = remainder }
+                        return max(1, x)
+                    }
+                    let divisor = gcd(numerator.magnitude, denominator.magnitude)
+                    let sign: Int64 = denominator < 0 ? -1 : 1
+                    let reducedNumerator = (numerator / Int64(divisor)) * sign
+                    let reducedDenominator = Int64(denominator.magnitude / divisor)
+                    let exact = reducedDenominator == 1 ? String(reducedNumerator) : "\\(reducedNumerator)/\\(reducedDenominator)"
+                    let decimal = Double(numerator) / Double(denominator)
+                    toolOutput = "Дробь \\(a) = \\(exact) = \\(String(format: "%.6g", decimal))"
                 } else {
-                    toolOutput = "Введи дробь вида 3/4. Дополнительно можно записать задачу в поле ниже."
+                    toolOutput = "Введи дробь вида 3/4 с целыми числителем и знаменателем. Знаменатель не должен быть равен нулю."
                 }
             } else if item.title == "Справочник формул" {
                 toolOutput = """
