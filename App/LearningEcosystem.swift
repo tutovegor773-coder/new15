@@ -3019,14 +3019,22 @@ private enum TutorKeychain {
 private enum TutorConfiguration {
     static var endpoint: String { UserDefaults.standard.string(forKey: "schoolplanner.tutor.endpoint") ?? "" }
     static var model: String { UserDefaults.standard.string(forKey: "schoolplanner.tutor.model") ?? "" }
+    static func isAllowedEndpoint(_ rawValue: String) -> Bool {
+        let value = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let components = URLComponents(string: value),
+              let scheme = components.scheme?.lowercased(),
+              let host = components.host?.lowercased(), !host.isEmpty,
+              components.user == nil, components.password == nil,
+              components.query == nil, components.fragment == nil,
+              let url = components.url, url.absoluteString == value else { return false }
+        let localHosts: Set<String> = ["localhost", "127.0.0.1", "::1"]
+        return scheme == "https" || (scheme == "http" && localHosts.contains(host))
+    }
+
     static var isReady: Bool {
-        guard let url = URL(string: endpoint),
-              let scheme = url.scheme?.lowercased(),
-              let host = url.host, !host.isEmpty,
-              !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              !TutorKeychain.read().isEmpty else { return false }
-        let local = host == "localhost" || host == "127.0.0.1"
-        return scheme == "https" || (scheme == "http" && local)
+        isAllowedEndpoint(endpoint) &&
+        !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        !TutorKeychain.read().isEmpty
     }
 
     static func save(endpoint: String, model: String, key: String) -> Bool {
@@ -3080,13 +3088,15 @@ private enum TutorCompletionClient {
         history: [TutorMessage],
         imageData: Data?
     ) async throws -> String {
-        guard let url = URL(string: endpoint),
-              let scheme = url.scheme?.lowercased(),
-              let host = url.host, !host.isEmpty,
-              scheme == "https" || (scheme == "http" && (host == "localhost" || host == "127.0.0.1")),
+        let normalizedEndpoint = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard TutorConfiguration.isAllowedEndpoint(normalizedEndpoint),
+              let url = URL(string: normalizedEndpoint),
               !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw TutorClientError.notConfigured
+        }
+        if let imageData, imageData.count > 12 * 1024 * 1024 {
+            throw TutorClientError.invalidResponse
         }
 
         let system = """
@@ -3132,11 +3142,22 @@ private enum TutorCompletionClient {
             "max_tokens": 1600
         ]
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, response) = try await URLSession.shared.data(for: request)
+
+        // Отдельная ephemeral-сессия не сохраняет cookies, cache или историю запросов.
+        let sessionConfiguration = URLSessionConfiguration.ephemeral
+        sessionConfiguration.timeoutIntervalForRequest = 55
+        sessionConfiguration.timeoutIntervalForResource = 65
+        sessionConfiguration.httpCookieStorage = nil
+        sessionConfiguration.urlCache = nil
+        sessionConfiguration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        let session = URLSession(configuration: sessionConfiguration)
+        defer { session.invalidateAndCancel() }
+
+        let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw TutorClientError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
-            let detail = String(data: data, encoding: .utf8) ?? ""
-            throw TutorClientError.server("Сервис вернул HTTP \(http.statusCode). \(detail.prefix(240))")
+            // Тело ошибки не показываем: провайдер может вернуть в нём чувствительные данные.
+            throw TutorClientError.server("Сервис вернул HTTP \(http.statusCode). Проверь настройки API и журнал сервера.")
         }
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let choices = json["choices"] as? [[String: Any]],
@@ -3234,11 +3255,8 @@ private struct TutorConnectionSettingsView: View {
 
     private func saveConnection() {
         error = nil
-        guard let url = URL(string: endpoint),
-              let scheme = url.scheme?.lowercased(),
-              let host = url.host, !host.isEmpty,
-              scheme == "https" || (scheme == "http" && (host == "localhost" || host == "127.0.0.1")) else {
-            error = "Укажи корректный HTTPS endpoint. HTTP разрешён только для localhost."
+        guard TutorConfiguration.isAllowedEndpoint(endpoint) else {
+            error = "Укажи корректный HTTPS endpoint без логина, пароля, query-параметров и фрагмента. HTTP разрешён только для localhost."
             return
         }
         guard !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
