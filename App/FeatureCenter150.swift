@@ -240,16 +240,16 @@ private enum SP150LinearEquation {
         return """
         ЛИНЕЙНОЕ УРАВНЕНИЕ · ПОШАГОВО
 
-        Левая часть: (formatted(left.x))x + (formatted(left.constant))
-        Правая часть: (formatted(right.x))x + (formatted(right.constant))
+        Левая часть: \(formatted(left.x))x + \(formatted(left.constant))
+        Правая часть: \(formatted(right.x))x + \(formatted(right.constant))
 
         Переносим слагаемые с x влево, числа — вправо:
-        ((formatted(left.x)) − (formatted(right.x)))x = (formatted(right.constant)) − (formatted(left.constant))
-        (formatted(coefficient))x = (formatted(constant))
+        (\(formatted(left.x)) − \(formatted(right.x)))x = \(formatted(right.constant)) − \(formatted(left.constant))
+        \(formatted(coefficient))x = \(formatted(constant))
 
         Делим обе части на коэффициент при x:
-        x = (formatted(constant)) / (formatted(coefficient))
-        **Ответ: x = (formatted(answer))**
+        x = \(formatted(constant)) / \(formatted(coefficient))
+        Ответ: \(formatted(answer))
 
         Проверка: подставь найденное значение в исходное уравнение и сравни обе части.
         """
