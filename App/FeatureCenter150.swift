@@ -1212,12 +1212,52 @@ private struct SP150DetailView: View {
                 case "см³": conversion = (value / 1_000_000, "м³")
                 case "м³": conversion = (value, "м³")
 
+                // Площадь → квадратные метры
+                case "км²": conversion = (value * 1_000_000, "м²")
+                case "см²": conversion = (value / 10_000, "м²")
+                case "мм²": conversion = (value / 1_000_000, "м²")
+                case "м²": conversion = (value, "м²")
+
+                // Сила → ньютоны
+                case "кн", "kn": conversion = (value * 1_000, "Н")
+                case "н", "n": conversion = (value, "Н")
+
+                // Ускорение → метры в секунду в квадрате
+                case "км/ч²": conversion = (value * 1_000 / 12_960_000, "м/с²")
+                case "м/с²": conversion = (value, "м/с²")
+
+                // Частота → герцы
+                case "кгц", "khz": conversion = (value * 1_000, "Гц")
+                case "гц", "hz": conversion = (value, "Гц")
+
+                // Плотность → килограммы на кубический метр
+                case "г/см³": conversion = (value * 1_000, "кг/м³")
+                case "кг/м³": conversion = (value, "кг/м³")
+
+                // Температура → кельвины
+                case "°c", "celsius": conversion = value >= -273.15 ? (value + 273.15, "К") : nil
+                case "°f": conversion = value >= -459.67 ? ((value - 32) * 5 / 9 + 273.15, "К") : nil
+                case "k", "к": conversion = value >= 0 ? (value, "К") : nil
+
+                // Электрические величины
+                case "кв": conversion = (value * 1_000, "В")
+                case "мв": conversion = (value / 1_000, "В")
+                case "в", "v": conversion = (value, "В")
+                case "ком", "kω": conversion = (value * 1_000, "Ом")
+                case "ом", "ω": conversion = (value, "Ом")
+
+                // Давление → паскали (дополнительные единицы)
+                case "мм рт. ст.", "ммртст": conversion = (value * 133.322, "Па")
+
+                // Энергия → джоули (дополнительные единицы)
+                case "квт·ч", "квтч", "kwh": conversion = (value * 3_600_000, "Дж")
+
                 default: conversion = nil
                 }
                 if let conversion {
                     toolOutput = "\(value) \(b) = \(conversion.0) \(conversion.1)"
                 } else {
-                    toolOutput = "Единица «\(b)» пока не поддерживается. Доступны длина (км, м, см, мм), масса (т, кг, г, мг), время (ч, мин, с, мс), скорость (км/ч, м/с), давление (МПа, кПа, бар, Па), энергия (МДж, кДж, Дж), мощность (кВт, Вт) и объём (л, мл, см³, м³)."
+                    toolOutput = "Единица «\(b)» пока не поддерживается. Доступны длина, площадь, объём, масса, время, скорость, ускорение, сила, частота, плотность, температура, давление, энергия, мощность и электрические величины."
                 }
             } else {
                 switch item.title {
