@@ -30,6 +30,12 @@ final class PlannerPlusStore: ObservableObject {
         return a.dueDate < b.dueDate
     }}
     var completedCount: Int { tasks.filter(\.isDone).count }
+    var overdueCount: Int {
+        openTasks.filter { $0.dueDate < Calendar.current.startOfDay(for: Date()) }.count
+    }
+    var dueTodayCount: Int {
+        openTasks.filter { Calendar.current.isDateInToday($0.dueDate) }.count
+    }
     var plannedMinutes: Int { openTasks.reduce(0) { $0 + $1.minutes } }
 
     func add(title: String, subject: String, dueDate: Date, minutes: Int, priority: Int) {
@@ -60,18 +66,41 @@ struct PlannerPlusView: View {
     @StateObject private var store = PlannerPlusStore.shared
     @State private var showAdd = false
     @State private var showCompleted = false
+    @State private var searchText = ""
 
-    private var visible: [PlannerPlusTask] { showCompleted ? store.tasks.filter(\.isDone) : store.openTasks }
+    private var visible: [PlannerPlusTask] {
+        let source = showCompleted ? store.tasks.filter(\.isDone) : store.openTasks
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return source }
+        return source.filter {
+            $0.title.localizedCaseInsensitiveContains(query) ||
+            $0.subject.localizedCaseInsensitiveContains(query)
+        }
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 15) {
-                    HStack(spacing: 10) {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                         metric("Активные", "\(store.openTasks.count)", "list.bullet")
                         metric("Выполнено", "\(store.completedCount)", "checkmark.circle")
-                        metric("Минуты", "\(store.plannedMinutes)", "clock")
+                        metric("Просрочено", "\(store.overdueCount)", "exclamationmark.clock")
+                        metric("Сегодня", "\(store.dueTodayCount)", "calendar")
                     }
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        TextField("Поиск по задаче или предмету", text: $searchText)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if !searchText.isEmpty {
+                            Button { searchText = "" } label: {
+                                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                    .padding(12)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 13))
                     Picker("Фильтр", selection: $showCompleted) {
                         Text("К выполнению").tag(false)
                         Text("Завершённые").tag(true)
@@ -91,8 +120,13 @@ struct PlannerPlusView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(task.title).font(.headline)
                                         .strikethrough(task.isDone)
-                                    Text("\(task.subject) · \(task.minutes) мин · \(task.dueDate.formatted(date: .abbreviated, time: .omitted))")
-                                        .font(.caption).foregroundStyle(.secondary)
+                                    HStack(spacing: 5) {
+                                        Text("\(task.subject) · \(task.minutes) мин · \(task.dueDate.formatted(date: .abbreviated, time: .omitted))")
+                                        if !task.isDone && task.dueDate < Calendar.current.startOfDay(for: Date()) {
+                                            Text("Просрочено").foregroundStyle(.orange).fontWeight(.semibold)
+                                        }
+                                    }
+                                    .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 Text(task.priority == 3 ? "Высокий" : task.priority == 2 ? "Средний" : "Обычный")
@@ -110,7 +144,7 @@ struct PlannerPlusView: View {
                         VStack(alignment: .leading, spacing: 7) {
                             Label("Планирование нагрузки", systemImage: "chart.bar.xaxis").font(.headline)
                             let minutes = store.plannedMinutes
-                            Text("Открытые задачи занимают примерно \(minutes / 60) ч \(minutes % 60) мин.")
+                            Text("Открытые задачи занимают примерно \(minutes / 60) ч \(minutes % 60) мин. На сегодня запланировано: \(store.dueTodayCount).")
                                 .font(.subheadline).foregroundStyle(.secondary)
                             ProgressView(value: min(Double(minutes), 600), total: 600).tint(.cyan)
                             Text("Разбей крупную задачу на несколько коротких блоков и оставь время на повторение.")
