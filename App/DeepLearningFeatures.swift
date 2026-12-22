@@ -384,13 +384,13 @@ private struct KeplerOrbitSimulatorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("Симулятор орбиты: третий закон Кеплера", systemImage: "orbit")
+            Label("Симулятор орбиты: третий закон Кеплера", systemImage: "globe")
                 .font(.headline)
             TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isRunning)) { timeline in
                 let phase = timeline.date.timeIntervalSinceReferenceDate * (0.55 / max(periodYears, 0.15))
                 GeometryReader { proxy in
                     let side = min(proxy.size.width, 250)
-                    let orbit = side * 0.39
+                    let orbit = side * CGFloat(0.16 + 0.03 * radiusAU)
                     let angle = phase.truncatingRemainder(dividingBy: 2 * Double.pi)
                     ZStack {
                         Circle().stroke(Color.cyan.opacity(0.38), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
