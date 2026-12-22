@@ -2395,19 +2395,19 @@ private struct SP150DetailView: View {
             case "Архив завершённых целей":
                 let completedTasks = PlannerPlusStore.shared.tasks.filter(\.isDone).prefix(10)
                 let completedNotes = model.data.notes.filter(\.done).prefix(10)
-                let taskLines = completedTasks.map { "• \\($0.title)" }.joined(separator: "\\n")
-                let noteLines = completedNotes.map { "• \\($0.title)" }.joined(separator: "\\n")
+                let taskLines = completedTasks.map { "• \($0.title)" }.joined(separator: "\n")
+                let noteLines = completedNotes.map { "• \($0.title)" }.joined(separator: "\n")
                 personalBody = """
                 АРХИВ ЗАВЕРШЁННЫХ ЦЕЛЕЙ
                 Отмеченные выполненными задачи:
-                \\(taskLines.isEmpty ? "Пока нет завершённых задач в планировщике." : taskLines)
+                \(taskLines.isEmpty ? "Пока нет завершённых задач в планировщике." : taskLines)
 
                 Выполненные учебные записи:
-                \\(noteLines.isEmpty ? "Пока нет выполненных записей в календаре." : noteLines)
+                \(noteLines.isEmpty ? "Пока нет выполненных записей в календаре." : noteLines)
 
-                Итог / новая цель: \\(topic)
-                Результат или чему научился: \\(context)
-                Дополнение: \\(extra)
+                Итог / новая цель: \(topic)
+                Результат или чему научился: \(context)
+                Дополнение: \(extra)
                 """
             case "Мои учебные открытия":
                 personalBody = """
@@ -2435,7 +2435,7 @@ private struct SP150DetailView: View {
                     return
                 }
                 let habitName = String(a.prefix(80))
-                let habitKey = "schoolplanner.habit.\\(habitName.lowercased())"
+                let habitKey = "schoolplanner.habit.\(habitName.lowercased())"
                 var habit = UserDefaults.standard.data(forKey: habitKey)
                     .flatMap { try? JSONDecoder().decode(SP150HabitRecord.self, from: $0) }
                     ?? SP150HabitRecord(name: habitName, target: b, checkInDays: [])
@@ -2458,12 +2458,12 @@ private struct SP150DetailView: View {
                 }
                 toolOutput = """
                 ТРЕКЕР ПРИВЫЧКИ
-                Привычка: \\(habit.name)
-                Цель: \\(habit.target.isEmpty ? "не указана" : habit.target)
-                Сегодня: \\(alreadyCheckedIn ? "уже отмечено" : "выполнение отмечено")
-                Всего дней с отметкой: \\(habit.checkInDays.count)
-                Текущая серия: \\(streak) дн.
-                Заметка: \\(extra.isEmpty ? "—" : extra)
+                Привычка: \(habit.name)
+                Цель: \(habit.target.isEmpty ? "не указана" : habit.target)
+                Сегодня: \(alreadyCheckedIn ? "уже отмечено" : "выполнение отмечено")
+                Всего дней с отметкой: \(habit.checkInDays.count)
+                Текущая серия: \(streak) дн.
+                Заметка: \(extra.isEmpty ? "—" : extra)
                 """
                 return
             case "План полезной привычки":
