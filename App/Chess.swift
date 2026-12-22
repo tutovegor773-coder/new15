@@ -1905,12 +1905,18 @@ private struct ChessReplayView: View {
 }
 
 
+private enum ChessPuzzleGoal {
+    case checkmate
+    case knightFork
+}
+
 private struct ChessPuzzle: Identifiable {
     let id: String
     let title: String
     let fen: String
     let expectedMove: String
     let explanation: String
+    var goal: ChessPuzzleGoal = .checkmate
 }
 
 struct ChessTacticsView: View {
@@ -1942,15 +1948,26 @@ struct ChessTacticsView: View {
             fen: "k7/p1K5/8/1Q6/8/8/8/8 w - - 0 1",
             expectedMove: "b5b8",
             explanation: "Ферзь вторгается на b8 с шахом. Белый король c7 защищает ферзя, а пешка a7 ограничивает короля."
+        ),
+        ChessPuzzle(
+            id: "knight-fork-queen",
+            title: "Двойной удар конём: выиграй ферзя",
+            fen: "8/8/3N3q/4k3/8/8/8/K7 w - - 0 1",
+            expectedMove: "d6f7",
+            explanation: "Конь на f7 одновременно атакует короля e5 и ферзя h6. Чёрным приходится отвечать на шах, после чего ферзь остаётся под ударом коня.",
+            goal: .knightFork
         )
     ]
 
     /// Два геометрически симметричных варианта каждого задания расширяют тренировку,
     /// сохраняя проверяемую матовую идею и корректную запись позиции.
     private var puzzles: [ChessPuzzle] {
-        basePuzzles
-            + basePuzzles.compactMap { transformedPuzzle($0, vertical: false) }
-            + basePuzzles.compactMap { transformedPuzzle($0, vertical: true) }
+        let matePuzzles = basePuzzles.filter { $0.goal == .checkmate }
+        let tacticalPuzzles = basePuzzles.filter { $0.goal != .checkmate }
+        return matePuzzles
+            + matePuzzles.compactMap { transformedPuzzle($0, vertical: false) }
+            + matePuzzles.compactMap { transformedPuzzle($0, vertical: true) }
+            + tacticalPuzzles
     }
 
     private func transformedPuzzle(_ puzzle: ChessPuzzle, vertical: Bool) -> ChessPuzzle? {
@@ -1988,7 +2005,8 @@ struct ChessTacticsView: View {
             title: puzzle.title + " · " + suffix + " позиция",
             fen: transformed.fenString,
             expectedMove: move,
-            explanation: "Это симметричный вариант исходной задачи. Найди тот же матовый приём с другой стороны доски."
+            explanation: "Это симметричный вариант исходной задачи. Найди тот же матовый приём с другой стороны доски.",
+            goal: puzzle.goal
         )
     }
 
@@ -2022,7 +2040,9 @@ struct ChessTacticsView: View {
                         }
                     }
                     Text(puzzle.title).font(.title2.bold())
-                    Text("Найди мат одним ходом. Выбери свою фигуру, затем клетку назначения.")
+                    Text(puzzle.goal == .checkmate
+                         ? "Найди мат одним ходом. Выбери свою фигуру, затем клетку назначения."
+                         : "Найди тактический ход, который одновременно атакует короля и ферзя.")
                         .font(.subheadline).foregroundStyle(.secondary)
 
                     GeometryReader { proxy in
@@ -2152,6 +2172,24 @@ struct ChessTacticsView: View {
         loadPuzzle()
     }
 
+    private func isKnightFork(_ position: ChessPosition, knightSquare: Int) -> Bool {
+        guard position.board.indices.contains(knightSquare),
+              let knight = position.board[knightSquare],
+              knight.kind == .knight else { return false }
+        let enemy = knight.color.opposite
+        let knightRow = knightSquare / 8
+        let knightFile = knightSquare % 8
+        let queenSquares = position.board.indices.filter {
+            position.board[$0]?.kind == .queen && position.board[$0]?.color == enemy
+        }
+        return queenSquares.contains { square in
+            let rowDistance = abs(square / 8 - knightRow)
+            let fileDistance = abs(square % 8 - knightFile)
+            return (rowDistance == 1 && fileDistance == 2) ||
+                   (rowDistance == 2 && fileDistance == 1)
+        }
+    }
+
     private func tap(_ square: Int) {
         guard !solved else { return }
         guard let selectedSquare else {
@@ -2174,13 +2212,20 @@ struct ChessTacticsView: View {
         if coordinate == puzzle.expectedMove {
             position = position.applying(move)
             self.selectedSquare = nil
-            guard position.legalMoves().isEmpty && position.inCheck(position.turn) else {
-                feedback = "Ход найден, но эта позиция не является матом. Проверь линию ещё раз."
+            let goalReached: Bool
+            switch puzzle.goal {
+            case .checkmate:
+                goalReached = position.legalMoves().isEmpty && position.inCheck(position.turn)
+            case .knightFork:
+                goalReached = position.inCheck(position.turn) && isKnightFork(position, knightSquare: move.to)
+            }
+            guard goalReached else {
+                feedback = "Ход сделан, но условие тактической задачи не выполнено. Проверь позицию и попробуй снова."
                 return
             }
             solved = true
             solvedCount += 1
-            feedback = "Верно! Это мат."
+            feedback = puzzle.goal == .checkmate ? "Верно! Это мат." : "Отлично! Конь объявил шах и одновременно атаковал ферзя."
         } else {
             feedback = "Ход легальный, но он не ставит мат. Осмотри все поля вокруг короля и попробуй ещё."
             self.selectedSquare = nil
