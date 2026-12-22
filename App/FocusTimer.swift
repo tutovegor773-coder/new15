@@ -8,9 +8,16 @@ private struct FocusTimerPreset: Identifiable {
 }
 
 struct FocusTimerView: View {
-    @State private var selectedPreset = 0
-    @State private var deadline: Date?
-    @State private var pausedSeconds = 25 * 60
+    @AppStorage("schoolplanner.focusTimer.preset.v1") private var selectedPreset = 0
+    @AppStorage("schoolplanner.focusTimer.deadline.v1") private var deadlineTimestamp = 0.0
+    @AppStorage("schoolplanner.focusTimer.pausedSeconds.v1") private var pausedSeconds = 25 * 60
+    @AppStorage("schoolplanner.focusTimer.task.v1") private var focusTask = ""
+    @AppStorage("schoolplanner.focusTimer.completedCount.v1") private var completedCount = 0
+    @AppStorage("schoolplanner.focusTimer.lastCompletedDeadline.v1") private var lastCompletedDeadline = 0.0
+
+    private var deadline: Date? {
+        deadlineTimestamp > 0 ? Date(timeIntervalSince1970: deadlineTimestamp) : nil
+    }
 
     private let presets = [
         FocusTimerPreset(id: 0, title: "25 минут", seconds: 25 * 60, subtitle: "Короткий фокус"),
@@ -30,7 +37,7 @@ struct FocusTimerView: View {
     }
 
     private func reset() {
-        deadline = nil
+        deadlineTimestamp = 0
         pausedSeconds = preset.seconds
     }
 
@@ -42,9 +49,9 @@ struct FocusTimerView: View {
         }
         if deadline != nil {
             pausedSeconds = left
-            deadline = nil
+            deadlineTimestamp = 0
         } else {
-            deadline = date.addingTimeInterval(TimeInterval(left))
+            deadlineTimestamp = date.addingTimeInterval(TimeInterval(left)).timeIntervalSince1970
         }
     }
 
@@ -61,6 +68,10 @@ struct FocusTimerView: View {
                         Text("Время для учёбы").font(.title2.bold())
                         Text("Выбери длительность, начни работу и не переключайся между задачами до окончания сессии.")
                             .font(.subheadline).foregroundStyle(.secondary)
+                        TextField("Над чем работаешь?", text: $focusTask)
+                            .textFieldStyle(.roundedBorder)
+                        Text("Завершено фокус-сессий: \(completedCount)")
+                            .font(.caption.weight(.medium)).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .formulaCard()
@@ -132,6 +143,12 @@ struct FocusTimerView: View {
                     .formulaCard()
                 }
                 .padding()
+            }
+            .onChange(of: left) { _, newValue in
+                guard newValue == 0, let finishedDeadline = deadline,
+                      lastCompletedDeadline != finishedDeadline.timeIntervalSince1970 else { return }
+                lastCompletedDeadline = finishedDeadline.timeIntervalSince1970
+                completedCount += 1
             }
         }
         .background(BackgroundView())
