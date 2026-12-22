@@ -175,15 +175,26 @@ final class FlashcardStore: ObservableObject {
     }
 }
 
+private enum FlashcardsSheet: Identifiable {
+    case composer
+    case edit(StudyFlashcard)
+    case review([StudyFlashcard])
+
+    var id: String {
+        switch self {
+        case .composer: "composer"
+        case .edit(let card): "edit-\(card.id.uuidString)"
+        case .review(let cards): "review-" + cards.map { $0.id.uuidString }.joined(separator: "-")
+        }
+    }
+}
+
 struct FlashcardsHomeView: View {
     @StateObject private var store = FlashcardStore.shared
     @State private var search = ""
     @State private var selectedDeck = "Все"
     @State private var favoritesOnly = false
-    @State private var showComposer = false
-    @State private var showReview = false
-    @State private var editingCard: StudyFlashcard?
-    @State private var reviewSet: [StudyFlashcard] = []
+    @State private var activeSheet: FlashcardsSheet?
 
     private var filtered: [StudyFlashcard] {
         store.cards.filter { card in
@@ -214,8 +225,8 @@ struct FlashcardsHomeView: View {
                     }
 
                     Button {
-                        reviewSet = dueFiltered.isEmpty ? filtered : dueFiltered
-                        showReview = !reviewSet.isEmpty
+                        let cards = dueFiltered.isEmpty ? filtered : dueFiltered
+                        if !cards.isEmpty { activeSheet = .review(cards) }
                     } label: {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
@@ -258,7 +269,7 @@ struct FlashcardsHomeView: View {
                     HStack {
                         Text("Карточки").font(.title3.bold())
                         Spacer()
-                        Button { showComposer = true } label: {
+                        Button { activeSheet = .composer } label: {
                             Label("Добавить", systemImage: "plus").font(.subheadline.weight(.semibold))
                         }
                     }
@@ -297,7 +308,7 @@ struct FlashcardsHomeView: View {
                                         .font(.caption2).foregroundStyle(.tertiary)
                                     }
                                     VStack(spacing: 12) {
-                                        Button { editingCard = card } label: {
+                                        Button { activeSheet = .edit(card) } label: {
                                             Image(systemName: "pencil").foregroundStyle(.cyan)
                                         }
                                         .accessibilityLabel("Редактировать карточку")
@@ -320,12 +331,19 @@ struct FlashcardsHomeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showComposer = true } label: { Image(systemName: "plus") }
+                    Button { activeSheet = .composer } label: { Image(systemName: "plus") }
                 }
             }
-            .sheet(isPresented: $showComposer) { FlashcardComposerView() }
-            .sheet(item: $editingCard) { FlashcardComposerView(card: $0) }
-            .sheet(isPresented: $showReview) { FlashcardReviewView(cards: reviewSet) }
+            .sheet(item: $activeSheet) { sheet in
+                switch sheet {
+                case .composer:
+                    FlashcardComposerView()
+                case .edit(let card):
+                    FlashcardComposerView(card: card)
+                case .review(let cards):
+                    FlashcardReviewView(cards: cards)
+                }
+            }
         }
     }
 
