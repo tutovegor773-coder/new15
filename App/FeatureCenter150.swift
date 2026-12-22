@@ -802,7 +802,21 @@ private struct SP150DetailView: View {
 
         switch item.group {
         case "Учёба":
-            if item.title.localizedCaseInsensitiveContains("карточ") ||
+            if item.title == "Список ключевых терминов" {
+                guard !a.isEmpty, !b.isEmpty else {
+                    toolOutput = "Введи тему и термины через запятую или с новой строки."
+                    return
+                }
+                let terms = b.replacingOccurrences(of: ";", with: "\\n")
+                    .replacingOccurrences(of: ",", with: "\\n")
+                    .split(whereSeparator: \\.isNewline)
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                let lines = terms.enumerated().map { "\\($0.offset + 1). \\($0.element)" }.joined(separator: "\\n")
+                let body = "КЛЮЧЕВЫЕ ТЕРМИНЫ · \\(a)\\n\\n\\(lines)\\n\\nОпределения и примеры:\\n\\(extra.isEmpty ? "Добавь определение и пример к каждому термину." : extra)"
+                model.saveNote(Note(title: "Ключевые термины: \\(a)", text: body, subject: "Учёба", kind: .material))
+                toolOutput = body + "\\n\\nСписок сохранён в учебные материалы."
+            } else if item.title.localizedCaseInsensitiveContains("карточ") ||
                item.title.localizedCaseInsensitiveContains("словар") ||
                item.title.localizedCaseInsensitiveContains("термин") {
                 guard !a.isEmpty, !b.isEmpty else {
