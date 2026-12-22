@@ -455,9 +455,9 @@ private struct SpaceBody: Identifiable {
 struct SpaceMissionCenterView: View {
     @State private var selected = 2
     @State private var compare = 3
-    @State private var orbitRadius = 1.0
-    @State private var centralMass = 1.0
-    @State private var orbitRunning = true
+    @AppStorage("schoolplanner.space.orbit.radiusAU.v1") private var orbitRadius = 1.0
+    @AppStorage("schoolplanner.space.orbit.centralMass.v1") private var centralMass = 1.0
+    @AppStorage("schoolplanner.space.orbit.running.v1") private var orbitRunning = true
     private let bodies = [
         SpaceBody(name: "Меркурий", type: "Каменистая планета", diameter: 4879, gravity: 3.70, dayHours: 1407.6, yearDays: 88, temperature: "−180…430 °C"),
         SpaceBody(name: "Венера", type: "Каменистая планета", diameter: 12104, gravity: 8.87, dayHours: 5832.5, yearDays: 224.7, temperature: "около 465 °C"),
