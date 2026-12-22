@@ -3106,7 +3106,7 @@ private enum TutorCompletionClient {
               !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw TutorClientError.notConfigured
         }
-        if let imageData, imageData.count > 8 * 1024 * 1024 {
+        if let imageData, imageData.count > 4 * 1024 * 1024 {
             throw TutorClientError.invalidResponse
         }
         let cleanQuestion = String(question.prefix(5_000))
@@ -3166,7 +3166,7 @@ private enum TutorCompletionClient {
             "max_tokens": 1600
         ]
         let encodedBody = try JSONSerialization.data(withJSONObject: body)
-        guard encodedBody.count <= 18 * 1024 * 1024 else { throw TutorClientError.invalidResponse }
+        guard encodedBody.count <= 6 * 1024 * 1024 else { throw TutorClientError.invalidResponse }
         request.httpBody = encodedBody
 
         // Отдельная ephemeral-сессия не сохраняет cookies, cache или историю запросов.
