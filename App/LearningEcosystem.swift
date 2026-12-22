@@ -2872,12 +2872,20 @@ private struct TutorPanel: View {
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 Spacer()
+                if !messages.isEmpty {
+                    ShareLink(item: conversationExport) {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .accessibilityLabel("Экспортировать диалог с репетитором")
+                }
                 Button {
                     messages.removeAll()
+                    savedMessageIDs.removeAll()
                     TutorConversationStorage.save([], for: activeURL)
                     error = nil
-                } label: { Image(systemName: "trash") }
-                    .accessibilityLabel("Очистить диалог и начать новое объяснение")
+                    draft = ""
+                } label: { Image(systemName: "plus.bubble") }
+                    .accessibilityLabel("Начать новый диалог на этой странице")
                 Button { showSettings = true } label: { Image(systemName: "gearshape") }
                     .accessibilityLabel("Настройки ИИ")
                 Button(action: collapse) { Image(systemName: "chevron.down") }
@@ -2994,6 +3002,14 @@ private struct TutorPanel: View {
             synchronizeConversation()
         }
         .sheet(isPresented: $showSettings) { TutorConnectionSettingsView().presentationDetents([.medium, .large]) }
+    }
+
+    private var conversationExport: String {
+        let heading = "SchoolPlanner — диалог с ИИ-репетитором\\nСтраница: \\(tab.title)\\nАдрес: \\(activeURL)\\n"
+        let transcript = messages.map { message in
+            "\\(message.role == "assistant" ? "Репетитор" : "Ученик"):\\n\\(message.text)"
+        }.joined(separator: "\\n\\n")
+        return heading + "\\n" + transcript
     }
 
     private func messageBubble(_ message: TutorMessage) -> some View {

@@ -192,10 +192,12 @@ private enum ScienceModel: String, CaseIterable, Identifiable {
 }
 
 struct ScienceSimulationCenterView: View {
-    @State private var model: ScienceModel = .projectile
-    @State private var first = 12.0
-    @State private var second = 45.0
-    @State private var third = 2.0
+    @AppStorage("schoolplanner.science.model.v2") private var modelRaw = ScienceModel.projectile.rawValue
+    @AppStorage("schoolplanner.science.first.v2") private var first = 12.0
+    @AppStorage("schoolplanner.science.second.v2") private var second = 45.0
+    @AppStorage("schoolplanner.science.third.v2") private var third = 2.0
+
+    private var model: ScienceModel { ScienceModel(rawValue: modelRaw) ?? .projectile }
 
     private var output: (String, String) {
         switch model {
@@ -232,9 +234,17 @@ struct ScienceSimulationCenterView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 15) {
-                    Picker("Модель", selection: $model) {
-                        ForEach(ScienceModel.allCases) { Text($0.rawValue).tag($0) }
-                    }.pickerStyle(.menu).padding(13).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 15))
+                    HStack {
+                        Picker("Модель", selection: $modelRaw) {
+                            ForEach(ScienceModel.allCases) { Text($0.rawValue).tag($0.rawValue) }
+                        }.pickerStyle(.menu)
+                        Spacer()
+                        Button("Сбросить") { resetParameters() }
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.cyan)
+                    }
+                    .padding(13)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 15))
                     simulationVisual
                         .frame(height: 190)
                         .frame(maxWidth: .infinity)
@@ -280,6 +290,17 @@ struct ScienceSimulationCenterView: View {
                 slider("Изменение температуры", value: $third, range: 1...100, unit: "°C")
             }
         }.padding(14).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private func resetParameters() {
+        switch model {
+        case .projectile: first = 12; second = 45; third = 2
+        case .wave: first = 5; second = 30; third = 2
+        case .circuit: first = 12; second = 10; third = 2
+        case .optics: first = 10; second = 30; third = 2
+        case .spring: first = 1; second = 20; third = 2
+        case .thermal: first = 1; second = 4200; third = 20
+        }
     }
 
     private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, unit: String) -> some View {
@@ -373,6 +394,7 @@ struct SpaceMissionCenterView: View {
                         comparison("Диаметр", bodies[selected].diameter, bodies[compare].diameter, "км")
                         comparison("Ускорение свободного падения", bodies[selected].gravity, bodies[compare].gravity, "м/с²")
                         comparison("Длительность года", bodies[selected].yearDays, bodies[compare].yearDays, "сут.")
+                        comparison("Продолжительность суток", bodies[selected].dayHours, bodies[compare].dayHours, "ч")
                     }.padding(15).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
                     VStack(alignment: .leading, spacing: 9) {
                         Label("Исследовательские миссии", systemImage: "antenna.radiowaves.left.and.right").font(.headline)
@@ -380,6 +402,9 @@ struct SpaceMissionCenterView: View {
                         mission("Juno", "Изучает атмосферу, магнитное поле и внутреннее строение Юпитера.")
                         mission("Perseverance", "Исследует Марс и собирает образцы для будущих программ доставки.")
                         mission("DART", "Проверил возможность изменения орбиты небольшого астероида.")
+                        mission("Cassini–Huygens", "Исследовал Сатурн, его кольца и спутники; аппарат Huygens совершил посадку на Титан.")
+                        mission("New Horizons", "Впервые подробно исследовал Плутон и продолжил изучение объектов пояса Койпера.")
+                        mission("OSIRIS-REx", "Доставил на Землю образец вещества астероида Бенну для лабораторного исследования.")
                     }.padding(15).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
                 }.padding(16)
             }
