@@ -1066,9 +1066,9 @@ private struct SP150DetailView: View {
                     let sign: Int64 = denominator < 0 ? -1 : 1
                     let reducedNumerator = (numerator / Int64(divisor)) * sign
                     let reducedDenominator = Int64(denominator.magnitude / divisor)
-                    let exact = reducedDenominator == 1 ? String(reducedNumerator) : "\\(reducedNumerator)/\\(reducedDenominator)"
+                    let exact = reducedDenominator == 1 ? String(reducedNumerator) : "\(reducedNumerator)/\(reducedDenominator)"
                     let decimal = Double(numerator) / Double(denominator)
-                    toolOutput = "Дробь \\(a) = \\(exact) = \\(String(format: "%.6g", decimal))"
+                    toolOutput = "Дробь \(a) = \(exact) = \(String(format: "%.6g", decimal))"
                 } else {
                     toolOutput = "Введи дробь вида 3/4 с целыми числителем и знаменателем. Знаменатель не должен быть равен нулю."
                 }
