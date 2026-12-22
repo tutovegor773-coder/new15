@@ -276,7 +276,7 @@ final class StudyStore: ObservableObject {
         let d = UserDefaults.standard
         let storedResults = (d.dictionary(forKey: "study.results") as? [String: Int]) ?? [:]
         results = storedResults.filter { !$0.key.isEmpty && (0...1).contains($0.value) }
-        todayCount = max(0, d.integer(forKey: "study.todayCount"))
+        todayCount = min(1_000_000, max(0, d.integer(forKey: "study.todayCount")))
         let storedDates = (d.dictionary(forKey: "study.reviewDates") as? [String: TimeInterval]) ?? [:]
         reviewDates = storedDates.filter { !$0.key.isEmpty && $0.value.isFinite && $0.value > 0 }
         if let attemptData = d.data(forKey: "study.attempts"),
@@ -293,7 +293,7 @@ final class StudyStore: ObservableObject {
         }
         todayDay = d.string(forKey: "study.todayDay") ?? ""
         lastDay = d.string(forKey: "study.lastDay") ?? ""
-        streakValue = max(0, d.integer(forKey: "study.streak"))
+        streakValue = min(1_000_000, max(0, d.integer(forKey: "study.streak")))
     }
 
     private static func yesterdayKey() -> String {
@@ -326,12 +326,12 @@ final class StudyStore: ObservableObject {
         let now = Date()
         let today = DayKey.string(now)
         if todayDay != today {
-            streakValue = (lastDay == Self.yesterdayKey()) ? streakValue + 1 : 1
+            streakValue = (lastDay == Self.yesterdayKey()) ? min(1_000_000, streakValue + 1) : 1
             lastDay = today
             todayDay = today
             todayCount = 0
         }
-        todayCount += 1
+        todayCount = min(1_000_000, todayCount + 1)
         results[id] = correct ? 1 : 0
         attempts.append(StudyAttempt(questionID: id, isCorrect: correct, date: now, subject: subject, topic: topic))
         if attempts.count > 5_000 {
