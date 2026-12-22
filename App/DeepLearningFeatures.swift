@@ -285,6 +285,7 @@ struct ScienceSimulationCenterView: View {
             }
             .background(BackgroundView())
             .navigationTitle("Интерактивная лаборатория")
+            .onChange(of: modelRaw) { _, _ in resetParameters() }
         }
     }
 
