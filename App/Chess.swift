@@ -1571,6 +1571,12 @@ private struct ChessHistoryView: View {
     }
 }
 
+private struct ChessQualityPoint: Identifiable {
+    let category: String
+    let count: Int
+    var id: String { category }
+}
+
 private struct ChessReplayView: View {
     let game: ChessSavedGame
     @State private var selectedPly = 0
@@ -1579,6 +1585,7 @@ private struct ChessReplayView: View {
     @State private var mateDepth = 1
     @State private var isAnalyzing = false
     @State private var moveQualityReport: String?
+    @State private var moveQualityCounts: [ChessQualityPoint] = []
     @State private var isReviewingWholeGame = false
 
     private var replayPosition: ChessPosition? {
@@ -1724,6 +1731,20 @@ private struct ChessReplayView: View {
                     }
                     Text("Для каждого хода встроенный движок сравнивает оценку лучшего найденного продолжения с оценкой фактически сыгранного хода на одинаковой глубине. Это ориентировочная учебная оценка, а не анализ уровня профессиональных шахматных программ.")
                         .font(.caption).foregroundStyle(.secondary)
+                    if !moveQualityCounts.isEmpty {
+                        Chart(moveQualityCounts) { item in
+                            BarMark(
+                                x: .value("Категория", item.category),
+                                y: .value("Количество ходов", item.count)
+                            )
+                            .foregroundStyle(by: .value("Категория", item.category))
+                            .cornerRadius(5)
+                        }
+                        .chartLegend(.hidden)
+                        .chartYAxis { AxisMarks(position: .leading, values: .automatic) }
+                        .frame(height: 170)
+                        .accessibilityLabel("Столбчатая диаграмма качества ходов")
+                    }
                     if let moveQualityReport {
                         Text(moveQualityReport)
                             .font(.subheadline)
@@ -1850,8 +1871,9 @@ private struct ChessReplayView: View {
         let moveNames = game.moves
         isReviewingWholeGame = true
         moveQualityReport = nil
+        moveQualityCounts = []
         Task {
-            let report = await Task.detached(priority: .userInitiated) {
+            let result = await Task.detached(priority: .userInitiated) {
                 var good = 0, inaccuracies = 0, mistakes = 0, blunders = 0
                 var details: [String] = []
                 for index in 1..<positions.count {
@@ -1877,9 +1899,19 @@ private struct ChessReplayView: View {
                 }
                 let total = good + inaccuracies + mistakes + blunders
                 let header = "Проанализировано ходов: \(total)\nХороших: \(good) · Неточностей: \(inaccuracies) · Ошибок: \(mistakes) · Грубых ошибок: \(blunders)"
-                return details.isEmpty ? header + "\nСущественных потерь оценки не обнаружено." : header + "\n\nМоменты для повторного изучения:\n" + details.prefix(12).joined(separator: "\n")
+                let report = details.isEmpty
+                    ? header + "\nСущественных потерь оценки не обнаружено."
+                    : header + "\n\nМоменты для повторного изучения:\n" + details.prefix(12).joined(separator: "\n")
+                let points = [
+                    ChessQualityPoint(category: "Хорошие", count: good),
+                    ChessQualityPoint(category: "Неточности", count: inaccuracies),
+                    ChessQualityPoint(category: "Ошибки", count: mistakes),
+                    ChessQualityPoint(category: "Грубые", count: blunders)
+                ]
+                return (report, points)
             }.value
-            moveQualityReport = report
+            moveQualityReport = result.0
+            moveQualityCounts = result.1
             isReviewingWholeGame = false
         }
     }
