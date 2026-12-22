@@ -86,7 +86,27 @@ final class FlashcardStore: ObservableObject {
     private init() {
         guard let data = UserDefaults.standard.data(forKey: storageKey),
               let saved = try? JSONDecoder().decode([StudyFlashcard].self, from: data) else { return }
-        cards = saved
+        var seen = Set<UUID>()
+        cards = saved.compactMap { card in
+            guard let normalized = Self.normalized(card), seen.insert(normalized.id).inserted else { return nil }
+            return normalized
+        }
+    }
+
+    private static func normalized(_ card: StudyFlashcard) -> StudyFlashcard? {
+        var result = card
+        result.front = card.front.trimmingCharacters(in: .whitespacesAndNewlines)
+        result.back = card.back.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !result.front.isEmpty, !result.back.isEmpty else { return nil }
+        let subject = card.subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        let deck = card.deck.trimmingCharacters(in: .whitespacesAndNewlines)
+        result.subject = subject.isEmpty ? "Общее" : subject
+        result.deck = deck.isEmpty ? "Общий набор" : deck
+        result.intervalDays = min(180, max(0, card.intervalDays))
+        result.reviewCount = min(1_000_000, max(0, card.reviewCount))
+        result.easeFactor = card.easeFactor.isFinite ? min(5.0, max(1.3, card.easeFactor)) : 2.5
+        if !card.dueAt.timeIntervalSince1970.isFinite { result.dueAt = Date() }
+        return result
     }
 
     var dueCards: [StudyFlashcard] {
@@ -102,14 +122,7 @@ final class FlashcardStore: ObservableObject {
     var favoriteCount: Int { cards.filter(\.isFavorite).count }
 
     func upsert(_ card: StudyFlashcard) {
-        let front = card.front.trimmingCharacters(in: .whitespacesAndNewlines)
-        let back = card.back.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !front.isEmpty, !back.isEmpty else { return }
-        var updated = card
-        updated.front = front
-        updated.back = back
-        updated.deck = card.deck.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? "Общий набор" : card.deck.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let updated = Self.normalized(card) else { return }
         if let index = cards.firstIndex(where: { $0.id == card.id }) {
             cards[index] = updated
         } else {
@@ -138,9 +151,9 @@ final class FlashcardStore: ObservableObject {
         guard let index = cards.firstIndex(where: { $0.id == card.id }) else { return }
         var updated = cards[index]
         let q = min(5, max(0, quality))
-        updated.reviewCount += 1
+        updated.reviewCount = min(1_000_000, updated.reviewCount + 1)
         let delta = 0.1 - Double(5 - q) * (0.08 + Double(5 - q) * 0.02)
-        updated.easeFactor = max(1.3, updated.easeFactor + delta)
+        updated.easeFactor = min(5.0, max(1.3, updated.easeFactor + delta))
 
         if q < 2 {
             updated.intervalDays = 1
