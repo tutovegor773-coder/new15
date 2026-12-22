@@ -124,8 +124,8 @@ enum StudySubject: String, CaseIterable, Identifiable {
 
     var gradesText: String { "\(grades.first ?? 7)–\(grades.last ?? 11) классы" }
 
-    /// Предметы, для которых уже есть вопросы.
-    var isReady: Bool { true }
+    /// Предмет доступен, если в приложении есть хотя бы один корректно загруженный курс.
+    var isReady: Bool { !StudyLibrary.availableGrades(for: self).isEmpty }
 }
 
 enum StudyLibrary {
@@ -144,7 +144,8 @@ enum StudyLibrary {
         if let cached = courseCache.object(forKey: cacheKey) { return cached.course }
         guard let url = Bundle.main.url(forResource: key, withExtension: "json"),
               let data = try? Data(contentsOf: url),
-              let decoded = try? JSONDecoder().decode(PracticeCourse.self, from: data) else { return nil }
+              let decoded = try? JSONDecoder().decode(PracticeCourse.self, from: data),
+              isValid(decoded, subject: subject, grade: grade) else { return nil }
         courseCache.setObject(CourseCacheEntry(decoded), forKey: cacheKey)
         return decoded
     }
@@ -165,6 +166,32 @@ enum StudyLibrary {
     /// Исторические рассказы (файл history_stories.json).
     static func vocabulary() -> RussianVocabularyData? { cachedVocabulary }
     static func stories() -> [StudyStory] { cachedStories }
+
+    static func availableGrades(for subject: StudySubject) -> [Int] {
+        subject.grades.filter { course(subject, grade: $0) != nil }
+    }
+
+    /// Не допускаем в интерфейс повреждённые курсы: неверные ответы, пустые поля
+    /// и повторяющиеся идентификаторы ломают проверку и интервальное повторение.
+    private static func isValid(_ course: PracticeCourse, subject: StudySubject, grade: Int) -> Bool {
+        guard course.subject == subject.rawValue, course.grade == grade, !course.topics.isEmpty else { return false }
+        let topicIDs = course.topics.map(\.id)
+        guard Set(topicIDs).count == topicIDs.count,
+              course.topics.allSatisfy({ !$0.id.isEmpty && !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
+            return false
+        }
+        let questions = course.allQuestions
+        let questionIDs = questions.map(\.id)
+        guard Set(questionIDs).count == questionIDs.count else { return false }
+        return questions.allSatisfy { question in
+            !question.id.isEmpty &&
+            !question.q.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            !question.explain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            question.options.count >= 2 &&
+            question.options.allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } &&
+            question.answer >= 0 && question.answer < question.options.count
+        }
+    }
 
     /// Все вопросы всех готовых предметов. Формируется один раз за запуск приложения.
     private static let cachedAllQuestions: [PracticeQuestion] = {

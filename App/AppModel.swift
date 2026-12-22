@@ -829,7 +829,9 @@ enum Notifier {
         let cal = engine.cal
         let now = Date()
         let today = cal.startOfDay(for: now)
-        var budget = 47 // 64 минус три системных напоминания и до 12 задач планировщика
+        // Резерв: до 12 задач планировщика, 3 напоминания об учёбе,
+        // до 10 ежедневных вопросов о настроении и 1 месячный отчёт.
+        var budget = 38
 
         if data.moodEnabled {
             for offset in 0..<10 {
