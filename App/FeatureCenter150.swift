@@ -1470,11 +1470,11 @@ private struct SP150DetailView: View {
                     $0.subject == "Языки" || $0.subject == "Английский язык" ||
                     $0.deck.localizedCaseInsensitiveContains("Языковая практика")
                 }
-                let examples = due.prefix(6).map { "• \\($0.front)" }.joined(separator: "\\n")
+                let examples = due.prefix(6).map { "• \($0.front)" }.joined(separator: "\n")
                 toolOutput = """
                 ПОВТОРЕНИЕ ЯЗЫКОВЫХ КАРТОЧЕК
-                Готово к повторению: \\(due.count)
-                \\(examples.isEmpty ? "Очередь пока пуста. Добавь новые слова через «Словарь новых слов»." : "Слова в ближайшей очереди:\\n\\(examples)")
+                Готово к повторению: \(due.count)
+                \(examples.isEmpty ? "Очередь пока пуста. Добавь новые слова через «Словарь новых слов»." : "Слова в ближайшей очереди:\n\(examples)")
                 Открой раздел «Карточки», чтобы увидеть ответы и оценить сложность каждого слова. Оценка пересчитает следующий интервал.
                 """
             case "Тренировка неправильных глаголов":
@@ -1495,11 +1495,11 @@ private struct SP150DetailView: View {
                 let verb = a.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
                 if let correct = forms[verb] {
                     if b.isEmpty || extra.isEmpty {
-                        toolOutput = "Глагол: \\(verb)\\nPast Simple: ______\\nPast Participle: ______\\n\\nВведи Past Simple во второе поле, Past Participle — в поле заметок."
+                        toolOutput = "Глагол: \(verb)\nPast Simple: ______\nPast Participle: ______\n\nВведи Past Simple во второе поле, Past Participle — в поле заметок."
                     } else {
                         let pastCorrect = b.lowercased().trimmingCharacters(in: .whitespacesAndNewlines) == correct.0
                         let participleCorrect = extra.lowercased().trimmingCharacters(in: .whitespacesAndNewlines) == correct.1
-                        toolOutput = "Глагол: \\(verb)\\nPast Simple: \\(pastCorrect ? "верно" : "неверно · (correct.0)")\\nPast Participle: \\(participleCorrect ? "верно" : "неверно · (correct.1)")\\n\\nРезультат: \\(pastCorrect && participleCorrect ? "обе формы верны" : "повтори обе формы и составь с ними предложения")."
+                        toolOutput = "Глагол: \(verb)\nPast Simple: \(pastCorrect ? "верно" : "неверно · \(correct.0)")\nPast Participle: \(participleCorrect ? "верно" : "неверно · \(correct.1)")\n\nРезультат: \(pastCorrect && participleCorrect ? "обе формы верны" : "повтори обе формы и составь с ними предложения")."
                     }
                 } else {
                     toolOutput = "Введи начальную форму одного из распространённых неправильных глаголов, например: go, see, write, take, begin, bring."
@@ -1517,15 +1517,15 @@ private struct SP150DetailView: View {
                     "interesting": ("engaging, fascinating", "boring, dull")
                 ]
                 if let entry = dictionary[word] {
-                    toolOutput = "Слово: \\(word)\\nСинонимы: \\(entry.0)\\nАнтонимы: \\(entry.1)\\n\\nПроверь значение в контексте предложения: одно слово может иметь несколько значений."
+                    toolOutput = "Слово: \(word)\nСинонимы: \(entry.0)\nАнтонимы: \(entry.1)\n\nПроверь значение в контексте предложения: одно слово может иметь несколько значений."
                 } else {
-                    toolOutput = "Для слова «\\(a)» нет готовой пары в коротком словаре. Укажи контекст и подбери синоним и антоним по смыслу; затем сохрани их как карточку через «Словарь новых слов»."
+                    toolOutput = "Для слова «\(a)» нет готовой пары в коротком словаре. Укажи контекст и подбери синоним и антоним по смыслу; затем сохрани их как карточку через «Словарь новых слов»."
                 }
             case "Шаблон письма":
                 toolOutput = """
                 ШАБЛОН ПИСЬМА
-                Тема и адресат: \\(topic)
-                Задача письма: \\(context)
+                Тема и адресат: \(topic)
+                Задача письма: \(context)
 
                 Greeting:
                 Dear …, / Hi …,
@@ -1543,11 +1543,11 @@ private struct SP150DetailView: View {
                 Best wishes, / Yours faithfully,
 
                 Проверь стиль, все пункты задания, абзацы, грамматику и требуемый объём.
-                Черновик или требования: \\(extra)
+                Черновик или требования: \(extra)
                 """
             case "Ежедневная языковая заметка":
-                let text = "Слово/выражение: \\(topic)\\nПеревод или правило: \\(context)\\nПример: \\(extra)\\n\\nПовтори слово завтра, через 3 дня и через неделю."
-                model.saveNote(Note(title: "Языковая заметка: \\(topic)", text: text, subject: "Языки", kind: .material))
+                let text = "Слово/выражение: \(topic)\nПеревод или правило: \(context)\nПример: \(extra)\n\nПовтори слово завтра, через 3 дня и через неделю."
+                model.saveNote(Note(title: "Языковая заметка: \(topic)", text: text, subject: "Языки", kind: .material))
                 toolOutput = "Языковая заметка сохранена в учебные материалы."
             case "План устного ответа":
                 toolOutput = """
