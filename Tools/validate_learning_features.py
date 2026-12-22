@@ -107,7 +107,13 @@ if 'TARGETED_DEVICE_FAMILY: "1,2"' not in project:
     raise SystemExit("iPhone and iPad device families must both be targeted.")
 
 eco = read("App/LearningEcosystem.swift")
-if "var molarMassB: Double { self == .water ? 32 : 2 }" not in eco:
+chemistry_masses = [
+    "case .water: 32",
+    "case .ammonia: 2",
+    "case .carbonDioxide, .magnesiumOxide: 32",
+    "case .ironSulfide: 32.06",
+]
+if any(token not in eco for token in chemistry_masses):
     raise SystemExit("Chemistry model mass-balance coefficients are incorrect.")
 if 'connectionStatus = "Проверка не прошла: \\(error.localizedDescription)"' not in eco:
     raise SystemExit("Tutor API connection errors are not surfaced correctly.")
