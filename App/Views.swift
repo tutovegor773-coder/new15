@@ -349,7 +349,7 @@ struct WelcomeImportView: View {
 // MARK: - Сегодня
 
 private enum TodayDashboardWidget: String, CaseIterable {
-    case greeting, status, focus, achievements, mood, notes, lessons, weeklyStats, goals
+    case greeting, status, focus, achievements, mood, notes, lessons, weeklyStats, goals, planner
 
     var title: String {
         switch self {
@@ -361,7 +361,7 @@ private enum TodayDashboardWidget: String, CaseIterable {
         case .notes: "Домашние задания"
         case .lessons: "Список уроков"
         case .weeklyStats: "Результаты за неделю"
-        case .goals: "Учебная цель дня"
+        case .goals: "Учебная цель дня"\n        case .planner: "План задач"
         }
     }
 
@@ -375,7 +375,7 @@ private enum TodayDashboardWidget: String, CaseIterable {
         case .notes: "note.text"
         case .lessons: "books.vertical"
         case .weeklyStats: "chart.xyaxis.line"
-        case .goals: "target"
+        case .goals: "target"\n        case .planner: "checklist"
         }
     }
 }
@@ -500,6 +500,8 @@ struct TodayView: View {
             WeeklyLearningStatsCard()
         case .goals:
             DailyLearningGoalCard()
+        case .planner:
+            TodayPlannerPlusCard()
         case .lessons:
             if !snapshot.today.isEmpty {
                 ReorderableLessons(lessons: snapshot.today, date: now, now: now, isReordering: $reordering)
