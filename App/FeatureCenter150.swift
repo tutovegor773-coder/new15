@@ -27,12 +27,12 @@ private struct SP150ExpressionEvaluator {
     }
 
     private mutating func parseTerm() -> Double? {
-        guard var value = parsePower() else { return nil }
+        guard var value = parseUnary() else { return nil }
         while true {
             skipSpaces()
             guard let op = current, op == "*" || op == "/" else { return value }
             index += 1
-            guard let rhs = parsePower() else { return nil }
+            guard let rhs = parseUnary() else { return nil }
             if op == "/" {
                 guard rhs != 0 else { return nil }
                 value /= rhs
@@ -43,20 +43,25 @@ private struct SP150ExpressionEvaluator {
         }
     }
 
+    private mutating func parseUnary() -> Double? {
+        if consume("+") { return parseUnary() }
+        if consume("-") { return parseUnary().map { -$0 } }
+        return parsePower()
+    }
+
     /// Степени вычисляются справа налево: 2^3^2 = 2^(3^2).
+    /// Унарный минус имеет меньший приоритет, поэтому -2^2 = -(2^2).
     private mutating func parsePower() -> Double? {
-        guard let base = parseFactor() else { return nil }
+        guard let base = parsePrimary() else { return nil }
         skipSpaces()
         guard consume("^") else { return base }
-        guard let exponent = parsePower() else { return nil }
+        guard let exponent = parseUnary() else { return nil }
         let result = Foundation.pow(base, exponent)
         return result.isFinite ? result : nil
     }
 
-    private mutating func parseFactor() -> Double? {
+    private mutating func parsePrimary() -> Double? {
         skipSpaces()
-        if consume("+") { return parseFactor() }
-        if consume("-") { return parseFactor().map { -$0 } }
         if consume("(") {
             guard let value = parseExpression(), consume(")") else { return nil }
             return value
