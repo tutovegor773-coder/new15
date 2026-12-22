@@ -27,19 +27,30 @@ private struct SP150ExpressionEvaluator {
     }
 
     private mutating func parseTerm() -> Double? {
-        guard var value = parseFactor() else { return nil }
+        guard var value = parsePower() else { return nil }
         while true {
             skipSpaces()
             guard let op = current, op == "*" || op == "/" else { return value }
             index += 1
-            guard let rhs = parseFactor() else { return nil }
+            guard let rhs = parsePower() else { return nil }
             if op == "/" {
                 guard rhs != 0 else { return nil }
                 value /= rhs
             } else {
                 value *= rhs
             }
+            guard value.isFinite else { return nil }
         }
+    }
+
+    /// Степени вычисляются справа налево: 2^3^2 = 2^(3^2).
+    private mutating func parsePower() -> Double? {
+        guard let base = parseFactor() else { return nil }
+        skipSpaces()
+        guard consume("^") else { return base }
+        guard let exponent = parsePower() else { return nil }
+        let result = Foundation.pow(base, exponent)
+        return result.isFinite ? result : nil
     }
 
     private mutating func parseFactor() -> Double? {
@@ -1033,7 +1044,7 @@ private struct SP150DetailView: View {
                 if let result = parser.evaluate() {
                     toolOutput = "Результат: \(a) = \(result)\n\nВыражение разобрано с соблюдением приоритета действий: скобки, умножение/деление, сложение/вычитание."
                 } else {
-                    toolOutput = "Не удалось разобрать выражение. Используй числа, +, −, *, / и скобки. Деление на ноль не допускается."
+                    toolOutput = "Не удалось разобрать выражение. Используй числа, десятичную точку или запятую, +, −, *, /, степень ^ и скобки. Деление на ноль и нечисловые результаты не допускаются."
                 }
             } else if item.title.localizedCaseInsensitiveContains("дроб") {
                 let values = a.split(separator: "/").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
