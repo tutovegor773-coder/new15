@@ -1229,17 +1229,17 @@ private enum SolarSystemSceneFactory {
                 }
                 if index == 4 {
                     context.setFillColor(UIColor(red: 0.65, green: 0.20, blue: 0.13, alpha: 0.78).cgColor)
-                    context.fillEllipse(in: CGRect(x: 430, y: 170, width: 112, height: 48))
+                    context.fillEllipse(in: CGRect(x: 270, y: 78, width: 74, height: 34))
                 }
             } else if index == 2 {
                 // Broad stylized continents over an ocean-blue base.
                 let land = UIColor(red: 0.24, green: 0.48, blue: 0.28, alpha: 0.92)
                 context.setFillColor(land.cgColor)
                 let shapes: [[CGPoint]] = [
-                    [CGPoint(x: 80,y: 90),CGPoint(x: 155,y: 48),CGPoint(x: 225,y: 78),CGPoint(x: 210,y: 145),CGPoint(x: 150,y: 180),CGPoint(x: 105,y: 145)],
-                    [CGPoint(x: 250,y: 190),CGPoint(x: 320,y: 205),CGPoint(x: 340,y: 280),CGPoint(x: 300,y: 350),CGPoint(x: 270,y: 280)],
-                    [CGPoint(x: 430,y: 70),CGPoint(x: 520,y: 45),CGPoint(x: 625,y: 85),CGPoint(x: 660,y: 150),CGPoint(x: 580,y: 185),CGPoint(x: 490,y: 145)],
-                    [CGPoint(x: 500,y: 220),CGPoint(x: 590,y: 205),CGPoint(x: 630,y: 270),CGPoint(x: 580,y: 340),CGPoint(x: 520,y: 300)]
+                    [CGPoint(x: 42,y: 42),CGPoint(x: 90,y: 22),CGPoint(x: 132,y: 38),CGPoint(x: 124,y: 74),CGPoint(x: 92,y: 90),CGPoint(x: 58,y: 72)],
+                    [CGPoint(x: 150,y: 94),CGPoint(x: 178,y: 98),CGPoint(x: 184,y: 136),CGPoint(x: 164,y: 174),CGPoint(x: 148,y: 140)],
+                    [CGPoint(x: 222,y: 34),CGPoint(x: 268,y: 22),CGPoint(x: 314,y: 42),CGPoint(x: 330,y: 76),CGPoint(x: 292,y: 92),CGPoint(x: 250,y: 72)],
+                    [CGPoint(x: 246,y: 110),CGPoint(x: 290,y: 102),CGPoint(x: 316,y: 136),CGPoint(x: 288,y: 174),CGPoint(x: 260,y: 150)]
                 ]
                 for points in shapes {
                     let path = UIBezierPath()
@@ -1255,9 +1255,9 @@ private enum SolarSystemSceneFactory {
             } else {
                 // Craters and cloud-like patches for the rocky inner worlds.
                 for crater in 0..<42 {
-                    let x = CGFloat((crater * 83 + index * 41) % 192)
-                    let y = CGFloat((crater * 47 + index * 29) % 384)
-                    let radius = CGFloat(3 + (crater * 7 + index) % 15)
+                    let x = CGFloat((crater * 83 + index * 41) % 384)
+                    let y = CGFloat((crater * 47 + index * 29) % 192)
+                    let radius = CGFloat(2 + (crater * 7 + index) % 9)
                     context.setFillColor(UIColor.black.withAlphaComponent(0.10).cgColor)
                     context.fillEllipse(in: CGRect(x: x, y: y, width: radius * 2, height: radius))
                     context.setStrokeColor(UIColor.white.withAlphaComponent(0.12).cgColor)
@@ -1335,8 +1335,11 @@ private struct SpaceMission: Identifiable {
 }
 
 struct SolarSystemView: View {
-    @State private var selected = 2
+    @AppStorage("schoolplanner.space.selectedPlanet.v1") private var selected = 2
     @AppStorage("schoolplanner.space.simulation.speed.v1") private var simulationSpeed = 1.0
+    @AppStorage("schoolplanner.space.orbit.radiusAU.v1") private var keplerRadiusAU = 1.0
+    @AppStorage("schoolplanner.space.orbit.centralMass.v1") private var keplerCentralMass = 1.0
+    @AppStorage("schoolplanner.space.orbit.running.v1") private var keplerOrbitRunning = true
     @AppStorage("schoolplanner.space.simulation.zoom.v1") private var cameraZoom = 1.0
     @AppStorage("schoolplanner.space.simulation.paused.v1") private var simulationPaused = false
     @State private var quizAnswer: String?
@@ -1593,6 +1596,11 @@ struct SolarSystemView: View {
                     planetSelectorView
                     selectedPlanetView
                     orbitalInfoView
+                    KeplerOrbitSimulatorView(
+                        radiusAU: $keplerRadiusAU,
+                        centralMassSolar: $keplerCentralMass,
+                        isRunning: $keplerOrbitRunning
+                    )
                     diameterComparisonView
                     planetQuizView
                     missionsView
@@ -1603,6 +1611,7 @@ struct SolarSystemView: View {
             .navigationTitle("Солнечная система")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
+                selected = min(max(selected, 0), planets.count - 1)
                 SolarSystemSceneFactory.setCameraZoom(cameraZoom)
                 SolarSystemSceneFactory.setSelected(selected)
                 SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: simulationSpeed)
@@ -1614,7 +1623,9 @@ struct SolarSystemView: View {
                 SolarSystemSceneFactory.setPlayback(paused: true, speed: simulationSpeed)
             }
             .onChange(of: selected) { _, value in
-                SolarSystemSceneFactory.setSelected(value)
+                let safeValue = min(max(value, 0), planets.count - 1)
+                if safeValue != value { selected = safeValue }
+                SolarSystemSceneFactory.setSelected(safeValue)
             }
             .onChange(of: simulationSpeed) { _, value in
                 SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: value)

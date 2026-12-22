@@ -173,12 +173,6 @@ struct MoreHomeView: View {
                         MoreFeatureTile(title: "Планировщик задач", subtitle: "Сроки, приоритеты и учебная нагрузка", icon: "checklist", tint: .green, animate: iconsAnimated) {
                             PlannerPlusView()
                         }
-                        MoreFeatureTile(title: "Интерактивная лаборатория", subtitle: "Волны, оптика, цепи и движение", icon: "waveform.path", tint: .cyan, animate: iconsAnimated) {
-                            ScienceSimulationCenterView()
-                        }
-                        MoreFeatureTile(title: "Космос и миссии", subtitle: "Сравнение планет и исследования", icon: "globe.americas.fill", tint: .indigo, animate: iconsAnimated) {
-                            SpaceMissionCenterView()
-                        }
                         MoreFeatureTile(title: "Повторение ошибок", subtitle: "Личный список сложных тем", icon: "arrow.uturn.backward.circle", tint: .orange, animate: iconsAnimated) {
                             StudyReviewCenterView()
                         }
