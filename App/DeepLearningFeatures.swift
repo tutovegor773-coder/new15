@@ -732,34 +732,86 @@ struct SpaceMissionCenterView: View {
 
 // MARK: - Центр повторения ошибок и аналитики
 
+private struct ReviewTopic: Codable, Identifiable {
+    var id: UUID
+    var title: String
+    var nextReviewDate: Date
+    var intervalIndex: Int
+
+    init(title: String) {
+        id = UUID()
+        self.title = title
+        nextReviewDate = Calendar.current.startOfDay(for: Date())
+        intervalIndex = 0
+    }
+
+    mutating func markReviewed() {
+        let intervals = [1, 3, 7, 14, 30]
+        let days = intervals[min(intervalIndex, intervals.count - 1)]
+        nextReviewDate = Calendar.current.date(byAdding: .day, value: days, to: Calendar.current.startOfDay(for: Date())) ?? Date()
+        intervalIndex = min(intervalIndex + 1, intervals.count - 1)
+    }
+}
+
 struct StudyReviewCenterView: View {
-    @State private var notes: [String] = UserDefaults.standard.stringArray(forKey: "schoolplanner.reviewNotes.v1") ?? []
+    @State private var topics: [ReviewTopic] = Self.loadTopics()
     @State private var draft = ""
+
+    private var dueTopics: [ReviewTopic] {
+        topics.filter { $0.nextReviewDate <= Calendar.current.startOfDay(for: Date()) }
+    }
+
+    private var upcomingTopics: [ReviewTopic] {
+        topics.filter { $0.nextReviewDate > Calendar.current.startOfDay(for: Date()) }
+            .sorted { $0.nextReviewDate < $1.nextReviewDate }
+    }
 
     var body: some View {
         NavigationStack {
             List {
-                Section("Как работать с ошибкой") {
-                    Text("1. Запиши условие или вопрос, где возникла ошибка.")
-                    Text("2. Укажи, какое правило или действие было пропущено.")
-                    Text("3. Реши похожий пример без подсказки.")
-                    Text("4. Вернись к записи через день и через неделю.")
-                }
-                Section("Мои сложные темы") {
-                    ForEach(Array(notes.enumerated()), id: \.offset) { index, note in
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(note)
-                            Text("Добавлено в личный список повторения").font(.caption2).foregroundStyle(.secondary)
-                        }
-                        .swipeActions { Button(role: .destructive) { notes.remove(at: index); save() } label: { Label("Удалить", systemImage: "trash") } }
+                Section {
+                    HStack(spacing: 12) {
+                        reviewMetric("Всего тем", "\(topics.count)", "books.vertical")
+                        reviewMetric("Пора повторить", "\(dueTopics.count)", "clock.badge.exclamationmark")
                     }
+                    Text("После отметки о повторении следующая дата автоматически переносится по интервалам: 1, 3, 7, 14 и 30 дней.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Section("Как работать с ошибкой") {
+                    Text("1. Запиши тему или правило, в котором возникла ошибка.")
+                    Text("2. Укажи, какое действие было пропущено.")
+                    Text("3. Реши похожий пример без подсказки.")
+                    Text("4. Повторяй тему по предложенному расписанию.")
+                }
+                Section("Пора повторить") {
+                    if dueTopics.isEmpty {
+                        ContentUnavailableView("На сегодня всё повторено", systemImage: "checkmark.seal", description: Text("Добавленные темы появятся здесь в день повторения."))
+                    } else {
+                        ForEach(dueTopics) { topic in
+                            reviewTopicRow(topic, due: true)
+                        }
+                    }
+                }
+                Section("Следующие повторения") {
+                    if upcomingTopics.isEmpty {
+                        Text("Будущих повторений пока нет.").foregroundStyle(.secondary)
+                    } else {
+                        ForEach(upcomingTopics) { topic in
+                            reviewTopicRow(topic, due: false)
+                        }
+                    }
+                }
+                Section("Добавить сложную тему") {
                     HStack {
                         TextField("Например: квадратные уравнения", text: $draft)
                         Button("Добавить") {
                             let clean = draft.trimmingCharacters(in: .whitespacesAndNewlines)
                             guard !clean.isEmpty else { return }
-                            notes.insert(clean, at: 0); draft = ""; save()
-                        }.disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            topics.insert(ReviewTopic(title: clean), at: 0)
+                            draft = ""
+                            save()
+                        }
+                        .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
             }
@@ -769,7 +821,64 @@ struct StudyReviewCenterView: View {
         }
     }
 
-    private func save() { UserDefaults.standard.set(notes, forKey: "schoolplanner.reviewNotes.v1") }
+    private func reviewTopicRow(_ topic: ReviewTopic, due: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(topic.title).font(.headline)
+            Text(due ? "Срок повторения наступил" : "Следующий раз: \(topic.nextReviewDate.formatted(date: .abbreviated, time: .omitted))")
+                .font(.caption).foregroundStyle(due ? .orange : .secondary)
+            HStack {
+                if due {
+                    Button {
+                        guard let index = topics.firstIndex(where: { $0.id == topic.id }) else { return }
+                        topics[index].markReviewed()
+                        save()
+                    } label: {
+                        Label("Повторил", systemImage: "checkmark")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.cyan)
+                }
+                Spacer()
+                Button(role: .destructive) {
+                    topics.removeAll { $0.id == topic.id }
+                    save()
+                } label: {
+                    Image(systemName: "trash")
+                }
+                .buttonStyle(.borderless)
+            }
+        }
+        .padding(.vertical, 3)
+    }
+
+    private func reviewMetric(_ title: String, _ value: String, _ symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Label(title, systemImage: symbol).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.title2.bold().monospacedDigit())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(11)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 13))
+    }
+
+    private static func loadTopics() -> [ReviewTopic] {
+        let key = "schoolplanner.reviewTopics.v2"
+        if let data = UserDefaults.standard.data(forKey: key),
+           let saved = try? JSONDecoder().decode([ReviewTopic].self, from: data) {
+            return saved
+        }
+        let legacy = UserDefaults.standard.stringArray(forKey: "schoolplanner.reviewNotes.v1") ?? []
+        let migrated = legacy.map { ReviewTopic(title: $0) }
+        if !migrated.isEmpty, let data = try? JSONEncoder().encode(migrated) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
+        return migrated
+    }
+
+    private func save() {
+        guard let data = try? JSONEncoder().encode(topics) else { return }
+        UserDefaults.standard.set(data, forKey: "schoolplanner.reviewTopics.v2")
+    }
 }
 
 
