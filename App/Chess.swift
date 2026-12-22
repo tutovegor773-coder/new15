@@ -1803,6 +1803,7 @@ private struct ChessReplayView: View {
             moveQualityReport = "Эту старую запись нельзя полностью проанализировать: в ней отсутствуют полные позиции."
             return
         }
+        let moveNames = game.moves
         isReviewingWholeGame = true
         moveQualityReport = nil
         Task {
@@ -1824,7 +1825,7 @@ private struct ChessReplayView: View {
                     else if loss >= 60 { inaccuracies += 1; category = "Неточность" }
                     else { good += 1; category = "Хороший ход" }
                     if loss >= 60 {
-                        let notation = game.moves.indices.contains(index - 1) ? game.moves[index - 1] : "ход \(index)"
+                        let notation = moveNames.indices.contains(index - 1) ? moveNames[index - 1] : "ход \(index)"
                         details.append("\(index). \(notation) — \(category), потеря около \(String(format: "%.2f", Double(loss) / 100))")
                     }
                 }
