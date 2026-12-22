@@ -650,8 +650,20 @@ private struct SP150DetailView: View {
                 FlashcardStore.shared.add(front: a, back: b, subject: "Общее", deck: item.title)
                 toolOutput = "Карточка добавлена в набор «\(item.title)». Она появится в разделе «Учёба → Карточки» и будет включена в интервальное повторение."
             } else if item.title.localizedCaseInsensitiveContains("повтор") {
-                let due = FlashcardStore.shared.dueCards.count
-                toolOutput = "Сейчас готовы к повторению \(due) карточек. Открой раздел «Карточки», чтобы пройти очередь и оценить сложность каждой карточки."
+                let dueCards = FlashcardStore.shared.dueCards.count
+                let dueQuestions = StudyStore.shared.dueForReview(in: StudyLibrary.allQuestions()).count
+                toolOutput = """
+                ОЧЕРЕДЬ ИНТЕРВАЛЬНОГО ПОВТОРЕНИЯ
+                Учебные вопросы по предметам: \(dueQuestions)
+                Карточки и словарь: \(dueCards)
+                Всего элементов к повторению: \(dueQuestions + dueCards)
+
+                Порядок работы:
+                1. Сначала попробуй вспомнить ответ без подсказки.
+                2. Открой объяснение и проверь себя.
+                3. Для карточек оцени сложность ответа, чтобы пересчитать следующий интервал.
+                4. Для вопросов пройди тренировку «Повторение по плану» в нужном предмете.
+                """
             } else {
                 let body: String
                 switch item.title {
