@@ -404,6 +404,12 @@ private struct SP150Feature: Identifiable, Hashable {
     let icon: String
 }
 
+private struct SP150HabitRecord: Codable {
+    var name: String
+    var target: String
+    var checkInDays: [String]
+}
+
 private enum SP150Catalog {
     static let groups: [(String, String, [String])] = [
         ("Учёба", "book.fill", [
@@ -2387,14 +2393,21 @@ private struct SP150DetailView: View {
                 Заметки: \(extra)
                 """
             case "Архив завершённых целей":
+                let completedTasks = PlannerPlusStore.shared.tasks.filter(\.isDone).prefix(10)
+                let completedNotes = model.data.notes.filter(\.done).prefix(10)
+                let taskLines = completedTasks.map { "• \\($0.title)" }.joined(separator: "\\n")
+                let noteLines = completedNotes.map { "• \\($0.title)" }.joined(separator: "\\n")
                 personalBody = """
-                АРХИВ ЦЕЛЕЙ
-                Завершённая цель: \(topic)
-                Результат: \(context)
-                Что помогло завершить:
-                Что можно улучшить в следующий раз:
-                Какой навык удалось развить:
-                Итог: \(extra)
+                АРХИВ ЗАВЕРШЁННЫХ ЦЕЛЕЙ
+                Отмеченные выполненными задачи:
+                \\(taskLines.isEmpty ? "Пока нет завершённых задач в планировщике." : taskLines)
+
+                Выполненные учебные записи:
+                \\(noteLines.isEmpty ? "Пока нет выполненных записей в календаре." : noteLines)
+
+                Итог / новая цель: \\(topic)
+                Результат или чему научился: \\(context)
+                Дополнение: \\(extra)
                 """
             case "Мои учебные открытия":
                 personalBody = """
@@ -2416,7 +2429,44 @@ private struct SP150DetailView: View {
                 Что стоит законспектировать:
                 Заметки: \(extra)
                 """
-            case "План полезной привычки", "Отслеживание привычки":
+            case "Отслеживание привычки":
+                guard !a.isEmpty else {
+                    toolOutput = "Введи название привычки в первое поле, например «читать 10 минут»."
+                    return
+                }
+                let habitName = String(a.prefix(80))
+                let habitKey = "schoolplanner.habit.\\(habitName.lowercased())"
+                var habit = UserDefaults.standard.data(forKey: habitKey)
+                    .flatMap { try? JSONDecoder().decode(SP150HabitRecord.self, from: $0) }
+                    ?? SP150HabitRecord(name: habitName, target: b, checkInDays: [])
+                habit.name = habitName
+                if !b.isEmpty { habit.target = b }
+                let todayKey = DayKey.string(Date())
+                let alreadyCheckedIn = habit.checkInDays.contains(todayKey)
+                if !alreadyCheckedIn { habit.checkInDays.append(todayKey) }
+                habit.checkInDays = Array(Set(habit.checkInDays)).sorted().suffix(1_000).map { $0 }
+                if let data = try? JSONEncoder().encode(habit) {
+                    UserDefaults.standard.set(data, forKey: habitKey)
+                }
+                let checkedDays = Set(habit.checkInDays)
+                var streak = 0
+                let startOffset = checkedDays.contains(todayKey) ? 0 : 1
+                for offset in startOffset..<min(366, startOffset + 366) {
+                    guard let day = Calendar.current.date(byAdding: .day, value: -offset, to: Date()),
+                          checkedDays.contains(DayKey.string(day)) else { break }
+                    streak += 1
+                }
+                toolOutput = """
+                ТРЕКЕР ПРИВЫЧКИ
+                Привычка: \\(habit.name)
+                Цель: \\(habit.target.isEmpty ? "не указана" : habit.target)
+                Сегодня: \\(alreadyCheckedIn ? "уже отмечено" : "выполнение отмечено")
+                Всего дней с отметкой: \\(habit.checkInDays.count)
+                Текущая серия: \\(streak) дн.
+                Заметка: \\(extra.isEmpty ? "—" : extra)
+                """
+                return
+            case "План полезной привычки":
                 personalBody = """
                 ПЛАН ПРИВЫЧКИ
                 Привычка: \(topic)
