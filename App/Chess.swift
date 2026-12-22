@@ -507,6 +507,20 @@ private enum ChessEngine {
         return position.turn == .white ? sideToMove : -sideToMove
     }
 
+    /// Оценивает конкретный ход с точки зрения игрока, который его сделал.
+    /// Одинаковая глубина применяется к лучшему и фактически сыгранному ходу.
+    static func scoreAfterMove(_ move: ChessMove, in position: ChessPosition, level: Int) -> Int {
+        let safeLevel = min(10, max(1, level))
+        let depths = [0,1,1,1,2,2,2,3,3,3,4]
+        let budgets = [0,45,75,120,190,300,480,760,1_150,1_700,2_500]
+        let next = position.applying(move)
+        var nodes = 0
+        let opponentScore = search(next, depth: max(0, depths[safeLevel] - 1),
+                                   alpha: -30_000, beta: 30_000,
+                                   nodes: &nodes, budget: budgets[safeLevel])
+        return -opponentScore
+    }
+
     /// Поиск гарантированного мата: атакующий выбирает ход, защита должна быть перекрыта для каждого ответа.
     static func forcedMateLine(in position: ChessPosition, attackerMoves: Int, maxNodes: Int = 8_000) -> [ChessMove]? {
         let plies = max(1, attackerMoves * 2 - 1)
@@ -1706,7 +1720,7 @@ private struct ChessReplayView: View {
                         .tint(.cyan)
                         .disabled(isReviewingWholeGame || game.positions.count < 2)
                     }
-                    Text("Движок сравнивает каждый сыгранный ход с найденным им сильнейшим продолжением и оценивает потерю преимущества. Анализ ограничен глубиной встроенного движка.")
+                    Text("Для каждого хода встроенный движок сравнивает оценку лучшего найденного продолжения с оценкой фактически сыгранного хода на одинаковой глубине. Это ориентировочная учебная оценка, а не анализ уровня профессиональных шахматных программ.")
                         .font(.caption).foregroundStyle(.secondary)
                     if let moveQualityReport {
                         Text(moveQualityReport)
@@ -1842,11 +1856,13 @@ private struct ChessReplayView: View {
                     if Task.isCancelled { break }
                     let before = positions[index - 1]
                     let actual = positions[index]
-                    guard let bestMove = ChessEngine.bestMove(in: before, level: 7) else { continue }
-                    let bestPosition = before.applying(bestMove)
-                    let bestScore = ChessEngine.evaluationFromWhite(bestPosition)
-                    let actualScore = ChessEngine.evaluationFromWhite(actual)
-                    let loss = max(0, before.turn == .white ? bestScore - actualScore : actualScore - bestScore)
+                    guard let bestMove = ChessEngine.bestMove(in: before, level: 7),
+                          let actualMove = before.legalMoves().first(where: {
+                              before.applying($0).fenString == actual.fenString
+                          }) else { continue }
+                    let bestScore = ChessEngine.scoreAfterMove(bestMove, in: before, level: 7)
+                    let actualScore = ChessEngine.scoreAfterMove(actualMove, in: before, level: 7)
+                    let loss = max(0, bestScore - actualScore)
                     let category: String
                     if loss >= 300 { blunders += 1; category = "Грубая ошибка" }
                     else if loss >= 150 { mistakes += 1; category = "Ошибка" }
@@ -2191,6 +2207,10 @@ private struct ChessSessionSnapshot: Codable {
     @State private var theme: ChessBoardTheme = .classic
     @State private var pieceStyle: ChessPieceStyle = .ivory
     @State private var playerColor: ChessColor = .white
+    @AppStorage("schoolplanner.chess.preference.difficulty.v1") private var savedDifficulty = 5
+    @AppStorage("schoolplanner.chess.preference.theme.v1") private var savedTheme = "Ореховое дерево"
+    @AppStorage("schoolplanner.chess.preference.pieceStyle.v1") private var savedPieceStyle = "Слоновая кость"
+    @AppStorage("schoolplanner.chess.preference.playerColor.v1") private var savedPlayerColor = "white"
     @State private var thinking = false
     @State private var gameStarted = false
     @State private var showWelcome = false
@@ -2286,8 +2306,16 @@ private struct ChessSessionSnapshot: Codable {
                 Button("Отмена", role: .cancel) { promotionChoices = [] }
             }
             .onAppear {
+                difficulty = min(10, max(1, savedDifficulty))
+                if let storedTheme = ChessBoardTheme(rawValue: savedTheme) { theme = storedTheme }
+                if let storedStyle = ChessPieceStyle(rawValue: savedPieceStyle) { pieceStyle = storedStyle }
+                playerColor = savedPlayerColor == "black" ? .black : .white
                 if isActive { showChessWelcome(); audio.start() }
             }
+            .onChange(of: difficulty) { _, value in savedDifficulty = value }
+            .onChange(of: theme) { _, value in savedTheme = value.rawValue }
+            .onChange(of: pieceStyle) { _, value in savedPieceStyle = value.rawValue }
+            .onChange(of: playerColor) { _, value in savedPlayerColor = value == .white ? "white" : "black" }
             .onChange(of: isActive) { _, active in
                 if active { showChessWelcome(); audio.start() }
                 else {
