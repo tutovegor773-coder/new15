@@ -1896,7 +1896,7 @@ private struct ChessPuzzle: Identifiable {
 }
 
 struct ChessTacticsView: View {
-    private let puzzles = [
+    private let basePuzzles = [
         ChessPuzzle(
             id: "mate-queen-g7",
             title: "Мат ферзём в один ход",
@@ -1926,6 +1926,53 @@ struct ChessTacticsView: View {
             explanation: "Ферзь вторгается на b8 с шахом. Белый король c7 защищает ферзя, а пешка a7 ограничивает короля."
         )
     ]
+
+    /// Два геометрически симметричных варианта каждого задания расширяют тренировку,
+    /// сохраняя проверяемую матовую идею и корректную запись позиции.
+    private var puzzles: [ChessPuzzle] {
+        basePuzzles
+            + basePuzzles.compactMap { transformedPuzzle($0, vertical: false) }
+            + basePuzzles.compactMap { transformedPuzzle($0, vertical: true) }
+    }
+
+    private func transformedPuzzle(_ puzzle: ChessPuzzle, vertical: Bool) -> ChessPuzzle? {
+        guard let source = ChessPosition(fenString: puzzle.fen),
+              let from = squareIndex(String(puzzle.expectedMove.prefix(2))),
+              let to = squareIndex(String(puzzle.expectedMove.suffix(2))) else { return nil }
+        var transformed = source
+        var board = Array<ChessPiece?>(repeating: nil, count: 64)
+        for index in 0..<64 {
+            let row = index / 8
+            let file = index % 8
+            let target = vertical ? (7 - row) * 8 + file : row * 8 + (7 - file)
+            if let piece = source.board[index] {
+                board[target] = ChessPiece(kind: piece.kind,
+                                           color: vertical ? piece.color.opposite : piece.color)
+            }
+        }
+        transformed.board = board
+        if vertical {
+            transformed.turn = source.turn.opposite
+            transformed.wk = source.bk
+            transformed.wq = source.bq
+            transformed.bk = source.wk
+            transformed.bq = source.wq
+            transformed.enPassant = source.enPassant.map { (7 - $0 / 8) * 8 + $0 % 8 }
+        } else {
+            transformed.enPassant = source.enPassant.map { ($0 / 8) * 8 + (7 - $0 % 8) }
+        }
+        let mappedFrom = vertical ? (7 - from / 8) * 8 + from % 8 : (from / 8) * 8 + (7 - from % 8)
+        let mappedTo = vertical ? (7 - to / 8) * 8 + to % 8 : (to / 8) * 8 + (7 - to % 8)
+        let move = chessMoveName(ChessMove(from: mappedFrom, to: mappedTo))
+        let suffix = vertical ? "перевёрнутая" : "зеркальная"
+        return ChessPuzzle(
+            id: puzzle.id + (vertical ? "-vertical" : "-mirror"),
+            title: puzzle.title + " · " + suffix + " позиция",
+            fen: transformed.fenString,
+            expectedMove: move,
+            explanation: "Это симметричный вариант исходной задачи. Найди тот же матовый приём с другой стороны доски."
+        )
+    }
 
     @AppStorage("schoolplanner.chess.tactics.index.v1") private var puzzleIndex = 0
     @State private var position = ChessPosition.initial
