@@ -2397,6 +2397,16 @@ private struct ChessSessionSnapshot: Codable {
     private var gameOver: Bool { legalCache.isEmpty || repetitionCount >= 3 || position.halfmove >= 100 || position.isInsufficientMaterial() || flagFallen != nil }
     private var humanTurn: Bool { position.turn == playerColor && !thinking && !gameOver }
 
+    private func stopGameWork() {
+        audio.stop()
+        botTaskID = UUID()
+        botComputation?.cancel()
+        botComputation = nil
+        hintComputation?.cancel()
+        hintComputation = nil
+        thinking = false
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -2472,15 +2482,7 @@ private struct ChessSessionSnapshot: Codable {
                     thinking = false
                 }
             }
-            .onDisappear {
-                audio.stop()
-                botTaskID = UUID()
-                botComputation?.cancel()
-                botComputation = nil
-                hintComputation?.cancel()
-                hintComputation = nil
-                thinking = false
-            }
+            .onDisappear(perform: stopGameWork)
             .onChange(of: gameOver) { _, finished in
                 if finished && gameStarted { archiveCompletedGame() }
             }
