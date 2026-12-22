@@ -439,7 +439,7 @@ private func chessMoveName(_ move: ChessMove) -> String {
 // MARK: - Компактный шахматный движок
 
 private enum ChessEngine {
-    static func bestMove(in position: ChessPosition, level: Int) -> ChessMove? {
+    static func bestMove(in position: ChessPosition, level: Int, analysis: Bool = false) -> ChessMove? {
         let moves = position.legalMoves()
         guard !moves.isEmpty else { return nil }
         if level == 1 { return moves.randomElement() }
@@ -454,7 +454,9 @@ private enum ChessEngine {
         let rootMoves = ordered(moves, in: position)
         // Бюджет распределяется между всеми ходами корневой позиции: даже при
         // ограничении времени бот сравнивает варианты, а не останавливается на первом.
-        let perMoveBudget = max(1, budget / max(1, rootMoves.count))
+        let perMoveBudget = analysis
+            ? max(180, budget / 4)
+            : max(1, budget / max(1, rootMoves.count))
 
         for move in rootMoves {
             guard !Task.isCancelled else { break }
@@ -567,8 +569,9 @@ private enum ChessEngine {
         let depths = [0,1,1,1,2,2,2,3,3,3,4]
         let budgets = [0,45,75,120,190,300,480,760,1_150,1_700,2_500]
         let next = position.applying(move)
-        let rootMoveCount = max(1, position.legalMoves().count)
-        let perMoveBudget = max(1, budgets[safeLevel] / rootMoveCount)
+        // Здесь проверяется один конкретный ход, поэтому ему доступна большая
+        // доля бюджета, чем отдельной ветви обычного игрового поиска.
+        let perMoveBudget = max(180, budgets[safeLevel] / 4)
         var nodes = 0
         let opponentScore = search(next, depth: max(0, depths[safeLevel] - 1),
                                    alpha: -30_000, beta: 30_000,
@@ -1933,7 +1936,7 @@ private struct ChessReplayView: View {
                     if Task.isCancelled { break }
                     let before = positions[index - 1]
                     let actual = positions[index]
-                    guard let bestMove = ChessEngine.bestMove(in: before, level: 7),
+                    guard let bestMove = ChessEngine.bestMove(in: before, level: 7, analysis: true),
                           let actualMove = before.legalMoves().first(where: {
                               before.applying($0).fenString == actual.fenString
                           }) else { continue }
@@ -1978,7 +1981,7 @@ private struct ChessReplayView: View {
         analysisText = nil
         Task {
             let result = await Task.detached(priority: .userInitiated) {
-                let move = ChessEngine.bestMove(in: position, level: 8)
+                let move = ChessEngine.bestMove(in: position, level: 8, analysis: true)
                 let evaluation = ChessEngine.evaluationFromWhite(position)
                 let score = String(format: "%+.2f", Double(evaluation) / 100)
                 return (move.map { chessMoveName($0) } ?? "Нет легальных ходов", score)
