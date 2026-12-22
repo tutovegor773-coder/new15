@@ -355,7 +355,8 @@ private enum TodayDashboardWidget: String, CaseIterable {
         case .notes: "Домашние задания"
         case .lessons: "Список уроков"
         case .weeklyStats: "Результаты за неделю"
-        case .goals: "Учебная цель дня"\n        case .planner: "План задач"
+        case .goals: "Учебная цель дня"
+        case .planner: "План задач"
         }
     }
 
@@ -369,7 +370,8 @@ private enum TodayDashboardWidget: String, CaseIterable {
         case .notes: "note.text"
         case .lessons: "books.vertical"
         case .weeklyStats: "chart.xyaxis.line"
-        case .goals: "target"\n        case .planner: "checklist"
+        case .goals: "target"
+        case .planner: "checklist"
         }
     }
 }
