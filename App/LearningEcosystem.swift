@@ -1914,32 +1914,33 @@ private struct PhysicsExperimentVisualization: View {
 
 struct PhysicsLabView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var experiment: LabExperiment = .freeFall
-    @State private var height = 25.0
-    @State private var gravity = 9.8
-    @State private var mass = 2.0
-    @State private var acceleration = 3.0
-    @State private var voltage = 12.0
-    @State private var resistance = 6.0
-    @State private var stiffness = 100.0
-    @State private var extensionLength = 0.1
-    @State private var pressureForce = 50.0
-    @State private var surfaceArea = 0.02
-    @State private var densityMass = 2.0
-    @State private var volume = 0.001
-    @State private var heatedMass = 1.0
-    @State private var specificHeatCapacity = 4200.0
-    @State private var temperatureChange = 10.0
-    @State private var oscillationAmplitude = 0.25
-    @State private var oscillationFrequency = 1.5
-    @State private var waveSpeed = 4.0
-    @State private var waveFrequency = 2.0
-    @State private var incidentAngle = 30.0
-    @State private var magneticCurrent = 2.0
-    @State private var magneticDistance = 0.1
-    @State private var branchResistanceA = 10.0
-    @State private var branchResistanceB = 20.0
-    @State private var circuitVoltage = 12.0
+    @AppStorage("schoolplanner.physics.experiment.v2") private var experimentRaw = LabExperiment.freeFall.rawValue
+    private var experiment: LabExperiment { LabExperiment(rawValue: experimentRaw) ?? .freeFall }
+    @AppStorage("schoolplanner.physics.height.v2") private var height = 25.0
+    @AppStorage("schoolplanner.physics.gravity.v2") private var gravity = 9.8
+    @AppStorage("schoolplanner.physics.mass.v2") private var mass = 2.0
+    @AppStorage("schoolplanner.physics.acceleration.v2") private var acceleration = 3.0
+    @AppStorage("schoolplanner.physics.voltage.v2") private var voltage = 12.0
+    @AppStorage("schoolplanner.physics.resistance.v2") private var resistance = 6.0
+    @AppStorage("schoolplanner.physics.stiffness.v2") private var stiffness = 100.0
+    @AppStorage("schoolplanner.physics.extension.v2") private var extensionLength = 0.1
+    @AppStorage("schoolplanner.physics.pressureForce.v2") private var pressureForce = 50.0
+    @AppStorage("schoolplanner.physics.surfaceArea.v2") private var surfaceArea = 0.02
+    @AppStorage("schoolplanner.physics.densityMass.v2") private var densityMass = 2.0
+    @AppStorage("schoolplanner.physics.volume.v2") private var volume = 0.001
+    @AppStorage("schoolplanner.physics.heatedMass.v2") private var heatedMass = 1.0
+    @AppStorage("schoolplanner.physics.heatCapacity.v2") private var specificHeatCapacity = 4200.0
+    @AppStorage("schoolplanner.physics.temperatureChange.v2") private var temperatureChange = 10.0
+    @AppStorage("schoolplanner.physics.oscillationAmplitude.v2") private var oscillationAmplitude = 0.25
+    @AppStorage("schoolplanner.physics.oscillationFrequency.v2") private var oscillationFrequency = 1.5
+    @AppStorage("schoolplanner.physics.waveSpeed.v2") private var waveSpeed = 4.0
+    @AppStorage("schoolplanner.physics.waveFrequency.v2") private var waveFrequency = 2.0
+    @AppStorage("schoolplanner.physics.incidentAngle.v2") private var incidentAngle = 30.0
+    @AppStorage("schoolplanner.physics.magneticCurrent.v2") private var magneticCurrent = 2.0
+    @AppStorage("schoolplanner.physics.magneticDistance.v2") private var magneticDistance = 0.1
+    @AppStorage("schoolplanner.physics.branchResistanceA.v2") private var branchResistanceA = 10.0
+    @AppStorage("schoolplanner.physics.branchResistanceB.v2") private var branchResistanceB = 20.0
+    @AppStorage("schoolplanner.physics.circuitVoltage.v2") private var circuitVoltage = 12.0
     @State private var animationProgress: CGFloat = 0
     @State private var isAnimating = false
     @State private var selectedAnswer: String?
@@ -2008,8 +2009,8 @@ struct PhysicsLabView: View {
                 VStack(alignment: .leading, spacing: 15) {
                     VStack(alignment: .leading, spacing: 7) {
                         Text("Выбери эксперимент").font(.headline)
-                        Picker("Эксперимент", selection: $experiment) {
-                            ForEach(LabExperiment.allCases) { item in Text(item.rawValue).tag(item) }
+                        Picker("Эксперимент", selection: $experimentRaw) {
+                            ForEach(LabExperiment.allCases) { item in Text(item.rawValue).tag(item.rawValue) }
                         }
                         .pickerStyle(.menu)
                         .tint(.cyan)
