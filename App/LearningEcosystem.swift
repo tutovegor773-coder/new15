@@ -2555,8 +2555,17 @@ struct ChemistrySimulationView: View {
     @AppStorage("schoolplanner.chemistry.amountB.v1") private var amountB = 1.0
     @State private var answer: String?
     @State private var feedback: String?
+    @State private var quizIndex = 0
     @AppStorage("schoolplanner.chemistry.quiz.attempts.v1") private var quizAttempts = 0
     @AppStorage("schoolplanner.chemistry.quiz.correct.v1") private var quizCorrect = 0
+
+    private let chemistryQuizQuestions: [(question: String, options: [String], correct: String, explanation: String)] = [
+        ("Что показывает коэффициент перед формулой вещества в уравнении реакции?", ["Относительное количество частиц или молей", "Число атомов в одной молекуле", "Заряд атома"], "Относительное количество частиц или молей", "Коэффициенты задают стехиометрическое соотношение веществ."),
+        ("Что называют лимитирующим реагентом?", ["Реагент, который расходуется первым", "Вещество-катализатор", "Продукт реакции"], "Реагент, который расходуется первым", "Его количество ограничивает максимально возможное количество продукта."),
+        ("Можно ли уравнивать реакцию изменением индексов в формулах?", ["Нет, меняют только коэффициенты", "Да, индексы можно менять свободно", "Только у газов"], "Нет, меняют только коэффициенты", "Индексы определяют состав вещества; изменение индекса означает уже другое вещество."),
+        ("Что утверждает закон сохранения массы в закрытой системе?", ["Общая масса реагентов равна массе продуктов", "Масса всегда увеличивается", "Масса зависит от скорости реакции"], "Общая масса реагентов равна массе продуктов", "Атомы не исчезают и не возникают в химической реакции, а перегруппировываются."),
+        ("Как называется число частиц в одном моле вещества?", ["Постоянная Авогадро", "Постоянная Больцмана", "Универсальная газовая постоянная"], "Постоянная Авогадро", "Постоянная Авогадро приблизительно равна 6,02 × 10²³ моль⁻¹.")
+    ]
 
     private var extent: Double {
         min(amountA / reaction.coefficientA, amountB / reaction.coefficientB)
@@ -2671,23 +2680,23 @@ struct ChemistrySimulationView: View {
                             Text("Верно: \(quizCorrect)/\(quizAttempts)")
                                 .font(.caption.monospacedDigit()).foregroundStyle(.cyan)
                         }
-                        Text("Что произойдёт, если количество лимитирующего реагента уменьшить?")
-                            .font(.subheadline)
-                        ForEach(["Образуется меньше продукта", "Продукта станет больше", "Количество продукта не изменится"], id: \.self) { choice in
+                        let quiz = chemistryQuizQuestions[quizIndex % chemistryQuizQuestions.count]
+                        Text(quiz.question).font(.subheadline)
+                        ForEach(quiz.options, id: \.self) { choice in
                             Button {
                                 guard answer == nil else { return }
                                 quizAttempts += 1
-                                if choice == "Образуется меньше продукта" { quizCorrect += 1 }
+                                if choice == quiz.correct { quizCorrect += 1 }
                                 answer = choice
-                                feedback = choice == "Образуется меньше продукта"
-                                    ? "Верно: именно лимитирующий реагент ограничивает максимальное количество продукта."
-                                    : "Попробуй ещё раз: реакция не может продолжаться после исчерпания лимитирующего реагента."
+                                feedback = choice == quiz.correct
+                                    ? "Верно. \(quiz.explanation)"
+                                    : "Не совсем. \(quiz.explanation)"
                             } label: {
                                 HStack {
                                     Text(choice)
                                     Spacer()
                                     if answer == choice {
-                                        Image(systemName: choice == "Образуется меньше продукта"
+                                        Image(systemName: choice == quiz.correct
                                               ? "checkmark.circle.fill" : "xmark.circle.fill")
                                     }
                                 }
@@ -2695,14 +2704,16 @@ struct ChemistrySimulationView: View {
                                 .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
                             }
                             .buttonStyle(.plain)
+                            .disabled(answer != nil)
                         }
                         if let feedback { Text(feedback).font(.caption).foregroundStyle(.secondary) }
                         if answer != nil {
                             Button {
+                                quizIndex = (quizIndex + 1) % chemistryQuizQuestions.count
                                 answer = nil
                                 feedback = nil
                             } label: {
-                                Label("Повторить вопрос", systemImage: "arrow.clockwise")
+                                Label("Следующий вопрос", systemImage: "arrow.right.circle")
                             }
                             .font(.caption.weight(.semibold))
                             .buttonStyle(.bordered)
