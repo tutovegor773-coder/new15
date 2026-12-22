@@ -1975,6 +1975,8 @@ struct PhysicsLabView: View {
     @State private var isAnimating = false
     @State private var selectedAnswer: String?
     @State private var quizFeedback: String?
+    @AppStorage("schoolplanner.physics.quiz.attempts.v1") private var quizAttempts = 0
+    @AppStorage("schoolplanner.physics.quiz.correct.v1") private var quizCorrect = 0
 
     private var result: (formula: String, value: String, explanation: String) {
         switch experiment {
@@ -2070,7 +2072,15 @@ struct PhysicsLabView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 15) {
-                        Text("Параметры модели").font(.headline)
+                        HStack {
+                            Text("Параметры модели").font(.headline)
+                            Spacer()
+                            Button("Сбросить параметры", systemImage: "arrow.counterclockwise") {
+                                resetExperimentParameters()
+                            }
+                            .font(.caption.weight(.semibold))
+                            .buttonStyle(.borderless)
+                        }
                         switch experiment {
                         case .freeFall:
                             slider("Высота", value: $height, range: 1...100, unit: "м")
@@ -2128,10 +2138,19 @@ struct PhysicsLabView: View {
                     .liquidGlassSurface(cornerRadius: 20, tint: .purple)
 
                     VStack(alignment: .leading, spacing: 9) {
-                        Text("Контрольный вопрос").font(.headline)
+                        HStack {
+                            Text("Контрольный вопрос").font(.headline)
+                            Spacer()
+                            Text("Верно: \(quizCorrect)/\(quizAttempts)")
+                                .font(.caption.monospacedDigit()).foregroundStyle(.cyan)
+                        }
                         Text(experiment.question).font(.subheadline)
                         ForEach(experiment.choices, id: \.self) { choice in
                             Button {
+                                if selectedAnswer == nil {
+                                    quizAttempts += 1
+                                    if choice == experiment.correctChoice { quizCorrect += 1 }
+                                }
                                 selectedAnswer = choice
                                 quizFeedback = choice == experiment.correctChoice
                                     ? "Верно. \(experiment.theory)"
@@ -2219,6 +2238,27 @@ struct PhysicsLabView: View {
     }
 
 
+    private func resetExperimentParameters() {
+        switch experiment {
+        case .freeFall: height = 25; gravity = 9.8
+        case .newton: mass = 2; acceleration = 3
+        case .ohm: voltage = 12; resistance = 6
+        case .hooke: stiffness = 100; extensionLength = 0.1
+        case .pressure: pressureForce = 50; surfaceArea = 0.02
+        case .density: densityMass = 2; volume = 0.001
+        case .heat: heatedMass = 1; specificHeatCapacity = 4200; temperatureChange = 10
+        case .oscillations: oscillationAmplitude = 0.25; oscillationFrequency = 1.5
+        case .wave: waveSpeed = 4; waveFrequency = 2
+        case .optics: incidentAngle = 30
+        case .magnetism: magneticCurrent = 2; magneticDistance = 0.1
+        case .parallelCircuit: circuitVoltage = 12; branchResistanceA = 10; branchResistanceB = 20
+        }
+        isAnimating = false
+        animationProgress = 0
+        selectedAnswer = nil
+        quizFeedback = nil
+    }
+
     private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, unit: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -2268,6 +2308,8 @@ struct ChemistrySimulationView: View {
     @AppStorage("schoolplanner.chemistry.amountB.v1") private var amountB = 1.0
     @State private var answer: String?
     @State private var feedback: String?
+    @AppStorage("schoolplanner.chemistry.quiz.attempts.v1") private var quizAttempts = 0
+    @AppStorage("schoolplanner.chemistry.quiz.correct.v1") private var quizCorrect = 0
 
     private var extent: Double {
         min(amountA / reaction.coefficientA, amountB / reaction.coefficientB)
@@ -2376,11 +2418,20 @@ struct ChemistrySimulationView: View {
                     .liquidGlassSurface(cornerRadius: 18, tint: .green)
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Проверь понимание").font(.headline)
+                        HStack {
+                            Text("Проверь понимание").font(.headline)
+                            Spacer()
+                            Text("Верно: \(quizCorrect)/\(quizAttempts)")
+                                .font(.caption.monospacedDigit()).foregroundStyle(.cyan)
+                        }
                         Text("Что произойдёт, если количество лимитирующего реагента уменьшить?")
                             .font(.subheadline)
                         ForEach(["Образуется меньше продукта", "Продукта станет больше", "Количество продукта не изменится"], id: \.self) { choice in
                             Button {
+                                if answer == nil {
+                                    quizAttempts += 1
+                                    if choice == "Образуется меньше продукта" { quizCorrect += 1 }
+                                }
                                 answer = choice
                                 feedback = choice == "Образуется меньше продукта"
                                     ? "Верно: именно лимитирующий реагент ограничивает максимальное количество продукта."
