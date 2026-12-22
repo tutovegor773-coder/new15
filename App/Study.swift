@@ -386,16 +386,20 @@ enum StudyReminders {
 
     static var minutes: [Int] {
         let saved = (UserDefaults.standard.array(forKey: minutesKey) as? [Int]) ?? defaultMinutes
-        return saved.count == 3 ? saved : defaultMinutes
+        guard saved.count == 3 else { return defaultMinutes }
+        return saved.map { min(1_439, max(0, $0)) }
     }
 
     static func save(enabled: Bool, minutes: [Int]) {
         UserDefaults.standard.set(enabled, forKey: enabledKey)
-        if minutes.count == 3 { UserDefaults.standard.set(minutes, forKey: minutesKey) }
+        if minutes.count == 3 {
+            UserDefaults.standard.set(minutes.map { min(1_439, max(0, $0)) }, forKey: minutesKey)
+        }
     }
 
     static func date(fromMinutes m: Int) -> Date {
-        Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
+        let safeMinutes = min(1_439, max(0, m))
+        return Calendar.current.date(bySettingHour: safeMinutes / 60, minute: safeMinutes % 60, second: 0, of: Date()) ?? Date()
     }
 
     static func minutes(from date: Date) -> Int {
