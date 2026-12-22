@@ -1018,8 +1018,8 @@ private struct SP150DetailView: View {
                 toolOutput = "ЛИНЕЙНОЕ УРАВНЕНИЕ\n\(a)\n\n\(solution)"
             } else if item.title.localizedCaseInsensitiveContains("таблица значений") ||
                       item.title.localizedCaseInsensitiveContains("исследование графика"),
-                      let slope = Double(a.replacingOccurrences(of: ",", with: ".")),
-                      let intercept = Double(b.replacingOccurrences(of: ",", with: ".")) {
+                      let slope = Double(a.replacingOccurrences(of: ",", with: ".")), slope.isFinite,
+                      let intercept = Double(b.replacingOccurrences(of: ",", with: ".")), intercept.isFinite {
                 let rows = (-3...3).map { x in
                     "x = \(x)  →  y = \(String(format: "%.4g", slope * Double(x) + intercept))"
                 }
@@ -1039,8 +1039,8 @@ private struct SP150DetailView: View {
                 Введённая тема: \(topic)
                 """
             } else if item.title.localizedCaseInsensitiveContains("процент"),
-               let base = Double(a.replacingOccurrences(of: ",", with: ".")),
-               let percent = Double(b.replacingOccurrences(of: ",", with: ".")) {
+               let base = Double(a.replacingOccurrences(of: ",", with: ".")), base.isFinite,
+               let percent = Double(b.replacingOccurrences(of: ",", with: ".")), percent.isFinite {
                 let result = base * percent / 100
                 toolOutput = "\(percent)% от \(base) = \(result)\n\nРешение: \(base) · \(percent) / 100 = \(result)"
             } else if item.title.localizedCaseInsensitiveContains("вычислен") ||
@@ -1165,7 +1165,7 @@ private struct SP150DetailView: View {
 
         case "Естественные науки":
             if item.title.localizedCaseInsensitiveContains("СИ"),
-               let value = Double(a.replacingOccurrences(of: ",", with: ".")) {
+               let value = Double(a.replacingOccurrences(of: ",", with: ".")), value.isFinite {
                 let unit = b.lowercased().trimmingCharacters(in: .whitespaces)
                 let conversion: (Double, String)?
                 switch unit {
