@@ -3105,6 +3105,41 @@ private struct TutorAPIMessage: Encodable {
     let content: String
 }
 
+/// Не позволяет серверу перенаправить запрос с токеном на другой origin.
+private final class TutorRedirectGuard: NSObject, URLSessionTaskDelegate {
+    private let origin: URL
+
+    init(origin: URL) {
+        self.origin = origin
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        guard let target = request.url,
+              target.scheme?.lowercased() == origin.scheme?.lowercased(),
+              target.host?.lowercased() == origin.host?.lowercased(),
+              effectivePort(target) == effectivePort(origin) else {
+            completionHandler(nil)
+            return
+        }
+        completionHandler(request)
+    }
+
+    private func effectivePort(_ url: URL) -> Int? {
+        if let port = url.port { return port }
+        switch url.scheme?.lowercased() {
+        case "https": return 443
+        case "http": return 80
+        default: return nil
+        }
+    }
+}
+
 private enum TutorCompletionClient {
     static func ask(
         question: String,
@@ -3221,7 +3256,8 @@ private enum TutorCompletionClient {
         sessionConfiguration.httpCookieStorage = nil
         sessionConfiguration.urlCache = nil
         sessionConfiguration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        let session = URLSession(configuration: sessionConfiguration)
+        let redirectGuard = TutorRedirectGuard(origin: url)
+        let session = URLSession(configuration: sessionConfiguration, delegate: redirectGuard, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
 
         let (data, response) = try await session.data(for: request)
