@@ -2856,7 +2856,7 @@ private struct TutorPanel: View {
     @State private var error: String?
     @State private var showSettings = false
     @State private var isRecognizingScreen = false
-    @State private var includeScreenshot = false
+    @AppStorage("schoolplanner.tutor.includeScreenshot.v1") private var includeScreenshot = false
     @FocusState private var inputFocused: Bool
 
     var body: some View {

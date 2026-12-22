@@ -1824,7 +1824,8 @@ private struct ChessReplayView: View {
                     else if loss >= 60 { inaccuracies += 1; category = "Неточность" }
                     else { good += 1; category = "Хороший ход" }
                     if loss >= 60 {
-                        details.append("\(index). \(category) — потеря около \(String(format: "%.2f", Double(loss) / 100))")
+                        let notation = game.moves.indices.contains(index - 1) ? game.moves[index - 1] : "ход \(index)"
+                        details.append("\(index). \(notation) — \(category), потеря около \(String(format: "%.2f", Double(loss) / 100))")
                     }
                 }
                 let total = good + inaccuracies + mistakes + blunders
@@ -1880,6 +1881,20 @@ struct ChessTacticsView: View {
             fen: "k7/p1K5/8/1R6/8/8/8/8 w - - 0 1",
             expectedMove: "b5b8",
             explanation: "Ладья даёт шах по восьмой горизонтали. Король c7 защищает поле b8, а пешка чёрных на a7 закрывает единственное соседнее поле."
+        ),
+        ChessPuzzle(
+            id: "mate-queen-g7-pawn",
+            title: "Мат ферзём с ограничением короля",
+            fen: "7k/7p/5KQ1/8/8/8/8/8 w - - 0 1",
+            expectedMove: "g6g7",
+            explanation: "Ферзь ставит мат на g7. Белый король f6 защищает ферзя, а чёрному королю некуда уйти."
+        ),
+        ChessPuzzle(
+            id: "mate-queen-b8",
+            title: "Мат ферзём по восьмой горизонтали",
+            fen: "k7/p1K5/8/1Q6/8/8/8/8 w - - 0 1",
+            expectedMove: "b5b8",
+            explanation: "Ферзь вторгается на b8 с шахом. Белый король c7 защищает ферзя, а пешка a7 ограничивает короля."
         )
     ]
 
