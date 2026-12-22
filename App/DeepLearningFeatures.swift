@@ -825,7 +825,7 @@ struct StudyReviewCenterView: View {
         VStack(alignment: .leading, spacing: 7) {
             Text(topic.title).font(.headline)
             Text(due ? "Срок повторения наступил" : "Следующий раз: \(topic.nextReviewDate.formatted(date: .abbreviated, time: .omitted))")
-                .font(.caption).foregroundStyle(due ? .orange : .secondary)
+                .font(.caption).foregroundStyle(due ? Color.orange : Color.secondary)
             HStack {
                 if due {
                     Button {
