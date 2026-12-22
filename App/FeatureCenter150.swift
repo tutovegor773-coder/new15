@@ -76,6 +76,60 @@ private struct SP150ExpressionEvaluator {
     }
 }
 
+private enum SP150LinearEquation {
+    private static func form(_ source: String) -> (coefficient: Double, constant: Double)? {
+        let chars = Array(source.lowercased().filter { !$0.isWhitespace })
+        guard !chars.isEmpty else { return nil }
+        var index = 0
+        var sign = 1.0
+        var coefficient = 0.0
+        var constant = 0.0
+        while index < chars.count {
+            if chars[index] == "+" { sign = 1; index += 1; continue }
+            if chars[index] == "-" { sign = -1; index += 1; continue }
+            let start = index
+            var hasDigit = false
+            while index < chars.count && (chars[index].isNumber || chars[index] == ".") {
+                hasDigit = hasDigit || chars[index].isNumber
+                index += 1
+            }
+            let number = hasDigit ? Double(String(chars[start..<index])) : nil
+            guard index < chars.count || number != nil else { return nil }
+            if index < chars.count && chars[index] == "x" {
+                coefficient += sign * (number ?? 1)
+                index += 1
+            } else if let number {
+                constant += sign * number
+            } else {
+                return nil
+            }
+            sign = 1
+        }
+        return (coefficient, constant)
+    }
+
+    static func solve(_ equation: String) -> String? {
+        let parts = equation.split(separator: "=", omittingEmptySubsequences: false)
+        guard parts.count == 2,
+              let left = form(String(parts[0])),
+              let right = form(String(parts[1])) else { return nil }
+        let coefficient = left.coefficient - right.coefficient
+        let constant = right.constant - left.constant
+        guard abs(coefficient) > 1e-12 else {
+            return abs(constant) < 1e-12 ? "Уравнение имеет бесконечно много решений." : "Уравнение не имеет решений."
+        }
+        let x = constant / coefficient
+        guard x.isFinite else { return nil }
+        return """
+        Приведём подобные:
+        (\(left.coefficient) − \(right.coefficient))x = \(right.constant) − \(left.constant)
+        \(coefficient)x = \(constant)
+        x = \(constant) / \(coefficient)
+        **Ответ: x = \(String(format: "%.6g", x))**
+        """
+    }
+}
+
 private struct SP150Feature: Identifiable, Hashable {
     let id: Int
     let group: String
@@ -739,7 +793,32 @@ private struct SP150DetailView: View {
             toolOutput = "План подготовки сохранён в календарь как контрольная/экзамен. До выбранной даты \(days) дн. Напоминание: \(reminderEnabled ? "включено" : "выключено")."
 
         case "Математика":
-            if item.title.localizedCaseInsensitiveContains("процент"),
+            if item.title.localizedCaseInsensitiveContains("уравнен"),
+               let solution = SP150LinearEquation.solve(a) {
+                toolOutput = "ЛИНЕЙНОЕ УРАВНЕНИЕ\n\(a)\n\n\(solution)"
+            } else if item.title.localizedCaseInsensitiveContains("таблица значений") ||
+                      item.title.localizedCaseInsensitiveContains("исследование графика"),
+                      let slope = Double(a.replacingOccurrences(of: ",", with: ".")),
+                      let intercept = Double(b.replacingOccurrences(of: ",", with: ".")) {
+                let rows = (-3...3).map { x in
+                    "x = \(x)  →  y = \(String(format: "%.4g", slope * Double(x) + intercept))"
+                }
+                toolOutput = "ТАБЛИЦА ФУНКЦИИ y = kx + b\nk = \(slope), b = \(intercept)\n\n" + rows.joined(separator: "\n")
+            } else if item.title.localizedCaseInsensitiveContains("тригонометр"),
+                      item.title.localizedCaseInsensitiveContains("шпаргалка") {
+                toolOutput = """
+                ОСНОВНЫЕ ЗНАЧЕНИЯ
+                0°: sin 0, cos 1
+                30°: sin 1/2, cos √3/2
+                45°: sin √2/2, cos √2/2
+                60°: sin √3/2, cos 1/2
+                90°: sin 1, cos 0
+
+                tan α = sin α / cos α (если cos α ≠ 0).
+                cot α = cos α / sin α (если sin α ≠ 0).
+                Введённая тема: \(topic)
+                """
+            } else if item.title.localizedCaseInsensitiveContains("процент"),
                let base = Double(a.replacingOccurrences(of: ",", with: ".")),
                let percent = Double(b.replacingOccurrences(of: ",", with: ".")) {
                 let result = base * percent / 100
