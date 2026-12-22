@@ -332,12 +332,13 @@ private enum SP150QuadraticEquation {
                     : "После упрощения получено противоречие: решений нет."
             }
             let root = -c / b
+            guard root.isFinite else { return nil }
             return """
             ЛИНЕЙНОЕ УРАВНЕНИЕ
             После переноса всех слагаемых влево:
             (\(formatted(b)))x + (\(formatted(c))) = 0
             \(formatted(b))x = \(formatted(-c))
-            **Ответ: x = \(formatted(root))**
+            Ответ: x = \(formatted(root))
             """
         }
 
@@ -345,6 +346,7 @@ private enum SP150QuadraticEquation {
         guard discriminant.isFinite else { return nil }
         let vertexX = -b / (2 * a)
         let vertexY = a * vertexX * vertexX + b * vertexX + c
+        guard vertexX.isFinite, vertexY.isFinite else { return nil }
         let common = """
         КВАДРАТНОЕ УРАВНЕНИЕ
         Стандартный вид: \(formatted(a))x² + (\(formatted(b)))x + (\(formatted(c))) = 0
@@ -357,7 +359,8 @@ private enum SP150QuadraticEquation {
         }
         if abs(discriminant) <= epsilon {
             let root = -b / (2 * a)
-            return common + "\nD = 0: один двойной корень.\n**Ответ: x = \(formatted(root))**"
+            guard root.isFinite else { return nil }
+            return common + "\nD = 0: один двойной корень.\nОтвет: x = \(formatted(root))"
         }
 
         let squareRoot = sqrt(discriminant)
@@ -368,12 +371,13 @@ private enum SP150QuadraticEquation {
         } else {
             roots = [q / a, c / q].sorted()
         }
+        guard roots.allSatisfy(\.isFinite) else { return nil }
         return common + """
         
         D > 0: два действительных корня.
         x₁ = \(formatted(roots[0]))
         x₂ = \(formatted(roots[1]))
-        **Ответ: x₁ = \(formatted(roots[0])), x₂ = \(formatted(roots[1]))**
+        Ответ: x₁ = \(formatted(roots[0])), x₂ = \(formatted(roots[1]))
         """
     }
 }
