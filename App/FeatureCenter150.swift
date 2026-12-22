@@ -1139,22 +1139,55 @@ private struct SP150DetailView: View {
                 let unit = b.lowercased().trimmingCharacters(in: .whitespaces)
                 let conversion: (Double, String)?
                 switch unit {
-                case "км", "km": conversion = (value * 1000, "м")
+                // Длина → метры
+                case "км", "km": conversion = (value * 1_000, "м")
                 case "см", "cm": conversion = (value / 100, "м")
-                case "мм", "mm": conversion = (value / 1000, "м")
-                case "ч", "час", "h": conversion = (value * 3600, "с")
-                case "мин", "min": conversion = (value * 60, "с")
-                case "г", "g": conversion = (value / 1000, "кг")
+                case "мм", "mm": conversion = (value / 1_000, "м")
+                case "м", "метр", "метры", "m": conversion = (value, "м")
+
+                // Масса → килограммы
+                case "т", "тонна", "тонны": conversion = (value * 1_000, "кг")
+                case "г", "g": conversion = (value / 1_000, "кг")
                 case "мг": conversion = (value / 1_000_000, "кг")
-                case "км/ч": conversion = (value / 3.6, "м/с")
-                case "мс", "м/с": conversion = (value, "м/с")
-                case "кпа": conversion = (value * 1000, "Па")
+                case "кг", "kg": conversion = (value, "кг")
+
+                // Время → секунды. «мс» — миллисекунды, не метры в секунду.
+                case "ч", "час", "часы", "h": conversion = (value * 3_600, "с")
+                case "мин", "минута", "минуты", "min": conversion = (value * 60, "с")
+                case "мс", "миллисекунда", "миллисекунды": conversion = (value / 1_000, "с")
+                case "с", "сек", "секунда", "секунды", "s": conversion = (value, "с")
+
+                // Скорость → метры в секунду
+                case "км/ч", "km/h": conversion = (value / 3.6, "м/с")
+                case "м/с", "m/s": conversion = (value, "м/с")
+
+                // Давление → паскали
+                case "мпа": conversion = (value * 1_000_000, "Па")
+                case "кпа": conversion = (value * 1_000, "Па")
+                case "бар": conversion = (value * 100_000, "Па")
+                case "па", "pascal", "pа": conversion = (value, "Па")
+
+                // Энергия → джоули
+                case "мдж": conversion = (value * 1_000_000, "Дж")
+                case "кдж": conversion = (value * 1_000, "Дж")
+                case "дж": conversion = (value, "Дж")
+
+                // Мощность → ватты
+                case "квт": conversion = (value * 1_000, "Вт")
+                case "вт": conversion = (value, "Вт")
+
+                // Объём → кубические метры
+                case "л", "литр", "литры": conversion = (value / 1_000, "м³")
+                case "мл", "миллилитр", "миллилитры": conversion = (value / 1_000_000, "м³")
+                case "см³": conversion = (value / 1_000_000, "м³")
+                case "м³": conversion = (value, "м³")
+
                 default: conversion = nil
                 }
                 if let conversion {
                     toolOutput = "\(value) \(b) = \(conversion.0) \(conversion.1)"
                 } else {
-                    toolOutput = "Единица «\(b)» пока не входит в таблицу конвертера. Используй км, см, мм, ч, мин, г, мг, км/ч или кПа."
+                    toolOutput = "Единица «\(b)» пока не поддерживается. Доступны длина (км, м, см, мм), масса (т, кг, г, мг), время (ч, мин, с, мс), скорость (км/ч, м/с), давление (МПа, кПа, бар, Па), энергия (МДж, кДж, Дж), мощность (кВт, Вт) и объём (л, мл, см³, м³)."
                 }
             } else {
                 switch item.title {
