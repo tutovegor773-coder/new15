@@ -1137,7 +1137,6 @@ private enum SolarSystemSceneFactory {
                 }
             }
 
-            let rotation = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: item.3)
             // Орбитальное движение запускается централизованно в setPlayback, чтобы
             // повторное открытие раздела не накапливало параллельные анимации.
         }
@@ -1282,6 +1281,13 @@ private enum SolarSystemSceneFactory {
         for index in 0..<orbitPeriods.count {
             guard let pivot = shared.rootNode.childNode(withName: "orbit-pivot-\(index)", recursively: true) else { continue }
             pivot.removeAction(forKey: "orbit")
+            if let planet = shared.rootNode.childNode(withName: "planet-\(index)", recursively: true) {
+                planet.removeAction(forKey: "planet-spin")
+                if !paused {
+                    let spin = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: max(2.0, orbitPeriods[index] * 0.55 / safeSpeed))
+                    planet.runAction(.repeatForever(spin), forKey: "planet-spin")
+                }
+            }
             guard !paused else { continue }
             let rotation = SCNAction.rotateBy(
                 x: 0,
@@ -1290,14 +1296,9 @@ private enum SolarSystemSceneFactory {
                 duration: orbitPeriods[index] / safeSpeed
             )
             pivot.runAction(.repeatForever(rotation), forKey: "orbit")
-            if let planet = shared.rootNode.childNode(withName: "planet-\\(index)", recursively: true) {
-                planet.removeAction(forKey: "planet-spin")
-                let spin = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: max(2.0, orbitPeriods[index] * 0.55 / safeSpeed))
-                planet.runAction(.repeatForever(spin), forKey: "planet-spin")
-            }
         }
         for index in 0..<8 {
-            guard let pivot = shared.rootNode.childNode(withName: "orbit-pivot-\\(index)", recursively: true) else { continue }
+            guard let pivot = shared.rootNode.childNode(withName: "orbit-pivot-\(index)", recursively: true) else { continue }
             for moonOrbit in pivot.childNodes where moonOrbit.name == nil && !moonOrbit.childNodes.isEmpty {
                 moonOrbit.removeAction(forKey: "moon-orbit")
                 if !paused {
