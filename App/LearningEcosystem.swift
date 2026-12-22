@@ -2497,6 +2497,7 @@ struct PhysicsLabView: View {
             .background(BackgroundView())
             .navigationTitle("Виртуальная лаборатория")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear { sanitizeParameters() }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink { ChemistrySimulationView() } label: {
@@ -2527,6 +2528,45 @@ struct PhysicsLabView: View {
     }
 
 
+    private func bounded(_ value: Double, range: ClosedRange<Double>, fallback: Double) -> Double {
+        value.isFinite ? min(range.upperBound, max(range.lowerBound, value)) : fallback
+    }
+
+    private func sanitizeParameters() {
+        if LabExperiment(rawValue: experimentRaw) == nil { experimentRaw = LabExperiment.freeFall.rawValue }
+        height = bounded(height, range: 1...100, fallback: 25)
+        gravity = bounded(gravity, range: 1...20, fallback: 9.8)
+        mass = bounded(mass, range: 0.1...20, fallback: 2)
+        acceleration = bounded(acceleration, range: 0.1...15, fallback: 3)
+        voltage = bounded(voltage, range: 1...48, fallback: 12)
+        resistance = bounded(resistance, range: 1...100, fallback: 6)
+        stiffness = bounded(stiffness, range: 10...500, fallback: 100)
+        extensionLength = bounded(extensionLength, range: 0.01...0.5, fallback: 0.1)
+        pressureForce = bounded(pressureForce, range: 1...1_000, fallback: 50)
+        surfaceArea = bounded(surfaceArea, range: 0.001...0.1, fallback: 0.02)
+        densityMass = bounded(densityMass, range: 0.1...20, fallback: 2)
+        volume = bounded(volume, range: 0.0001...0.01, fallback: 0.001)
+        heatedMass = bounded(heatedMass, range: 0.1...5, fallback: 1)
+        specificHeatCapacity = bounded(specificHeatCapacity, range: 100...4_500, fallback: 4_200)
+        temperatureChange = bounded(temperatureChange, range: 1...100, fallback: 10)
+        oscillationAmplitude = bounded(oscillationAmplitude, range: 0.05...0.8, fallback: 0.25)
+        oscillationFrequency = bounded(oscillationFrequency, range: 0.2...5, fallback: 1.5)
+        waveSpeed = bounded(waveSpeed, range: 0.5...20, fallback: 4)
+        waveFrequency = bounded(waveFrequency, range: 0.2...10, fallback: 2)
+        incidentAngle = bounded(incidentAngle, range: 5...85, fallback: 30)
+        magneticCurrent = bounded(magneticCurrent, range: 0.1...20, fallback: 2)
+        magneticDistance = bounded(magneticDistance, range: 0.01...0.5, fallback: 0.1)
+        workForce = bounded(workForce, range: 1...200, fallback: 20)
+        workDistance = bounded(workDistance, range: 0.1...20, fallback: 5)
+        workAngle = bounded(workAngle, range: 0...180, fallback: 0)
+        workTime = bounded(workTime, range: 0.1...60, fallback: 10)
+        branchResistanceA = bounded(branchResistanceA, range: 1...100, fallback: 10)
+        branchResistanceB = bounded(branchResistanceB, range: 1...100, fallback: 20)
+        circuitVoltage = bounded(circuitVoltage, range: 1...48, fallback: 12)
+        quizAttempts = max(0, quizAttempts)
+        quizCorrect = min(max(0, quizCorrect), quizAttempts)
+    }
+
     private func resetExperimentParameters() {
         switch experiment {
         case .freeFall: height = 25; gravity = 9.8
@@ -2550,14 +2590,18 @@ struct PhysicsLabView: View {
     }
 
     private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, unit: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let safeValue = Binding<Double>(
+            get: { bounded(value.wrappedValue, range: range, fallback: range.lowerBound) },
+            set: { value.wrappedValue = bounded($0, range: range, fallback: range.lowerBound) }
+        )
+        return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(title).font(.subheadline.weight(.medium))
                 Spacer()
-                Text(String(format: "%.1f %@", value.wrappedValue, unit))
+                Text(String(format: "%.1f %@", safeValue.wrappedValue, unit))
                     .font(.subheadline.monospacedDigit()).foregroundStyle(.cyan)
             }
-            Slider(value: value, in: range).tint(.cyan)
+            Slider(value: safeValue, in: range).tint(.cyan)
         }
     }
 }
