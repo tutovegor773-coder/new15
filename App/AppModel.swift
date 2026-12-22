@@ -773,10 +773,16 @@ enum Notifier {
                 let dueDay = calendar.startOfDay(for: task.dueDate)
                 let previousDay = calendar.date(byAdding: .day, value: -1, to: dueDay) ?? dueDay
                 var fire = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: previousDay) ?? previousDay
-                if fire <= Date() {
-                    fire = calendar.date(bySettingHour: 8, minute: 0, second: 0, of: dueDay) ?? dueDay
+                if fire <= now {
+                    // Если задача добавлена уже после утреннего напоминания в день срока,
+                    // не пропускаем её: отправляем уведомление через минуту.
+                    if calendar.isDateInToday(dueDay) {
+                        fire = now.addingTimeInterval(60)
+                    } else {
+                        fire = calendar.date(bySettingHour: 8, minute: 0, second: 0, of: dueDay) ?? dueDay
+                    }
                 }
-                guard fire > Date() else { continue }
+                guard fire > now else { continue }
                 let content = UNMutableNotificationContent()
                 content.title = "Срок учебной задачи"
                 content.body = task.title.isEmpty ? "Проверь задачу в планировщике SchoolPlanner." : task.title
@@ -865,7 +871,11 @@ enum Notifier {
             var fire = cal.date(bySettingHour: 18, minute: 0, second: 0,
                                 of: cal.date(byAdding: .day, value: -1, to: dueDay) ?? dueDay) ?? dueDay
             if fire <= now {
-                fire = cal.date(bySettingHour: 8, minute: 0, second: 0, of: dueDay) ?? dueDay
+                if cal.isDateInToday(dueDay) {
+                    fire = now.addingTimeInterval(60)
+                } else {
+                    fire = cal.date(bySettingHour: 8, minute: 0, second: 0, of: dueDay) ?? dueDay
+                }
             }
             guard fire > now else { continue }
             let content = UNMutableNotificationContent()
