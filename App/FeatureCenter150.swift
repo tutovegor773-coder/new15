@@ -2381,15 +2381,33 @@ private struct SP150DetailView: View {
                 Дополнение: \(extra)
                 """
             case "Цифровая уборка заметок":
+                let titleGroups = Dictionary(grouping: model.data.notes.filter {
+                    !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                }) {
+                    $0.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                        .lowercased()
+                        .replacingOccurrences(of: "\s+", with: " ", options: .regularExpression)
+                }
+                let duplicates = titleGroups.values
+                    .filter { $0.count > 1 }
+                    .sorted { $0.count > $1.count }
+                    .prefix(8)
+                let duplicateLines = duplicates.map {
+                    "• \($0.first?.title ?? "Без названия") — \($0.count) записей"
+                }.joined(separator: "\n")
                 personalBody = """
-                ПЛАН ЦИФРОВОЙ УБОРКИ
+                ОТЧЁТ ЦИФРОВОЙ УБОРКИ
                 Область: \(topic)
                 Желаемый результат: \(context)
-                □ Удалить дубликаты после проверки.
-                □ Объединить записи по одной теме.
-                □ Переименовать материалы понятным образом.
-                □ Сохранить важные источники.
-                □ Перенести завершённое в архив.
+                Всего заметок: \(model.data.notes.count)
+                Возможные дубликаты по названию:
+                \(duplicateLines.isEmpty ? "Совпадений по названию не найдено." : duplicateLines)
+
+                Рекомендуемый порядок:
+                1. Открой совпадающие записи и сравни их содержимое.
+                2. Сохрани уникальные детали и источники.
+                3. Удали только действительно лишние копии.
+                4. Переименуй записи так, чтобы различать предмет и тему.
                 Заметки: \(extra)
                 """
             case "Архив завершённых целей":
