@@ -1479,6 +1479,7 @@ struct SolarSystemView: View {
     @AppStorage("schoolplanner.space.simulation.paused.v1") private var simulationPaused = false
     @State private var quizAnswer: String?
     @State private var quizFeedback: String?
+    @State private var quizIndex = 0
     @AppStorage("schoolplanner.space.quiz.attempts.v1") private var spaceQuizAttempts = 0
     @AppStorage("schoolplanner.space.quiz.correct.v1") private var spaceQuizCorrect = 0
     private let missions = [
@@ -1739,9 +1740,9 @@ struct SolarSystemView: View {
                 Text("Верно: \(spaceQuizCorrect)/\(spaceQuizAttempts)")
                     .font(.caption.monospacedDigit()).foregroundStyle(.cyan)
             }
-            Text("Какая планета совершает полный оборот вокруг Солнца примерно за 225 земных суток?")
+            Text(planetQuizQuestions[quizIndex % planetQuizQuestions.count].question)
                 .font(.subheadline)
-            ForEach(["Венера", "Земля", "Марс"], id: \.self) { option in
+            ForEach(planetQuizQuestions[quizIndex % planetQuizQuestions.count].options, id: \.self) { option in
                 solarQuizOption(option)
             }
             if let quizFeedback {
@@ -1749,6 +1750,7 @@ struct SolarSystemView: View {
             }
             if quizAnswer != nil {
                 Button {
+                    quizIndex = (quizIndex + 1) % planetQuizQuestions.count
                     quizAnswer = nil
                     quizFeedback = nil
                 } label: {
@@ -1850,17 +1852,25 @@ struct SolarSystemView: View {
         .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 11))
     }
 
+    private let planetQuizQuestions: [(question: String, options: [String], correct: String, explanation: String)] = [
+        ("Какая планета совершает полный оборот вокруг Солнца примерно за 225 земных суток?", ["Венера", "Земля", "Марс"], "Венера", "Период обращения Венеры — около 225 земных суток."),
+        ("Какая планета самая большая в Солнечной системе?", ["Сатурн", "Юпитер", "Нептун"], "Юпитер", "Юпитер — крупнейшая планета Солнечной системы."),
+        ("На какой планете находится гора Олимп — крупнейший известный вулкан Солнечной системы?", ["Марс", "Венера", "Меркурий"], "Марс", "Гора Олимп расположена на Марсе."),
+        ("Какая планета вращается вокруг своей оси в направлении, противоположном большинству планет?", ["Земля", "Венера", "Юпитер"], "Венера", "Венера вращается ретроградно относительно большинства планет."),
+        ("У какой планеты самая заметная система колец?", ["Сатурн", "Марс", "Земля"], "Сатурн", "Кольца есть и у других гигантов, но система Сатурна наиболее заметна."),
+        ("Какая планета известна как Красная планета?", ["Марс", "Меркурий", "Уран"], "Марс", "Красноватый оттенок Марса связан с оксидами железа в поверхностной пыли.")
+    ]
+
     private func solarQuizOption(_ option: String) -> some View {
-        let isCorrect = option == "Венера"
+        let question = planetQuizQuestions[quizIndex % planetQuizQuestions.count]
+        let isCorrect = option == question.correct
         let isSelected = quizAnswer == option
         return Button {
             guard quizAnswer == nil else { return }
             spaceQuizAttempts += 1
             if isCorrect { spaceQuizCorrect += 1 }
             quizAnswer = option
-            quizFeedback = isCorrect
-                ? "Верно: орбитальный период Венеры — около 225 суток."
-                : "Не совсем. Сверь период обращения выбранной планеты с таблицей."
+            quizFeedback = isCorrect ? "Верно. \(question.explanation)" : "Не совсем. \(question.explanation)"
         } label: {
             HStack {
                 Text(option)
