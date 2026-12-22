@@ -2232,9 +2232,10 @@ private struct ChemistryComponent: Identifiable {
 
 struct ChemistrySimulationView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var reaction: ChemistryReaction = .water
-    @State private var amountA = 4.0
-    @State private var amountB = 1.0
+    @AppStorage("schoolplanner.chemistry.reaction.v1") private var reactionRaw = ChemistryReaction.water.rawValue
+    private var reaction: ChemistryReaction { ChemistryReaction(rawValue: reactionRaw) ?? .water }
+    @AppStorage("schoolplanner.chemistry.amountA.v1") private var amountA = 4.0
+    @AppStorage("schoolplanner.chemistry.amountB.v1") private var amountB = 1.0
     @State private var answer: String?
     @State private var feedback: String?
 
@@ -2273,9 +2274,9 @@ struct ChemistrySimulationView: View {
                 VStack(alignment: .leading, spacing: 15) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Модель реакции").font(.headline)
-                        Picker("Реакция", selection: $reaction) {
+                        Picker("Реакция", selection: $reactionRaw) {
                             ForEach(ChemistryReaction.allCases) { item in
-                                Text(item.rawValue).tag(item)
+                                Text(item.rawValue).tag(item.rawValue)
                             }
                         }
                         .pickerStyle(.menu)
