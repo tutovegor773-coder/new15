@@ -1341,11 +1341,17 @@ struct SolarSystemView: View {
     @AppStorage("schoolplanner.space.simulation.paused.v1") private var simulationPaused = false
     @State private var quizAnswer: String?
     @State private var quizFeedback: String?
+    @AppStorage("schoolplanner.space.quiz.attempts.v1") private var spaceQuizAttempts = 0
+    @AppStorage("schoolplanner.space.quiz.correct.v1") private var spaceQuizCorrect = 0
     private let missions = [
         SpaceMission(id: "apollo11", title: "Apollo 11", period: "1969", detail: "Первая пилотируемая высадка людей на Луну. Миссия стала важной вехой в истории космонавтики."),
         SpaceMission(id: "voyager1", title: "Voyager 1", period: "Запущен в 1977", detail: "Автоматический аппарат исследовал внешние планеты и продолжил полёт за пределы гелиосферы."),
         SpaceMission(id: "juno", title: "Juno", period: "У Юпитера с 2016", detail: "Изучает атмосферу, гравитационное и магнитное поля крупнейшей планеты Солнечной системы."),
-        SpaceMission(id: "perseverance", title: "Perseverance", period: "На Марсе с 2021", detail: "Марсоход исследует геологию Марса и собирает образцы пород для будущих исследовательских программ.")
+        SpaceMission(id: "perseverance", title: "Perseverance", period: "На Марсе с 2021", detail: "Марсоход исследует геологию Марса и собирает образцы пород для будущих исследовательских программ."),
+        SpaceMission(id: "cassini", title: "Cassini–Huygens", period: "1997–2017", detail: "Аппарат изучал Сатурн, его кольца и спутники. Спускаемый зонд Huygens совершил посадку на Титан."),
+        SpaceMission(id: "new-horizons", title: "New Horizons", period: "Запущен в 2006", detail: "Автоматическая станция выполнила близкое исследование Плутона и продолжила путь к объектам пояса Койпера."),
+        SpaceMission(id: "dart", title: "DART", period: "2021–2022", detail: "Эксперимент NASA проверил возможность изменения орбиты небольшого астероида кинетическим воздействием."),
+        SpaceMission(id: "osiris-rex", title: "OSIRIS-REx", period: "2016–2023", detail: "Миссия доставила на Землю образец вещества астероида Бенну для лабораторного исследования.")
     ]
     private let planets: [LearningPlanet] = [
         .init(id: "mercury", name: "Меркурий", diameter: "4 879 км", distance: "57,9 млн км", fact: "Самая близкая к Солнцу планета. Из-за почти отсутствующей атмосферы её поверхность сильно нагревается и остывает.", color: .gray, diameterValue: 4_879, orbitalPeriodDays: 88, mass: "3,30 × 10²³ кг", gravity: "3,7 м/с²", dayLength: "58,6 земных суток", temperature: "−180…+430 °C", moons: "Нет", atmosphere: "Крайне разреженная экзосфера", axialTilt: "0,03°", composition: "Железное ядро и силикатная мантия", magneticField: "Слабое глобальное поле"),
@@ -1536,7 +1542,12 @@ struct SolarSystemView: View {
 
     private var planetQuizView: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("Проверь себя").font(.headline)
+            HStack {
+                Text("Проверь себя").font(.headline)
+                Spacer()
+                Text("Верно: \(spaceQuizCorrect)/\(spaceQuizAttempts)")
+                    .font(.caption.monospacedDigit()).foregroundStyle(.cyan)
+            }
             Text("Какая планета совершает полный оборот вокруг Солнца примерно за 225 земных суток?")
                 .font(.subheadline)
             ForEach(["Венера", "Земля", "Марс"], id: \.self) { option in
@@ -1633,6 +1644,10 @@ struct SolarSystemView: View {
         let isCorrect = option == "Венера"
         let isSelected = quizAnswer == option
         return Button {
+            if quizAnswer == nil {
+                spaceQuizAttempts += 1
+                if isCorrect { spaceQuizCorrect += 1 }
+            }
             quizAnswer = option
             quizFeedback = isCorrect
                 ? "Верно: орбитальный период Венеры — около 225 суток."
