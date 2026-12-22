@@ -474,3 +474,37 @@ struct StudyReviewCenterView: View {
 
     private func save() { UserDefaults.standard.set(notes, forKey: "schoolplanner.reviewNotes.v1") }
 }
+
+
+struct TodayPlannerPlusCard: View {
+    @ObservedObject private var store = PlannerPlusStore.shared
+
+    var body: some View {
+        NavigationLink { PlannerPlusView() } label: {
+            VStack(alignment: .leading, spacing: 9) {
+                HStack {
+                    Label("План задач", systemImage: "checklist").font(.headline)
+                    Spacer()
+                    Text("\\(store.openTasks.count) активных").font(.caption).foregroundStyle(.secondary)
+                }
+                if store.openTasks.isEmpty {
+                    Text("Нет активных задач. Можно добавить подготовку к уроку или домашнее задание.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                } else {
+                    ForEach(Array(store.openTasks.prefix(3))) { task in
+                        HStack(spacing: 8) {
+                            Circle().fill(task.priority == 3 ? .orange : .cyan).frame(width: 7, height: 7)
+                            Text(task.title).font(.subheadline).lineLimit(1)
+                            Spacer()
+                            Text(task.dueDate.formatted(date: .abbreviated, time: .omitted))
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .padding(15)
+            .liquidGlassSurface(cornerRadius: 18, tint: .cyan)
+        }
+        .buttonStyle(PressScaleButtonStyle())
+    }
+}
