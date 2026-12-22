@@ -107,3 +107,29 @@ test("rejects unsupported message roles and content shapes", async () => {
   }), env);
   assert.equal(response.status, 400);
 });
+
+test("accepts a bounded image payload without counting base64 as text context", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    choices: [{ message: { role: "assistant", content: "Изображение принято" } }],
+  }), { status: 200, headers: { "content-type": "application/json" } });
+
+  try {
+    const response = await worker.fetch(request("/v1/chat/completions", {
+      method: "POST",
+      token: env.APP_ACCESS_TOKEN,
+      body: {
+        messages: [{
+          role: "user",
+          content: [
+            { type: "text", text: "Объясни задание на изображении." },
+            { type: "image_url", image_url: { url: "data:image/jpeg;base64," + "A".repeat(240_000) } },
+          ],
+        }],
+      },
+    }), env);
+    assert.equal(response.status, 200);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
