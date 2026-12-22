@@ -16,7 +16,8 @@ struct FocusTimerView: View {
     @AppStorage("schoolplanner.focusTimer.lastCompletedDeadline.v1") private var lastCompletedDeadline = 0.0
 
     private var deadline: Date? {
-        deadlineTimestamp > 0 ? Date(timeIntervalSince1970: deadlineTimestamp) : nil
+        guard deadlineTimestamp.isFinite, deadlineTimestamp > 0 else { return nil }
+        return Date(timeIntervalSince1970: deadlineTimestamp)
     }
 
     private let presets = [
@@ -28,8 +29,10 @@ struct FocusTimerView: View {
     private var preset: FocusTimerPreset { presets[min(max(selectedPreset, 0), presets.count - 1)] }
 
     private func remaining(at date: Date) -> Int {
-        guard let deadline else { return pausedSeconds }
-        return max(0, Int(ceil(deadline.timeIntervalSince(date))))
+        guard let deadline else { return min(max(0, pausedSeconds), preset.seconds) }
+        let interval = deadline.timeIntervalSince(date)
+        guard interval.isFinite else { return 0 }
+        return min(preset.seconds, max(0, Int(ceil(interval))))
     }
 
     private func formatted(_ seconds: Int) -> String {
@@ -153,6 +156,13 @@ struct FocusTimerView: View {
                 .padding()
             }
             .onAppear {
+                if !presets.indices.contains(selectedPreset) { selectedPreset = 0 }
+                if pausedSeconds < 0 || pausedSeconds > presets.map(\.seconds).max() ?? 3_000 {
+                    pausedSeconds = preset.seconds
+                }
+                if !deadlineTimestamp.isFinite || deadlineTimestamp < 0 { deadlineTimestamp = 0 }
+                if completedCount < 0 { completedCount = 0 }
+                if !lastCompletedDeadline.isFinite { lastCompletedDeadline = 0 }
                 recordCompletionIfNeeded(at: context.date)
             }
             .onChange(of: left) { _, newValue in
