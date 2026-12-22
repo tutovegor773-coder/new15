@@ -1288,20 +1288,29 @@ private enum SolarSystemSceneFactory {
             // повторное открытие раздела не накапливало параллельные анимации.
         }
 
-        // Пояс астероидов между Марсом и Юпитером: мелкие тела на разных орбитах.
-        for i in 0..<96 {
-            let angle = Double(i) * 2.399963
-            let radius = 4.75 + Double((i * 17) % 100) / 180.0
-            let asteroid = SCNNode(geometry: SCNSphere(radius: CGFloat(0.012 + Double(i % 4) * 0.004)))
-            let rock = SCNMaterial()
-            rock.diffuse.contents = UIColor(
-                red: 0.38 + CGFloat(i % 5) * 0.035,
-                green: 0.34 + CGFloat(i % 4) * 0.03,
-                blue: 0.29 + CGFloat(i % 3) * 0.035,
+        // Пояс астероидов: геометрии и материалы переиспользуются, чтобы
+        // уменьшить число GPU-ресурсов при открытии раздела на iPhone.
+        let asteroidGeometries = (0..<4).map { index -> SCNGeometry in
+            let geometry = SCNSphere(radius: CGFloat(0.012 + Double(index) * 0.004))
+            geometry.segmentCount = 8
+            return geometry
+        }
+        let asteroidMaterials = (0..<5).map { index -> SCNMaterial in
+            let material = SCNMaterial()
+            material.diffuse.contents = UIColor(
+                red: 0.38 + CGFloat(index) * 0.035,
+                green: 0.34 + CGFloat(index % 4) * 0.03,
+                blue: 0.29 + CGFloat(index % 3) * 0.035,
                 alpha: 1
             )
-            rock.roughness.contents = 1
-            asteroid.geometry?.materials = [rock]
+            material.roughness.contents = 1
+            return material
+        }
+        for i in 0..<48 {
+            let angle = Double(i) * 2.399963
+            let radius = 4.75 + Double((i * 17) % 100) / 180.0
+            let asteroid = SCNNode(geometry: asteroidGeometries[i % asteroidGeometries.count])
+            asteroid.geometry?.materials = [asteroidMaterials[i % asteroidMaterials.count]]
             asteroid.position = SCNVector3(
                 Float(cos(angle) * radius),
                 Float(Double((i * 11) % 17 - 8) * 0.012),
@@ -1310,15 +1319,17 @@ private enum SolarSystemSceneFactory {
             root.addChildNode(asteroid)
         }
 
-        for i in 0..<120 {
+        let starGeometry = SCNSphere(radius: 0.012)
+        starGeometry.segmentCount = 8
+        let starMaterial = SCNMaterial()
+        starMaterial.diffuse.contents = UIColor.white.withAlphaComponent(0.75)
+        starMaterial.emission.contents = UIColor.white.withAlphaComponent(0.55)
+        starGeometry.materials = [starMaterial]
+        for i in 0..<72 {
             let x = Float((i * 37) % 31 - 15)
             let y = Float((i * 19) % 23 - 11)
             let z = Float((i * 13) % 37 - 18)
-            let star = SCNNode(geometry: SCNSphere(radius: 0.012))
-            let material = SCNMaterial()
-            material.diffuse.contents = UIColor.white.withAlphaComponent(0.75)
-            material.emission.contents = UIColor.white.withAlphaComponent(0.55)
-            star.geometry?.materials = [material]
+            let star = SCNNode(geometry: starGeometry)
             star.position = SCNVector3(x, y, z)
             root.addChildNode(star)
         }
