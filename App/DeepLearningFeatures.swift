@@ -764,9 +764,10 @@ private struct ReviewTopic: Codable, Identifiable {
 
     mutating func markReviewed() {
         let intervals = [1, 3, 7, 14, 30]
-        let days = intervals[min(intervalIndex, intervals.count - 1)]
+        let safeIndex = min(max(intervalIndex, 0), intervals.count - 1)
+        let days = intervals[safeIndex]
         nextReviewDate = Calendar.current.date(byAdding: .day, value: days, to: Calendar.current.startOfDay(for: Date())) ?? Date()
-        intervalIndex = min(intervalIndex + 1, intervals.count - 1)
+        intervalIndex = min(safeIndex + 1, intervals.count - 1)
     }
 }
 
@@ -882,7 +883,17 @@ struct StudyReviewCenterView: View {
         let key = "schoolplanner.reviewTopics.v2"
         if let data = UserDefaults.standard.data(forKey: key),
            let saved = try? JSONDecoder().decode([ReviewTopic].self, from: data) {
-            return saved
+            return saved.compactMap { stored in
+                let title = stored.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !title.isEmpty else { return nil }
+                var topic = stored
+                topic.title = title
+                topic.intervalIndex = min(max(topic.intervalIndex, 0), 4)
+                if !topic.nextReviewDate.timeIntervalSince1970.isFinite {
+                    topic.nextReviewDate = Calendar.current.startOfDay(for: Date())
+                }
+                return topic
+            }
         }
         let legacy = UserDefaults.standard.stringArray(forKey: "schoolplanner.reviewNotes.v1") ?? []
         let migrated = legacy.map { ReviewTopic(title: $0) }
