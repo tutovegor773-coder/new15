@@ -88,8 +88,8 @@ final class PlannerPlusStore: ObservableObject {
 
     func remove(_ task: PlannerPlusTask) {
         tasks.removeAll { $0.id == task.id }
-        Notifier.cancelPlannerTask(id: task.id)
         save()
+        Notifier.cancelPlannerTask(id: task.id)
     }
 
     private func save() {
