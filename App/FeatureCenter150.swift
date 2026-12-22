@@ -1115,10 +1115,20 @@ private struct SP150DetailView: View {
             switch item.title {
             case "Хронологическая лента", "Проверка хронологии":
                 let entries = extra.split(whereSeparator: \\.isNewline).map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                let datedEntries = entries.enumerated().map { offset, entry -> (Int?, Int, String) in
+                    let year = entry.range(of: #"-?\\d{3,4}"#, options: .regularExpression).flatMap { Int(entry[$0]) }
+                    return (year, offset, entry)
+                }
+                let orderedEntries = datedEntries.sorted { lhs, rhs in
+                    guard let leftYear = lhs.0, let rightYear = rhs.0 else {
+                        return lhs.1 < rhs.1
+                    }
+                    return leftYear == rightYear ? lhs.1 < rhs.1 : leftYear < rightYear
+                }.map(\\.2)
                 historyBody = """
                 ХРОНОЛОГИЧЕСКАЯ ЛЕНТА · \(topic)
                 Контекст: \(context)
-                \(entries.isEmpty ? "Добавь события отдельными строками в формате «год — событие»." : entries.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n"))
+                \(orderedEntries.isEmpty ? "Добавь события отдельными строками в формате «год — событие»." : orderedEntries.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n"))
 
                 Проверка:
                 • расположи события по возрастанию дат;
