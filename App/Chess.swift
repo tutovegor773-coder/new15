@@ -2138,9 +2138,6 @@ private struct ChessSessionSnapshot: Codable {
             .onAppear {
                 if isActive { showChessWelcome(); audio.start() }
             }
-            .onChange(of: scenePhase) { _, phase in
-                if phase != .active { saveSessionIfNeeded() }
-            }
             .onChange(of: isActive) { _, active in
                 if active { showChessWelcome(); audio.start() }
                 else {
@@ -2169,7 +2166,10 @@ private struct ChessSessionSnapshot: Codable {
             .onChange(of: audio.musicEnabled) { _, _ in audio.updateMusic() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active, isActive { audio.start() }
-                else if phase != .active { audio.stop() }
+                else if phase != .active {
+                    saveSessionIfNeeded()
+                    audio.stop()
+                }
             }
             .task(id: gameStarted) { await runClock() }
             .overlay {
@@ -2741,7 +2741,7 @@ private struct ChessSessionSnapshot: Codable {
     private func saveSessionIfNeeded() {
         guard gameStarted, !gameOver, history.count > 1 else { return }
         let snapshot = ChessSessionSnapshot(
-            positions: history.map(\\.fenString),
+            positions: history.map(\.fenString),
             moves: moveLog,
             playerColor: playerColor.rawValue,
             difficulty: difficulty,
@@ -2768,7 +2768,7 @@ private struct ChessSessionSnapshot: Codable {
         history = restoredHistory
         position = restored
         legalCache = restored.legalMoves()
-        repetitionKeys = restoredHistory.map(\\.repetitionKey)
+        repetitionKeys = restoredHistory.map(\.repetitionKey)
         moveLog = snapshot.moves
         playerColor = ChessColor(rawValue: snapshot.playerColor) ?? .white
         difficulty = min(10, max(1, snapshot.difficulty))
