@@ -1153,18 +1153,41 @@ private struct SP150DetailView: View {
                 toolOutput = "ТАБЛИЦА ФУНКЦИИ y = kx + b\nk = \(slope), b = \(intercept)\n\n" + rows.joined(separator: "\n")
             } else if item.title.localizedCaseInsensitiveContains("тригонометр"),
                       item.title.localizedCaseInsensitiveContains("шпаргалка") {
-                toolOutput = """
-                ОСНОВНЫЕ ЗНАЧЕНИЯ
-                0°: sin 0, cos 1
-                30°: sin 1/2, cos √3/2
-                45°: sin √2/2, cos √2/2
-                60°: sin √3/2, cos 1/2
-                90°: sin 1, cos 0
+                if let degrees = Double(a.replacingOccurrences(of: ",", with: ".")), degrees.isFinite {
+                    let radians = degrees * .pi / 180
+                    let sine = sin(radians)
+                    let cosine = cos(radians)
+                    let tangent = abs(cosine) < 1e-10 ? nil : sine / cosine
+                    let cotangent = abs(sine) < 1e-10 ? nil : cosine / sine
+                    toolOutput = """
+                    ТРИГОНОМЕТРИЯ · УГОЛ \(degrees)°
+                    Радианы: \(String(format: "%.6g", radians))
+                    sin α = \(String(format: "%.6g", sine))
+                    cos α = \(String(format: "%.6g", cosine))
+                    tan α = \(tangent.map { String(format: "%.6g", $0) } ?? "не определён")
+                    cot α = \(cotangent.map { String(format: "%.6g", $0) } ?? "не определён")
 
-                tan α = sin α / cos α (если cos α ≠ 0).
-                cot α = cos α / sin α (если sin α ≠ 0).
-                Введённая тема: \(topic)
-                """
+                    Проверка:
+                    sin² α + cos² α = \(String(format: "%.6g", sine * sine + cosine * cosine))
+                    tan α = sin α / cos α, если cos α ≠ 0.
+                    cot α = cos α / sin α, если sin α ≠ 0.
+                    """
+                } else {
+                    toolOutput = """
+                    ОСНОВНЫЕ ЗНАЧЕНИЯ
+                    0°: sin 0, cos 1
+                    30°: sin 1/2, cos √3/2
+                    45°: sin √2/2, cos √2/2
+                    60°: sin √3/2, cos 1/2
+                    90°: sin 1, cos 0
+
+                    tan α = sin α / cos α (если cos α ≠ 0).
+                    cot α = cos α / sin α (если sin α ≠ 0).
+
+                    Чтобы вычислить значения для своего угла, введи градусы в первое поле.
+                    Тема: \(topic)
+                    """
+                }
             } else if item.title.localizedCaseInsensitiveContains("процент"),
                let base = Double(a.replacingOccurrences(of: ",", with: ".")), base.isFinite,
                let percent = Double(b.replacingOccurrences(of: ",", with: ".")), percent.isFinite {
