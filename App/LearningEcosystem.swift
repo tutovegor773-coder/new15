@@ -1099,11 +1099,11 @@ private enum SolarSystemSceneFactory {
                     x: 0, y: CGFloat.pi * 2, z: 0,
                     duration: 2.5 + Double(index * 2 + moonIndex) * 0.8
                 )
-                moonOrbit.runAction(.repeatForever(moonMotion))
+                moonOrbit.runAction(.repeatForever(moonMotion), forKey: "moon-orbit")
             }
 
             let spin = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: max(2.0, item.3 * 0.55))
-            sphere.runAction(.repeatForever(spin))
+            sphere.runAction(.repeatForever(spin), forKey: "planet-spin")
             if index == 1 || index == 2 || index == 3 || index >= 4 {
                 let shell = SCNNode(geometry: SCNSphere(radius: item.1 * 1.035))
                 let atmosphere = SCNMaterial()
@@ -1138,7 +1138,8 @@ private enum SolarSystemSceneFactory {
             }
 
             let rotation = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: item.3)
-            pivot.runAction(.repeatForever(rotation))
+            // Орбитальное движение запускается централизованно в setPlayback, чтобы
+            // повторное открытие раздела не накапливало параллельные анимации.
         }
 
         // Пояс астероидов между Марсом и Юпитером: мелкие тела на разных орбитах.
@@ -1289,6 +1290,23 @@ private enum SolarSystemSceneFactory {
                 duration: orbitPeriods[index] / safeSpeed
             )
             pivot.runAction(.repeatForever(rotation), forKey: "orbit")
+            if let planet = shared.rootNode.childNode(withName: "planet-\\(index)", recursively: true) {
+                planet.removeAction(forKey: "planet-spin")
+                let spin = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: max(2.0, orbitPeriods[index] * 0.55 / safeSpeed))
+                planet.runAction(.repeatForever(spin), forKey: "planet-spin")
+            }
+        }
+        for index in 0..<8 {
+            guard let planet = shared.rootNode.childNode(withName: "planet-\\(index)", recursively: true) else { continue }
+            for moonIndex in 0..<planet.childNodes.count {
+                let moonOrbit = planet.childNodes[moonIndex]
+                guard moonOrbit.name == nil, !moonOrbit.childNodes.isEmpty else { continue }
+                moonOrbit.removeAction(forKey: "moon-orbit")
+                if !paused {
+                    let motion = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: max(3.0, 7.0 / safeSpeed))
+                    moonOrbit.runAction(.repeatForever(motion), forKey: "moon-orbit")
+                }
+            }
         }
     }
 }
@@ -1554,6 +1572,9 @@ struct SolarSystemView: View {
             .onAppear {
                 SolarSystemSceneFactory.setSelected(selected)
                 SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: simulationSpeed)
+            }
+            .onDisappear {
+                SolarSystemSceneFactory.setPlayback(paused: true, speed: simulationSpeed)
             }
             .onChange(of: selected) { _, value in
                 SolarSystemSceneFactory.setSelected(value)
