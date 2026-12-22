@@ -1050,8 +1050,8 @@ private enum SolarSystemSceneFactory {
             pivot.name = "orbit-pivot-\(index)"
             root.addChildNode(pivot)
             let material = SCNMaterial()
-            material.diffuse.contents = item.2
-            material.roughness.contents = 0.82
+            material.diffuse.contents = surfaceTexture(for: index, base: item.2)
+            material.roughness.contents = index == 2 ? 0.58 : 0.88
             material.metalness.contents = 0.015
             material.lightingModel = .physicallyBased
             let sphere = SCNNode(geometry: SCNSphere(radius: item.1))
@@ -1176,6 +1176,77 @@ private enum SolarSystemSceneFactory {
         cameraNode.constraints = [SCNLookAtConstraint(target: root)]
         root.addChildNode(cameraNode)
         return scene
+    }
+
+    /// Procedural albedo maps add recognizable surface structure without network-loaded assets.
+    /// The map is deliberately illustrative: the scene keeps non-scale distances and diameters.
+    private static func surfaceTexture(for index: Int, base: UIColor) -> UIImage {
+        let size = CGSize(width: 768, height: 384)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        return renderer.image { output in
+            let context = output.cgContext
+            context.setFillColor(base.cgColor)
+            context.fill(CGRect(origin: .zero, size: size))
+
+            // Subtle longitudinal variation gives the spherical surface visible relief.
+            for band in 0..<48 {
+                let y = CGFloat(band) * size.height / 48
+                let alpha = CGFloat((band * 19 + index * 7) % 13) / 100
+                context.setFillColor(UIColor.white.withAlphaComponent(alpha).cgColor)
+                context.fill(CGRect(x: 0, y: y, width: size.width, height: size.height / 48 + 1))
+            }
+
+            if index == 4 || index == 5 || index == 6 || index == 7 {
+                let colors: [UIColor] = index == 4
+                    ? [UIColor(red: 0.72, green: 0.48, blue: 0.30, alpha: 1), UIColor(red: 0.92, green: 0.76, blue: 0.54, alpha: 1), UIColor(red: 0.54, green: 0.35, blue: 0.24, alpha: 1)]
+                    : index == 5
+                    ? [UIColor(red: 0.88, green: 0.79, blue: 0.62, alpha: 1), UIColor(red: 0.58, green: 0.48, blue: 0.36, alpha: 1)]
+                    : [UIColor(red: 0.28, green: 0.58, blue: 0.66, alpha: 1), UIColor(red: 0.18, green: 0.39, blue: 0.62, alpha: 1)]
+                for band in 0..<18 {
+                    let y = CGFloat(band) * size.height / 18
+                    let height = size.height / CGFloat(index == 4 ? 18 : 13)
+                    context.setFillColor(colors[band % colors.count].withAlphaComponent(index == 4 ? 0.34 : 0.24).cgColor)
+                    context.fill(CGRect(x: 0, y: y, width: size.width, height: height))
+                }
+                if index == 4 {
+                    context.setFillColor(UIColor(red: 0.65, green: 0.20, blue: 0.13, alpha: 0.78).cgColor)
+                    context.fillEllipse(in: CGRect(x: 430, y: 170, width: 112, height: 48))
+                }
+            } else if index == 2 {
+                // Broad stylized continents over an ocean-blue base.
+                let land = UIColor(red: 0.24, green: 0.48, blue: 0.28, alpha: 0.92)
+                context.setFillColor(land.cgColor)
+                let shapes: [[CGPoint]] = [
+                    [CGPoint(x: 80,y: 90),CGPoint(x: 155,y: 48),CGPoint(x: 225,y: 78),CGPoint(x: 210,y: 145),CGPoint(x: 150,y: 180),CGPoint(x: 105,y: 145)],
+                    [CGPoint(x: 250,y: 190),CGPoint(x: 320,y: 205),CGPoint(x: 340,y: 280),CGPoint(x: 300,y: 350),CGPoint(x: 270,y: 280)],
+                    [CGPoint(x: 430,y: 70),CGPoint(x: 520,y: 45),CGPoint(x: 625,y: 85),CGPoint(x: 660,y: 150),CGPoint(x: 580,y: 185),CGPoint(x: 490,y: 145)],
+                    [CGPoint(x: 500,y: 220),CGPoint(x: 590,y: 205),CGPoint(x: 630,y: 270),CGPoint(x: 580,y: 340),CGPoint(x: 520,y: 300)]
+                ]
+                for points in shapes {
+                    let path = UIBezierPath()
+                    path.move(to: points[0])
+                    for point in points.dropFirst() { path.addLine(to: point) }
+                    path.close()
+                    context.addPath(path.cgPath)
+                    context.fillPath()
+                }
+                context.setFillColor(UIColor.white.withAlphaComponent(0.85).cgColor)
+                context.fillEllipse(in: CGRect(x: 0, y: 0, width: size.width, height: 28))
+                context.fillEllipse(in: CGRect(x: 0, y: size.height - 28, width: size.width, height: 28))
+            } else {
+                // Craters and cloud-like patches for the rocky inner worlds.
+                for crater in 0..<95 {
+                    let x = CGFloat((crater * 83 + index * 41) % 768)
+                    let y = CGFloat((crater * 47 + index * 29) % 384)
+                    let radius = CGFloat(3 + (crater * 7 + index) % 15)
+                    context.setFillColor(UIColor.black.withAlphaComponent(0.10).cgColor)
+                    context.fillEllipse(in: CGRect(x: x, y: y, width: radius * 2, height: radius))
+                    context.setStrokeColor(UIColor.white.withAlphaComponent(0.12).cgColor)
+                    context.setLineWidth(1.5)
+                    context.strokeEllipse(in: CGRect(x: x, y: y, width: radius * 2, height: radius))
+                }
+            }
+        }
     }
 
     static func setSelected(_ index: Int) {
