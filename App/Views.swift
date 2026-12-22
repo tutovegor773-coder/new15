@@ -380,7 +380,7 @@ struct TodayView: View {
     @EnvironmentObject var model: AppModel
     @State private var reordering = false
     @State private var showWidgetSettings = false
-    @AppStorage("today.widgets.order.v1") private var widgetOrderRaw = "greeting\nstatus\nfocus\nachievements\nmood\nnotes\nlessons\nweeklyStats\ngoals"
+    @AppStorage("today.widgets.order.v1") private var widgetOrderRaw = "greeting\nstatus\nfocus\nachievements\nmood\nnotes\nlessons\nweeklyStats\ngoals\nplanner"
     @AppStorage("today.widgets.hidden.v1") private var hiddenWidgetsRaw = ""
 
     private var widgetOrder: [String] {
