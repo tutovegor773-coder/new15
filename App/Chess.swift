@@ -2397,6 +2397,16 @@ private struct ChessSessionSnapshot: Codable {
     private var gameOver: Bool { legalCache.isEmpty || repetitionCount >= 3 || position.halfmove >= 100 || position.isInsufficientMaterial() || flagFallen != nil }
     private var humanTurn: Bool { position.turn == playerColor && !thinking && !gameOver }
 
+    private var promotionDialogBinding: Binding<Bool> {
+        Binding<Bool>(
+            get: { promotionChoices.isEmpty == false },
+            set: { isPresented in
+                guard !isPresented else { return }
+                promotionChoices.removeAll(keepingCapacity: false)
+            }
+        )
+    }
+
     private func stopGameWork() {
         audio.stop()
         botTaskID = UUID()
@@ -2449,10 +2459,7 @@ private struct ChessSessionSnapshot: Codable {
                     .accessibilityLabel("Шахматные инструменты")
                 }
             }
-            .confirmationDialog("Выбери фигуру для превращения", isPresented: Binding(
-                get: { !promotionChoices.isEmpty },
-                set: { if !$0 { promotionChoices = [] } }
-            ), titleVisibility: .visible) {
+            .confirmationDialog("Выбери фигуру для превращения", isPresented: promotionDialogBinding, titleVisibility: .visible) {
                 ForEach(promotionChoices, id: \.self) { move in
                     Button(promotionTitle(move.promotion)) { makeMove(move) }
                 }
