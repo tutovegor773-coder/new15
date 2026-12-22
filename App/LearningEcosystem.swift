@@ -3005,11 +3005,11 @@ private struct TutorPanel: View {
     }
 
     private var conversationExport: String {
-        let heading = "SchoolPlanner — диалог с ИИ-репетитором\\nСтраница: \\(tab.title)\\nАдрес: \\(activeURL)\\n"
+        let heading = "SchoolPlanner — диалог с ИИ-репетитором\nСтраница: \(tab.title)\nАдрес: \(activeURL)\n"
         let transcript = messages.map { message in
-            "\\(message.role == "assistant" ? "Репетитор" : "Ученик"):\\n\\(message.text)"
-        }.joined(separator: "\\n\\n")
-        return heading + "\\n" + transcript
+            "\(message.role == "assistant" ? "Репетитор" : "Ученик"):\n\(message.text)"
+        }.joined(separator: "\n\n")
+        return heading + "\n" + transcript
     }
 
     private func messageBubble(_ message: TutorMessage) -> some View {
