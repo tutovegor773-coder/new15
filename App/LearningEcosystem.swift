@@ -1424,11 +1424,12 @@ private enum SolarSystemSceneFactory {
 
     static func setCameraZoom(_ value: Double) {
         guard let camera = shared.rootNode.childNode(withName: "solar-camera", recursively: true)?.camera else { return }
-        camera.fieldOfView = CGFloat(min(70, max(24, 58 / value)))
+        let safeZoom = value.isFinite ? min(2.2, max(0.65, value)) : 1.0
+        camera.fieldOfView = CGFloat(min(70, max(24, 58 / safeZoom)))
     }
 
     static func setPlayback(paused: Bool, speed: Double) {
-        let safeSpeed = min(3.0, max(0.2, speed))
+        let safeSpeed = speed.isFinite ? min(3.0, max(0.2, speed)) : 1.0
         for index in 0..<orbitPeriods.count {
             guard let pivot = shared.rootNode.childNode(withName: "orbit-pivot-\(index)", recursively: true) else { continue }
             pivot.removeAction(forKey: "orbit")
@@ -1511,6 +1512,14 @@ struct SolarSystemView: View {
         planets[min(max(comparePlanetIndex, 0), planets.count - 1)]
     }
 
+    private var safeSimulationSpeed: Double {
+        simulationSpeed.isFinite ? min(3.0, max(0.2, simulationSpeed)) : 1.0
+    }
+
+    private var safeCameraZoom: Double {
+        cameraZoom.isFinite ? min(2.2, max(0.65, cameraZoom)) : 1.0
+    }
+
     private var solarSceneView: some View {
         SceneView(
             scene: SolarSystemSceneFactory.shared,
@@ -1538,7 +1547,7 @@ struct SolarSystemView: View {
                 Spacer()
                 Button {
                     simulationPaused.toggle()
-                    SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: simulationSpeed)
+                    SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: safeSimulationSpeed)
                 } label: {
                     Image(systemName: simulationPaused ? "play.fill" : "pause.fill")
                         .frame(width: 34, height: 30)
@@ -1547,14 +1556,14 @@ struct SolarSystemView: View {
             }
             HStack {
                 Text("Скорость орбит").font(.caption)
-                Slider(value: $simulationSpeed, in: 0.2...3.0, step: 0.1).tint(.cyan)
-                Text(String(format: "%.1f×", simulationSpeed))
+                Slider(value: Binding(get: { safeSimulationSpeed }, set: { simulationSpeed = $0 }), in: 0.2...3.0, step: 0.1).tint(.cyan)
+                Text(String(format: "%.1f×", safeSimulationSpeed))
                     .font(.caption.monospacedDigit())
                     .frame(width: 38)
             }
             HStack {
                 Label("Приближение", systemImage: "plus.magnifyingglass").font(.caption)
-                Slider(value: $cameraZoom, in: 0.65...2.2, step: 0.05).tint(.purple)
+                Slider(value: Binding(get: { safeCameraZoom }, set: { cameraZoom = $0 }), in: 0.65...2.2, step: 0.05).tint(.purple)
                 Button("Сброс") { cameraZoom = 1 }.font(.caption.weight(.semibold))
             }
         }
@@ -1813,15 +1822,17 @@ struct SolarSystemView: View {
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 selected = min(max(selected, 0), planets.count - 1)
-                SolarSystemSceneFactory.setCameraZoom(cameraZoom)
+                if !simulationSpeed.isFinite || simulationSpeed < 0.2 || simulationSpeed > 3.0 { simulationSpeed = 1.0 }
+                if !cameraZoom.isFinite || cameraZoom < 0.65 || cameraZoom > 2.2 { cameraZoom = 1.0 }
+                SolarSystemSceneFactory.setCameraZoom(safeCameraZoom)
                 SolarSystemSceneFactory.setSelected(selected)
                 SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: simulationSpeed)
             }
             .onChange(of: simulationPaused) { _, paused in
-                SolarSystemSceneFactory.setPlayback(paused: paused, speed: simulationSpeed)
+                SolarSystemSceneFactory.setPlayback(paused: paused, speed: safeSimulationSpeed)
             }
             .onDisappear {
-                SolarSystemSceneFactory.setPlayback(paused: true, speed: simulationSpeed)
+                SolarSystemSceneFactory.setPlayback(paused: true, speed: safeSimulationSpeed)
             }
             .onChange(of: selected) { _, value in
                 let safeValue = min(max(value, 0), planets.count - 1)
@@ -1829,10 +1840,10 @@ struct SolarSystemView: View {
                 SolarSystemSceneFactory.setSelected(safeValue)
             }
             .onChange(of: simulationSpeed) { _, value in
-                SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: value)
+                SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: value.isFinite ? value : 1.0)
             }
             .onChange(of: cameraZoom) { _, value in
-                SolarSystemSceneFactory.setCameraZoom(value)
+                SolarSystemSceneFactory.setCameraZoom(value.isFinite ? value : 1.0)
             }
         }
     }

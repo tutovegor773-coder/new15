@@ -561,8 +561,16 @@ private struct KeplerOrbitSimulatorView: View {
     @Binding var centralMassSolar: Double
     @Binding var isRunning: Bool
 
+    private var safeRadiusAU: Double {
+        radiusAU.isFinite ? min(8.0, max(0.4, radiusAU)) : 1.0
+    }
+
+    private var safeCentralMass: Double {
+        centralMassSolar.isFinite ? min(2.0, max(0.5, centralMassSolar)) : 1.0
+    }
+
     private var periodYears: Double {
-        sqrt(pow(radiusAU, 3) / max(centralMassSolar, 0.05))
+        sqrt(pow(safeRadiusAU, 3) / safeCentralMass)
     }
 
     var body: some View {
@@ -573,7 +581,7 @@ private struct KeplerOrbitSimulatorView: View {
                 let phase = timeline.date.timeIntervalSinceReferenceDate * (0.55 / max(periodYears, 0.15))
                 GeometryReader { proxy in
                     let side = min(proxy.size.width, 250)
-                    let orbit = side * CGFloat(0.16 + 0.03 * radiusAU)
+                    let orbit = side * CGFloat(0.16 + 0.03 * safeRadiusAU)
                     let angle = phase.truncatingRemainder(dividingBy: 2 * Double.pi)
                     ZStack {
                         Circle().stroke(Color.cyan.opacity(0.38), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
@@ -591,17 +599,17 @@ private struct KeplerOrbitSimulatorView: View {
             HStack {
                 Text("Орбитальный радиус")
                 Spacer()
-                Text("\(radiusAU.formatted(.number.precision(.fractionLength(2)))) а.е.")
+                Text("\(safeRadiusAU.formatted(.number.precision(.fractionLength(2)))) а.е.")
                     .monospacedDigit().foregroundStyle(.cyan)
             }.font(.caption.weight(.medium))
-            Slider(value: $radiusAU, in: 0.4...8, step: 0.1).tint(.cyan)
+            Slider(value: Binding(get: { safeRadiusAU }, set: { radiusAU = $0 }), in: 0.4...8, step: 0.1).tint(.cyan)
             HStack {
                 Text("Масса центральной звезды")
                 Spacer()
-                Text("\(centralMassSolar.formatted(.number.precision(.fractionLength(2)))) M☉")
+                Text("\(safeCentralMass.formatted(.number.precision(.fractionLength(2)))) M☉")
                     .monospacedDigit().foregroundStyle(.cyan)
             }.font(.caption.weight(.medium))
-            Slider(value: $centralMassSolar, in: 0.5...2.0, step: 0.05).tint(.orange)
+            Slider(value: Binding(get: { safeCentralMass }, set: { centralMassSolar = $0 }), in: 0.5...2.0, step: 0.05).tint(.orange)
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Орбитальный период").font(.caption).foregroundStyle(.secondary)
