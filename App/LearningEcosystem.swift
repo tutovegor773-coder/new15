@@ -1336,6 +1336,7 @@ private struct SpaceMission: Identifiable {
 
 struct SolarSystemView: View {
     @AppStorage("schoolplanner.space.selectedPlanet.v1") private var selected = 2
+    @AppStorage("schoolplanner.space.comparePlanet.v1") private var comparePlanetIndex = 3
     @AppStorage("schoolplanner.space.simulation.speed.v1") private var simulationSpeed = 1.0
     @AppStorage("schoolplanner.space.orbit.radiusAU.v1") private var keplerRadiusAU = 1.0
     @AppStorage("schoolplanner.space.orbit.centralMass.v1") private var keplerCentralMass = 1.0
@@ -1369,6 +1370,10 @@ struct SolarSystemView: View {
 
     private var selectedPlanet: LearningPlanet {
         planets[min(max(selected, 0), planets.count - 1)]
+    }
+
+    private var comparisonPlanet: LearningPlanet {
+        planets[min(max(comparePlanetIndex, 0), planets.count - 1)]
     }
 
     private var solarSceneView: some View {
@@ -1499,6 +1504,55 @@ struct SolarSystemView: View {
         .liquidGlassSurface(cornerRadius: 20, tint: Color(uiColor: planet.color))
     }
 
+    private var planetComparisonView: some View {
+        let first = selectedPlanet
+        let second = comparisonPlanet
+        return VStack(alignment: .leading, spacing: 10) {
+            Label("Сравнение двух планет", systemImage: "arrow.left.arrow.right")
+                .font(.headline)
+            Picker("Сравнить с", selection: $comparePlanetIndex) {
+                ForEach(planets.indices, id: \.self) { index in
+                    Text(planets[index].name).tag(index)
+                }
+            }
+            .pickerStyle(.menu)
+            comparisonMetric("Диаметр", first.diameterValue, second.diameterValue, unit: "км")
+            comparisonMetric("Орбитальный период", first.orbitalPeriodDays, second.orbitalPeriodDays, unit: "сут.")
+            HStack {
+                Text("Гравитация")
+                Spacer()
+                Text(first.gravity).font(.caption.weight(.semibold))
+                Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
+                Text(second.gravity).font(.caption.weight(.semibold))
+            }
+            .font(.caption)
+            Text("Сравнение использует справочные значения; размеры объектов на 3D-сцене и расстояния между орбитами условные.")
+                .font(.caption2).foregroundStyle(.secondary)
+        }
+        .padding(14)
+        .liquidGlassSurface(cornerRadius: 17, tint: .purple)
+    }
+
+    private func comparisonMetric(_ title: String, _ first: Double, _ second: Double, unit: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            HStack {
+                Text("\(first.formatted(.number.precision(.fractionLength(0)))) \(unit)")
+                Spacer()
+                Text("\(second.formatted(.number.precision(.fractionLength(0)))) \(unit)")
+            }
+            .font(.subheadline.monospacedDigit().weight(.semibold))
+            GeometryReader { proxy in
+                let maximum = max(first, second, 0.001)
+                HStack(spacing: 4) {
+                    Capsule().fill(Color.cyan).frame(width: max(3, proxy.size.width * first / maximum * 0.48))
+                    Capsule().fill(Color.purple).frame(width: max(3, proxy.size.width * second / maximum * 0.48))
+                }
+            }
+            .frame(height: 7)
+        }
+    }
+
     private var orbitalInfoView: some View {
         let planet = selectedPlanet
         return VStack(alignment: .leading, spacing: 9) {
@@ -1595,6 +1649,7 @@ struct SolarSystemView: View {
                     simulationControlsView
                     planetSelectorView
                     selectedPlanetView
+                    planetComparisonView
                     orbitalInfoView
                     KeplerOrbitSimulatorView(
                         radiusAU: $keplerRadiusAU,
