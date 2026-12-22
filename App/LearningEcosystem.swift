@@ -2744,7 +2744,7 @@ struct ChemistrySimulationView: View {
     private var remainingA: Double { max(0, safeAmountA - consumedA) }
     private var remainingB: Double { max(0, safeAmountB - consumedB) }
     private var limitingReagent: String {
-        amountA / reaction.coefficientA <= amountB / reaction.coefficientB
+        safeAmountA / reaction.coefficientA <= safeAmountB / reaction.coefficientB
             ? reaction.reactantA : reaction.reactantB
     }
     private var initialMass: Double {
