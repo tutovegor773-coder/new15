@@ -390,7 +390,6 @@ private struct KeplerOrbitSimulatorView: View {
                 let phase = timeline.date.timeIntervalSinceReferenceDate * (0.55 / max(periodYears, 0.15))
                 GeometryReader { proxy in
                     let side = min(proxy.size.width, 250)
-                    let center = CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)
                     let orbit = side * 0.39
                     let angle = phase.truncatingRemainder(dividingBy: 2 * Double.pi)
                     ZStack {
@@ -399,7 +398,7 @@ private struct KeplerOrbitSimulatorView: View {
                         Circle().fill(Color.orange).frame(width: 28, height: 28)
                             .shadow(color: .orange.opacity(0.65), radius: 12)
                         Circle().fill(Color.cyan).frame(width: 13, height: 13)
-                            .offset(x: orbit * cos(angle), y: orbit * sin(angle))
+                            .offset(x: orbit * CGFloat(cos(angle)), y: orbit * CGFloat(sin(angle)))
                             .shadow(color: .cyan.opacity(0.8), radius: 8)
                     }
                     .frame(width: proxy.size.width, height: proxy.size.height)
