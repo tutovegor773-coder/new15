@@ -2451,12 +2451,53 @@ private struct ChessSessionSnapshot: Codable {
         thinking = false
     }
 
-    var body: some View {
-        NavigationStack {
-            Group {
-                if gameStarted { gameContent }
-                else { setupContent }
+    @ViewBuilder
+    private var chessMainContent: some View {
+        if gameStarted {
+            gameContent
+        } else {
+            setupContent
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var chessToolbar: some ToolbarContent {
+        if gameStarted {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { leaveGame() } label: { Image(systemName: "chevron.left") }
+                    .accessibilityLabel("К настройкам партии")
             }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            NavigationLink { ChessHistoryView() } label: {
+                Image(systemName: "clock.arrow.circlepath")
+            }
+            .accessibilityLabel("История партий")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            NavigationLink { ChessTacticsView() } label: {
+                Image(systemName: "puzzlepiece.extension.fill")
+            }
+            .accessibilityLabel("Шахматные задачи")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            NavigationLink { FeatureCenter150View(initialGroup: "Шахматы") } label: {
+                Image(systemName: "sparkles")
+            }
+            .accessibilityLabel("Шахматные инструменты")
+        }
+    }
+
+    @ViewBuilder
+    private var promotionDialogActions: some View {
+        ForEach(promotionChoices, id: \.self) { move in
+            Button(promotionTitle(move.promotion)) { makeMove(move) }
+        }
+        Button("Отмена", role: .cancel) { promotionChoices = [] }
+    }
+
+    private var chessScreen: some View {
+        chessMainContent
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(ChessNightBackground())
             .animation(.spring(response: 0.52, dampingFraction: 0.88), value: gameStarted)
@@ -2467,37 +2508,13 @@ private struct ChessSessionSnapshot: Codable {
             .toolbarBackground(.visible, for: .navigationBar)
             .tint(Color(red: 0.53, green: 0.37, blue: 1.0))
             .preferredColorScheme(.dark)
-            .toolbar {
-                if gameStarted {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button { leaveGame() } label: { Image(systemName: "chevron.left") }
-                            .accessibilityLabel("К настройкам партии")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink { ChessHistoryView() } label: {
-                        Image(systemName: "clock.arrow.circlepath")
-                    }
-                    .accessibilityLabel("История партий")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink { ChessTacticsView() } label: {
-                        Image(systemName: "puzzlepiece.extension.fill")
-                    }
-                    .accessibilityLabel("Шахматные задачи")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink { FeatureCenter150View(initialGroup: "Шахматы") } label: {
-                        Image(systemName: "sparkles")
-                    }
-                    .accessibilityLabel("Шахматные инструменты")
-                }
-            }
-            .confirmationDialog("Выбери фигуру для превращения", isPresented: promotionDialogBinding, titleVisibility: .visible) {
-                ForEach(promotionChoices, id: \.self) { move in
-                    Button(promotionTitle(move.promotion)) { makeMove(move) }
-                }
-                Button("Отмена", role: .cancel) { promotionChoices = [] }
+            .toolbar { chessToolbar }
+            .confirmationDialog(
+                "Выбери фигуру для превращения",
+                isPresented: promotionDialogBinding,
+                titleVisibility: .visible
+            ) {
+                promotionDialogActions
             }
             .onAppear(perform: configureInitialChessState)
             .onChange(of: difficulty) { _, value in savedDifficulty = value }
@@ -2521,6 +2538,11 @@ private struct ChessSessionSnapshot: Codable {
             .overlay {
                 if showMateAnnouncement { mateAnnouncementLayer.zIndex(30) }
             }
+    }
+
+    var body: some View {
+        NavigationStack {
+            chessScreen
         }
     }
 
