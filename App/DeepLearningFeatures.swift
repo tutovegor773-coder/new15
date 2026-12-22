@@ -41,9 +41,11 @@ final class PlannerPlusStore: ObservableObject {
     func add(title: String, subject: String, dueDate: Date, minutes: Int, priority: Int) {
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return }
-        tasks.append(PlannerPlusTask(title: clean, subject: subject, dueDate: dueDate,
-                                     minutes: min(600, max(5, minutes)), priority: priority))
+        let task = PlannerPlusTask(title: clean, subject: subject, dueDate: dueDate,
+                                   minutes: min(600, max(5, minutes)), priority: priority)
+        tasks.append(task)
         save()
+        Notifier.schedulePlannerTask(id: task.id, title: task.title, dueDate: task.dueDate, isDone: false)
     }
 
     func update(_ task: PlannerPlusTask, title: String, subject: String, dueDate: Date, minutes: Int, priority: Int) {
@@ -56,16 +58,21 @@ final class PlannerPlusStore: ObservableObject {
         tasks[index].minutes = min(600, max(5, minutes))
         tasks[index].priority = min(3, max(1, priority))
         save()
+        Notifier.schedulePlannerTask(id: tasks[index].id, title: tasks[index].title,
+                                     dueDate: tasks[index].dueDate, isDone: tasks[index].isDone)
     }
 
     func toggle(_ task: PlannerPlusTask) {
         guard let i = tasks.firstIndex(where: { $0.id == task.id }) else { return }
         tasks[i].isDone.toggle()
         save()
+        Notifier.schedulePlannerTask(id: tasks[i].id, title: tasks[i].title,
+                                     dueDate: tasks[i].dueDate, isDone: tasks[i].isDone)
     }
 
     func remove(_ task: PlannerPlusTask) {
         tasks.removeAll { $0.id == task.id }
+        Notifier.cancelPlannerTask(id: task.id)
         save()
     }
 

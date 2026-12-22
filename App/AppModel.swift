@@ -708,6 +708,42 @@ final class AppModel: ObservableObject {
 // MARK: - Уведомления: «скоро урок», «Как прошел ваш день?», месячный отчёт
 
 enum Notifier {
+    /// Отдельные напоминания расширенного планировщика. Идентификатор стабилен,
+    /// поэтому изменение срока заменяет старое уведомление, а завершение отменяет его.
+    static func schedulePlannerTask(id: UUID, title: String, dueDate: Date, isDone: Bool) {
+        let center = UNUserNotificationCenter.current()
+        let identifier = "planner-\(id.uuidString)"
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        guard !isDone else { return }
+        Task {
+            let settings = await center.notificationSettings()
+            if settings.authorizationStatus == .notDetermined {
+                _ = try? await center.requestAuthorization(options: [.alert, .sound])
+            }
+            let updated = await center.notificationSettings()
+            guard updated.authorizationStatus == .authorized || updated.authorizationStatus == .provisional else { return }
+            let calendar = Calendar.current
+            let dueDay = calendar.startOfDay(for: dueDate)
+            let previousDay = calendar.date(byAdding: .day, value: -1, to: dueDay) ?? dueDay
+            var fire = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: previousDay) ?? previousDay
+            if fire <= Date() {
+                fire = calendar.date(bySettingHour: 8, minute: 0, second: 0, of: dueDay) ?? dueDay
+            }
+            guard fire > Date() else { return }
+            let content = UNMutableNotificationContent()
+            content.title = "Срок учебной задачи"
+            content.body = title.isEmpty ? "Проверь задачу в планировщике SchoolPlanner." : title
+            content.sound = .default
+            let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+        }
+    }
+
+    static func cancelPlannerTask(id: UUID) {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["planner-\(id.uuidString)"])
+    }
+
     static let moodCategory = "MOOD_RATING"
     static let reportCategory = "MONTH_REPORT"
     static let moodTextAction = "MOOD_TEXT"
