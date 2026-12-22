@@ -1913,6 +1913,7 @@ private enum LabExperiment: String, CaseIterable, Identifiable {
     case wave = "Механическая волна"
     case optics = "Отражение света"
     case magnetism = "Магнитное поле тока"
+    case work = "Работа и мощность"
     case parallelCircuit = "Параллельное соединение проводников"
     var id: String { rawValue }
 
@@ -1929,6 +1930,7 @@ private enum LabExperiment: String, CaseIterable, Identifiable {
         case .wave: "Как изменится длина волны при удвоении частоты, если скорость распространения постоянна?"
         case .optics: "Чему равен угол отражения света от плоского зеркала?"
         case .magnetism: "Как изменится магнитная индукция около прямого проводника, если силу тока удвоить?"
+        case .work: "Как изменится работа постоянной силы, если путь увеличить вдвое при неизменных силе и угле?"
         case .parallelCircuit: "Чему равен общий ток в параллельной цепи?"
         }
     }
@@ -1945,6 +1947,7 @@ private enum LabExperiment: String, CaseIterable, Identifiable {
         case .oscillations, .wave: ["Уменьшится вдвое", "Удвоится", "Не изменится"]
         case .optics: ["Равен углу падения", "В два раза больше", "Всегда равен 90°"]
         case .magnetism: ["Удвоится", "Уменьшится вдвое", "Не изменится"]
+        case .work: ["Удвоится", "Уменьшится вдвое", "Не изменится"]
         case .parallelCircuit: ["Iобщ = I1 + I2", "Iобщ = I1 − I2", "Ток в ветвях всегда нулевой"]
         }
     }
@@ -1957,7 +1960,7 @@ private enum LabExperiment: String, CaseIterable, Identifiable {
         case .density: "Увеличится вдвое"
         case .oscillations, .wave: "Уменьшится вдвое"
         case .optics: "Равен углу падения"
-        case .magnetism: "Удвоится"
+        case .magnetism, .work: "Удвоится"
         case .parallelCircuit: "Iобщ = I1 + I2"
         }
     }
@@ -1975,6 +1978,7 @@ private enum LabExperiment: String, CaseIterable, Identifiable {
         case .wave: "Длина волны равна расстоянию, которое волна проходит за один период: λ = v/f."
         case .optics: "Закон отражения света: угол отражения равен углу падения; падающий луч, отражённый луч и нормаль лежат в одной плоскости."
         case .magnetism: "Для длинного прямого проводника в вакууме B = μ₀I/(2πr). Чем больше ток, тем сильнее магнитное поле; с расстоянием оно ослабевает."
+        case .work: "Работа постоянной силы равна A = F·s·cos α, где α — угол между силой и перемещением. Мощность — работа за единицу времени: P = A/t."
         case .parallelCircuit: "При параллельном соединении напряжение на ветвях одинаково, а общий ток равен сумме токов ветвей. Эквивалентное сопротивление двух резисторов: R = R₁R₂/(R₁+R₂)."
         }
     }
@@ -2167,6 +2171,18 @@ private struct PhysicsExperimentVisualization: View {
                                       y: center.y + CGFloat(sin(angle)) * h * 0.34)
                 context.fill(Path(ellipseIn: CGRect(x: marker.x - 5, y: marker.y - 5, width: 10, height: 10)), with: .color(.yellow))
 
+            case .work:
+                let groundY = h * 0.76
+                line(CGPoint(x: 18, y: groundY), CGPoint(x: w - 18, y: groundY), pale, 3)
+                let objectX = 28 + (w - 92) * progress
+                let object = CGRect(x: objectX, y: groundY - 48, width: 52, height: 42)
+                context.fill(Path(roundedRect: object, cornerRadius: 8), with: .color(bright))
+                arrow(CGPoint(x: object.midX, y: object.minY - 14), CGPoint(x: min(w - 18, object.midX + 78), y: object.minY - 14), accent)
+                context.draw(Text("F").font(.caption.bold()).foregroundColor(.white),
+                             at: CGPoint(x: min(w - 20, object.midX + 84), y: object.minY - 24))
+                context.draw(Text("s").font(.caption.bold()).foregroundColor(.white),
+                             at: CGPoint(x: w * 0.52, y: groundY + 18))
+
             case .parallelCircuit:
                 let left = w * 0.18, right = w * 0.82
                 let top = h * 0.22, bottom = h * 0.78
@@ -2215,6 +2231,10 @@ struct PhysicsLabView: View {
     @AppStorage("schoolplanner.physics.incidentAngle.v2") private var incidentAngle = 30.0
     @AppStorage("schoolplanner.physics.magneticCurrent.v2") private var magneticCurrent = 2.0
     @AppStorage("schoolplanner.physics.magneticDistance.v2") private var magneticDistance = 0.1
+    @AppStorage("schoolplanner.physics.workForce.v1") private var workForce = 20.0
+    @AppStorage("schoolplanner.physics.workDistance.v1") private var workDistance = 5.0
+    @AppStorage("schoolplanner.physics.workAngle.v1") private var workAngle = 0.0
+    @AppStorage("schoolplanner.physics.workTime.v1") private var workTime = 10.0
     @AppStorage("schoolplanner.physics.branchResistanceA.v2") private var branchResistanceA = 10.0
     @AppStorage("schoolplanner.physics.branchResistanceB.v2") private var branchResistanceB = 20.0
     @AppStorage("schoolplanner.physics.circuitVoltage.v2") private var circuitVoltage = 12.0
@@ -2271,6 +2291,12 @@ struct PhysicsLabView: View {
             return ("B = μ₀I / (2πr)",
                     String(format: "B = %.2f мкТл", field * 1_000_000),
                     "Модель магнитного поля длинного прямого проводника в вакууме. На малом расстоянии приближение идеализировано.")
+        case .work:
+            let work = workForce * workDistance * cos(workAngle * .pi / 180)
+            let power = work / workTime
+            return ("A = F · s · cos α   ·   P = A / t",
+                    String(format: "A = %.2f Дж · P = %.2f Вт", work, power),
+                    "Работа зависит от составляющей силы вдоль перемещения. При угле 90° работа равна нулю.")
         case .parallelCircuit:
             let equivalent = branchResistanceA * branchResistanceB / (branchResistanceA + branchResistanceB)
             let totalCurrent = circuitVoltage / equivalent
@@ -2362,6 +2388,11 @@ struct PhysicsLabView: View {
                         case .magnetism:
                             slider("Сила тока", value: $magneticCurrent, range: 0.1...20, unit: "А")
                             slider("Расстояние от проводника", value: $magneticDistance, range: 0.01...0.5, unit: "м")
+                        case .work:
+                            slider("Сила", value: $workForce, range: 1...200, unit: "Н")
+                            slider("Перемещение", value: $workDistance, range: 0.1...20, unit: "м")
+                            slider("Угол между силой и движением", value: $workAngle, range: 0...180, unit: "°")
+                            slider("Время", value: $workTime, range: 0.1...60, unit: "с")
                         case .parallelCircuit:
                             slider("Напряжение источника", value: $circuitVoltage, range: 1...48, unit: "В")
                             slider("Сопротивление ветви 1", value: $branchResistanceA, range: 1...100, unit: "Ом")
@@ -2509,6 +2540,7 @@ struct PhysicsLabView: View {
         case .wave: waveSpeed = 4; waveFrequency = 2
         case .optics: incidentAngle = 30
         case .magnetism: magneticCurrent = 2; magneticDistance = 0.1
+        case .work: workForce = 20; workDistance = 5; workAngle = 0; workTime = 10
         case .parallelCircuit: circuitVoltage = 12; branchResistanceA = 10; branchResistanceB = 20
         }
         isAnimating = false
