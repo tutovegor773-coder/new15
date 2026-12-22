@@ -1336,7 +1336,7 @@ private struct SP150DetailView: View {
             case "Хронологическая лента", "Проверка хронологии":
                 let entries = extra.split(whereSeparator: \.isNewline).map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
                 let datedEntries = entries.enumerated().map { offset, entry -> (Int?, Int, String) in
-                    let year = entry.range(of: #"-?\\d{3,4}"#, options: .regularExpression).flatMap { Int(entry[$0]) }
+                    let year = entry.range(of: #"-?\d{3,4}"#, options: .regularExpression).flatMap { Int(entry[$0]) }
                     return (year, offset, entry)
                 }
                 let orderedEntries: [String]
