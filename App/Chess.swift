@@ -2496,11 +2496,15 @@ private struct ChessSessionSnapshot: Codable {
         Button("Отмена", role: .cancel) { promotionChoices = [] }
     }
 
-    private var chessScreen: some View {
+    private var chessBaseView: some View {
         chessMainContent
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(ChessNightBackground())
             .animation(.spring(response: 0.52, dampingFraction: 0.88), value: gameStarted)
+    }
+
+    private var chessNavigationView: some View {
+        chessBaseView
             .navigationTitle("Шахматы")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -2509,6 +2513,10 @@ private struct ChessSessionSnapshot: Codable {
             .tint(Color(red: 0.53, green: 0.37, blue: 1.0))
             .preferredColorScheme(.dark)
             .toolbar { chessToolbar }
+    }
+
+    private var chessInteractiveView: some View {
+        chessNavigationView
             .confirmationDialog(
                 "Выбери фигуру для превращения",
                 isPresented: promotionDialogBinding,
@@ -2527,6 +2535,10 @@ private struct ChessSessionSnapshot: Codable {
             .onChange(of: audio.musicEnabled) { _, _ in audio.updateMusic() }
             .onChange(of: scenePhase) { _, phase in handleScenePhaseChange(phase) }
             .task(id: clockRunID) { await runClock() }
+    }
+
+    private var chessOverlayView: some View {
+        chessInteractiveView
             .overlay {
                 if showWelcome && !gameStarted {
                     chessWelcomeToast
@@ -2542,7 +2554,7 @@ private struct ChessSessionSnapshot: Codable {
 
     var body: some View {
         NavigationStack {
-            chessScreen
+            chessOverlayView
         }
     }
 
