@@ -873,6 +873,15 @@ private final class AchievementTracker: ObservableObject {
         let cards = FlashcardStore.shared.cards
         let chessGames = UserDefaults.standard.integer(forKey: "schoolplanner.chess.games")
         let chessWins = UserDefaults.standard.integer(forKey: "schoolplanner.chess.wins")
+        let physicsAttempts = UserDefaults.standard.integer(forKey: "schoolplanner.physics.quiz.attempts.v1")
+        let physicsCorrect = UserDefaults.standard.integer(forKey: "schoolplanner.physics.quiz.correct.v1")
+        let chemistryAttempts = UserDefaults.standard.integer(forKey: "schoolplanner.chemistry.quiz.attempts.v1")
+        let chemistryCorrect = UserDefaults.standard.integer(forKey: "schoolplanner.chemistry.quiz.correct.v1")
+        let spaceAttempts = UserDefaults.standard.integer(forKey: "schoolplanner.space.quiz.attempts.v1")
+        let spaceCorrect = UserDefaults.standard.integer(forKey: "schoolplanner.space.quiz.correct.v1")
+        let plannerCompleted = PlannerPlusStore.shared.completedCount
+        let reviewTopics = (try? JSONDecoder().decode([ReviewTopic].self,
+            from: UserDefaults.standard.data(forKey: "schoolplanner.reviewTopics.v2") ?? Data()))?.count ?? 0
         let checks: [(String, Bool)] = [
             ("first-answer", study.results.count >= 1),
             ("ten-answers", study.results.count >= 10),
@@ -891,7 +900,17 @@ private final class AchievementTracker: ObservableObject {
             ("first-chess-game", chessGames >= 1),
             ("ten-chess-games", chessGames >= 10),
             ("first-chess-win", chessWins >= 1),
-            ("ten-chess-wins", chessWins >= 10)
+            ("ten-chess-wins", chessWins >= 10),
+            ("first-physics-quiz", physicsAttempts >= 1),
+            ("ten-physics-quizzes", physicsAttempts >= 10),
+            ("first-chemistry-quiz", chemistryAttempts >= 1),
+            ("ten-chemistry-quizzes", chemistryAttempts >= 10),
+            ("first-space-quiz", spaceAttempts >= 1),
+            ("ten-space-quizzes", spaceAttempts >= 10),
+            ("first-planner-task", PlannerPlusStore.shared.tasks.count >= 1),
+            ("five-planner-completed", plannerCompleted >= 5),
+            ("first-review-topic", reviewTopics >= 1),
+            ("ten-correct-science", physicsCorrect + chemistryCorrect + spaceCorrect >= 10)
         ]
         for (id, passed) in checks where passed && unlocked[id] == nil {
             unlocked[id] = Date()
@@ -960,7 +979,17 @@ struct LearningAchievementsView: View {
         LearningAchievement(id: "first-chess-game", title: "Первая партия", detail: "Сохранена первая завершённая шахматная партия.", icon: "checkerboard.rectangle"),
         LearningAchievement(id: "ten-chess-games", title: "Шахматная практика", detail: "Сыграно 10 завершённых партий.", icon: "crown"),
         LearningAchievement(id: "first-chess-win", title: "Шахматная победа", detail: "Одержана первая победа.", icon: "trophy"),
-        LearningAchievement(id: "ten-chess-wins", title: "Победная серия", detail: "Одержано 10 побед.", icon: "trophy.fill")
+        LearningAchievement(id: "ten-chess-wins", title: "Победная серия", detail: "Одержано 10 побед.", icon: "trophy.fill"),
+        LearningAchievement(id: "first-physics-quiz", title: "Физический эксперимент", detail: "Пройден первый вопрос виртуальной лаборатории.", icon: "atom"),
+        LearningAchievement(id: "ten-physics-quizzes", title: "Лабораторная практика", detail: "Дано 10 ответов в физической лаборатории.", icon: "waveform.path"),
+        LearningAchievement(id: "first-chemistry-quiz", title: "Химический интерес", detail: "Пройден первый вопрос по химии.", icon: "testtube.2"),
+        LearningAchievement(id: "ten-chemistry-quizzes", title: "Химическая практика", detail: "Дано 10 ответов в химической модели.", icon: "flask.fill"),
+        LearningAchievement(id: "first-space-quiz", title: "Космический вопрос", detail: "Пройден первый вопрос о Солнечной системе.", icon: "planet"),
+        LearningAchievement(id: "ten-space-quizzes", title: "Исследователь космоса", detail: "Дано 10 ответов в космическом разделе.", icon: "sparkles"),
+        LearningAchievement(id: "first-planner-task", title: "План начинается", detail: "Создана первая задача в отдельном планировщике.", icon: "calendar.badge.plus"),
+        LearningAchievement(id: "five-planner-completed", title: "Пять выполненных дел", detail: "Выполнено пять задач планировщика.", icon: "checkmark.seal"),
+        LearningAchievement(id: "first-review-topic", title: "Работа над ошибками", detail: "Добавлена первая тема в интервальное повторение.", icon: "repeat"),
+        LearningAchievement(id: "ten-correct-science", title: "Научная точность", detail: "Дано 10 правильных ответов по физике, химии и космосу.", icon: "graduationcap.fill")
     ]
 
     private var recentAchievementMessage: String {
