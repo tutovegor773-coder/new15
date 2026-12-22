@@ -25,7 +25,7 @@ struct FocusTimerView: View {
         FocusTimerPreset(id: 2, title: "5 минут", seconds: 5 * 60, subtitle: "Перерыв")
     ]
 
-    private var preset: FocusTimerPreset { presets[selectedPreset] }
+    private var preset: FocusTimerPreset { presets[min(max(selectedPreset, 0), presets.count - 1)] }
 
     private func remaining(at date: Date) -> Int {
         guard let deadline else { return pausedSeconds }
