@@ -257,6 +257,28 @@ struct ScienceSimulationCenterView: View {
                         Text(output.1).font(.subheadline).foregroundStyle(.secondary)
                     }.padding(15).frame(maxWidth: .infinity, alignment: .leading)
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+                    VStack(alignment: .leading, spacing: 9) {
+                        Label("Полная лаборатория", systemImage: "atom")
+                            .font(.headline)
+                        Text("Дополнительные эксперименты по механике, электричеству, тепловым явлениям, оптике, магнитному полю и химии.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        NavigationLink {
+                            PhysicsLabView()
+                        } label: {
+                            Label("Все эксперименты по физике", systemImage: "waveform.path.ecg")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent).tint(.cyan)
+                        NavigationLink {
+                            ChemistrySimulationView()
+                        } label: {
+                            Label("Химическая лаборатория", systemImage: "testtube.2")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    .padding(14)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
                     Text("Модель учебная: она показывает зависимость величин и не заменяет экспериментальные измерения. Изменяй параметры и наблюдай, как меняется результат.")
                         .font(.caption).foregroundStyle(.secondary)
                 }.padding(16)
@@ -351,6 +373,75 @@ struct ScienceSimulationCenterView: View {
 
 // MARK: - Исследователь космоса: сравнение планет и миссии
 
+private struct KeplerOrbitSimulatorView: View {
+    @Binding var radiusAU: Double
+    @Binding var centralMassSolar: Double
+    @Binding var isRunning: Bool
+
+    private var periodYears: Double {
+        sqrt(pow(radiusAU, 3) / max(centralMassSolar, 0.05))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Симулятор орбиты: третий закон Кеплера", systemImage: "orbit")
+                .font(.headline)
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isRunning)) { timeline in
+                let phase = timeline.date.timeIntervalSinceReferenceDate * (0.55 / max(periodYears, 0.15))
+                GeometryReader { proxy in
+                    let side = min(proxy.size.width, 250)
+                    let center = CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)
+                    let orbit = side * 0.39
+                    let angle = phase.truncatingRemainder(dividingBy: 2 * Double.pi)
+                    ZStack {
+                        Circle().stroke(Color.cyan.opacity(0.38), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
+                            .frame(width: orbit * 2, height: orbit * 2)
+                        Circle().fill(Color.orange).frame(width: 28, height: 28)
+                            .shadow(color: .orange.opacity(0.65), radius: 12)
+                        Circle().fill(Color.cyan).frame(width: 13, height: 13)
+                            .offset(x: orbit * cos(angle), y: orbit * sin(angle))
+                            .shadow(color: .cyan.opacity(0.8), radius: 8)
+                    }
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                }
+                .frame(height: 230)
+            }
+            HStack {
+                Text("Орбитальный радиус")
+                Spacer()
+                Text("\(radiusAU.formatted(.number.precision(.fractionLength(2)))) а.е.")
+                    .monospacedDigit().foregroundStyle(.cyan)
+            }.font(.caption.weight(.medium))
+            Slider(value: $radiusAU, in: 0.4...8, step: 0.1).tint(.cyan)
+            HStack {
+                Text("Масса центральной звезды")
+                Spacer()
+                Text("\(centralMassSolar.formatted(.number.precision(.fractionLength(2)))) M☉")
+                    .monospacedDigit().foregroundStyle(.cyan)
+            }.font(.caption.weight(.medium))
+            Slider(value: $centralMassSolar, in: 0.5...2.0, step: 0.05).tint(.orange)
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Орбитальный период").font(.caption).foregroundStyle(.secondary)
+                    Text("\(periodYears.formatted(.number.precision(.fractionLength(2)))) земных лет")
+                        .font(.title3.bold().monospacedDigit())
+                }
+                Spacer()
+                Button {
+                    isRunning.toggle()
+                } label: {
+                    Label(isRunning ? "Пауза" : "Пуск", systemImage: isRunning ? "pause.fill" : "play.fill")
+                }.buttonStyle(.bordered)
+            }
+            Text("T² = a³ / M. Здесь T — период в земных годах, a — большая полуось в астрономических единицах, M — масса звезды в массах Солнца. Круговая орбита показана для наглядности.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(15)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+    }
+}
+
+
 private struct SpaceBody: Identifiable {
     let name: String
     let type: String
@@ -365,6 +456,9 @@ private struct SpaceBody: Identifiable {
 struct SpaceMissionCenterView: View {
     @State private var selected = 2
     @State private var compare = 3
+    @State private var orbitRadius = 1.0
+    @State private var centralMass = 1.0
+    @State private var orbitRunning = true
     private let bodies = [
         SpaceBody(name: "Меркурий", type: "Каменистая планета", diameter: 4879, gravity: 3.70, dayHours: 1407.6, yearDays: 88, temperature: "−180…430 °C"),
         SpaceBody(name: "Венера", type: "Каменистая планета", diameter: 12104, gravity: 8.87, dayHours: 5832.5, yearDays: 224.7, temperature: "около 465 °C"),
@@ -396,6 +490,11 @@ struct SpaceMissionCenterView: View {
                         comparison("Длительность года", bodies[selected].yearDays, bodies[compare].yearDays, "сут.")
                         comparison("Продолжительность суток", bodies[selected].dayHours, bodies[compare].dayHours, "ч")
                     }.padding(15).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+                    KeplerOrbitSimulatorView(
+                        radiusAU: $orbitRadius,
+                        centralMassSolar: $centralMass,
+                        isRunning: $orbitRunning
+                    )
                     VStack(alignment: .leading, spacing: 9) {
                         Label("Исследовательские миссии", systemImage: "antenna.radiowaves.left.and.right").font(.headline)
                         mission("Voyager 1", "Исследует межзвёздное пространство после пролёта внешних планет.")

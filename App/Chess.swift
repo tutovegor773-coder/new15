@@ -1562,6 +1562,8 @@ private struct ChessReplayView: View {
     @State private var mateLineText: String?
     @State private var mateDepth = 1
     @State private var isAnalyzing = false
+    @State private var moveQualityReport: String?
+    @State private var isReviewingWholeGame = false
 
     private var replayPosition: ChessPosition? {
         guard game.positions.indices.contains(selectedPly) else { return nil }
@@ -1792,6 +1794,45 @@ private struct ChessReplayView: View {
                 mateLineText = "В выбранной позиции мат в \(depth) ход(а) не найден в пределах лимита поиска."
             }
             isAnalyzing = false
+        }
+    }
+
+    private func analyzeWholeGame() {
+        let positions = game.positions.compactMap { ChessPosition(fenString: $0) ?? ChessPosition(legacySnapshot: $0) }
+        guard positions.count == game.positions.count, positions.count > 1 else {
+            moveQualityReport = "Эту старую запись нельзя полностью проанализировать: в ней отсутствуют полные позиции."
+            return
+        }
+        isReviewingWholeGame = true
+        moveQualityReport = nil
+        Task {
+            let report = await Task.detached(priority: .userInitiated) {
+                var good = 0, inaccuracies = 0, mistakes = 0, blunders = 0
+                var details: [String] = []
+                for index in 1..<positions.count {
+                    if Task.isCancelled { break }
+                    let before = positions[index - 1]
+                    let actual = positions[index]
+                    guard let bestMove = ChessEngine.bestMove(in: before, level: 7) else { continue }
+                    let bestPosition = before.applying(bestMove)
+                    let bestScore = ChessEngine.evaluationFromWhite(bestPosition)
+                    let actualScore = ChessEngine.evaluationFromWhite(actual)
+                    let loss = max(0, before.turn == .white ? bestScore - actualScore : actualScore - bestScore)
+                    let category: String
+                    if loss >= 300 { blunders += 1; category = "Грубая ошибка" }
+                    else if loss >= 150 { mistakes += 1; category = "Ошибка" }
+                    else if loss >= 60 { inaccuracies += 1; category = "Неточность" }
+                    else { good += 1; category = "Хороший ход" }
+                    if loss >= 60 {
+                        details.append("\(index). \(category) — потеря около \(String(format: "%.2f", Double(loss) / 100))")
+                    }
+                }
+                let total = good + inaccuracies + mistakes + blunders
+                let header = "Проанализировано ходов: \(total)\nХороших: \(good) · Неточностей: \(inaccuracies) · Ошибок: \(mistakes) · Грубых ошибок: \(blunders)"
+                return details.isEmpty ? header + "\nСущественных потерь оценки не обнаружено." : header + "\n\nМоменты для повторного изучения:\n" + details.prefix(12).joined(separator: "\n")
+            }.value
+            moveQualityReport = report
+            isReviewingWholeGame = false
         }
     }
 
