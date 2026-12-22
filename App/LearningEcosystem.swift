@@ -2228,10 +2228,9 @@ struct PhysicsLabView: View {
                         Text(experiment.question).font(.subheadline)
                         ForEach(experiment.choices, id: \.self) { choice in
                             Button {
-                                if selectedAnswer == nil {
-                                    quizAttempts += 1
-                                    if choice == experiment.correctChoice { quizCorrect += 1 }
-                                }
+                                guard selectedAnswer == nil else { return }
+                                quizAttempts += 1
+                                if choice == experiment.correctChoice { quizCorrect += 1 }
                                 selectedAnswer = choice
                                 quizFeedback = choice == experiment.correctChoice
                                     ? "Верно. \(experiment.theory)"
@@ -2251,9 +2250,21 @@ struct PhysicsLabView: View {
                                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.10), lineWidth: 1))
                             }
                             .buttonStyle(.plain)
+                            .disabled(selectedAnswer != nil)
+                            .opacity(selectedAnswer != nil && selectedAnswer != choice ? 0.62 : 1)
                         }
                         if let quizFeedback {
                             Text(quizFeedback).font(.caption).foregroundStyle(.secondary)
+                        }
+                        if selectedAnswer != nil {
+                            Button {
+                                selectedAnswer = nil
+                                quizFeedback = nil
+                            } label: {
+                                Label("Повторить вопрос", systemImage: "arrow.clockwise")
+                            }
+                            .font(.caption.weight(.semibold))
+                            .buttonStyle(.bordered)
                         }
                     }
                     .padding(16)
@@ -2297,7 +2308,7 @@ struct PhysicsLabView: View {
                     .accessibilityLabel("Химическая лаборатория")
                 }
             }
-            .onChange(of: experiment) { _, _ in
+            .onChange(of: experimentRaw) { _, _ in
                 isAnimating = false
                 animationProgress = 0
                 selectedAnswer = nil
@@ -2509,10 +2520,9 @@ struct ChemistrySimulationView: View {
                             .font(.subheadline)
                         ForEach(["Образуется меньше продукта", "Продукта станет больше", "Количество продукта не изменится"], id: \.self) { choice in
                             Button {
-                                if answer == nil {
-                                    quizAttempts += 1
-                                    if choice == "Образуется меньше продукта" { quizCorrect += 1 }
-                                }
+                                guard answer == nil else { return }
+                                quizAttempts += 1
+                                if choice == "Образуется меньше продукта" { quizCorrect += 1 }
                                 answer = choice
                                 feedback = choice == "Образуется меньше продукта"
                                     ? "Верно: именно лимитирующий реагент ограничивает максимальное количество продукта."
@@ -2535,6 +2545,10 @@ struct ChemistrySimulationView: View {
                     }
                     .padding(15)
                     .liquidGlassSurface(cornerRadius: 18, tint: .cyan)
+                    .onChange(of: reactionRaw) { _, _ in
+                        answer = nil
+                        feedback = nil
+                    }
 
                     Button {
                         let summary = """
