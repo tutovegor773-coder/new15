@@ -768,6 +768,7 @@ enum Notifier {
             }
             guard authorization == .authorized || authorization == .provisional else { return }
 
+            let now = Date()
             let calendar = Calendar.current
             for task in prioritized {
                 let dueDay = calendar.startOfDay(for: task.dueDate)
