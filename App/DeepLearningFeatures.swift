@@ -1,0 +1,476 @@
+import SwiftUI
+
+// MARK: - Расширенное планирование: реальные задачи с локальным сохранением
+
+struct PlannerPlusTask: Codable, Identifiable, Hashable {
+    var id: UUID = UUID()
+    var title: String
+    var subject: String
+    var dueDate: Date
+    var minutes: Int
+    var priority: Int
+    var isDone = false
+}
+
+@MainActor
+final class PlannerPlusStore: ObservableObject {
+    static let shared = PlannerPlusStore()
+    @Published private(set) var tasks: [PlannerPlusTask] = []
+    private let key = "schoolplanner.plannerPlus.tasks.v1"
+
+    private init() {
+        if let data = UserDefaults.standard.data(forKey: key),
+           let decoded = try? JSONDecoder().decode([PlannerPlusTask].self, from: data) {
+            tasks = decoded
+        }
+    }
+
+    var openTasks: [PlannerPlusTask] { tasks.filter { !$0.isDone }.sorted { a, b in
+        if Calendar.current.isDate(a.dueDate, inSameDayAs: b.dueDate) { return a.priority > b.priority }
+        return a.dueDate < b.dueDate
+    }}
+    var completedCount: Int { tasks.filter(\.isDone).count }
+    var plannedMinutes: Int { openTasks.reduce(0) { $0 + $1.minutes } }
+
+    func add(title: String, subject: String, dueDate: Date, minutes: Int, priority: Int) {
+        let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        tasks.append(PlannerPlusTask(title: clean, subject: subject, dueDate: dueDate,
+                                     minutes: min(600, max(5, minutes)), priority: priority))
+        save()
+    }
+
+    func toggle(_ task: PlannerPlusTask) {
+        guard let i = tasks.firstIndex(where: { $0.id == task.id }) else { return }
+        tasks[i].isDone.toggle()
+        save()
+    }
+
+    func remove(_ task: PlannerPlusTask) {
+        tasks.removeAll { $0.id == task.id }
+        save()
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(tasks) { UserDefaults.standard.set(data, forKey: key) }
+    }
+}
+
+struct PlannerPlusView: View {
+    @StateObject private var store = PlannerPlusStore.shared
+    @State private var showAdd = false
+    @State private var showCompleted = false
+
+    private var visible: [PlannerPlusTask] { showCompleted ? store.tasks.filter(\.isDone) : store.openTasks }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 15) {
+                    HStack(spacing: 10) {
+                        metric("Активные", "\(store.openTasks.count)", "list.bullet")
+                        metric("Выполнено", "\(store.completedCount)", "checkmark.circle")
+                        metric("Минуты", "\(store.plannedMinutes)", "clock")
+                    }
+                    Picker("Фильтр", selection: $showCompleted) {
+                        Text("К выполнению").tag(false)
+                        Text("Завершённые").tag(true)
+                    }.pickerStyle(.segmented)
+                    if visible.isEmpty {
+                        ContentUnavailableView(showCompleted ? "Пока нет завершённых задач" : "Список свободен",
+                                               systemImage: "checklist",
+                                               description: Text("Добавь домашнее задание, подготовку к контрольной или личную учебную цель."))
+                            .padding(.top, 20)
+                    } else {
+                        ForEach(visible) { task in
+                            HStack(spacing: 12) {
+                                Button { store.toggle(task) } label: {
+                                    Image(systemName: task.isDone ? "checkmark.circle.fill" : "circle")
+                                        .font(.title2).foregroundStyle(task.isDone ? .green : .cyan)
+                                }.buttonStyle(.plain)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(task.title).font(.headline)
+                                        .strikethrough(task.isDone)
+                                    Text("\(task.subject) · \(task.minutes) мин · \(task.dueDate.formatted(date: .abbreviated, time: .omitted))")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(task.priority == 3 ? "Высокий" : task.priority == 2 ? "Средний" : "Обычный")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(task.priority == 3 ? .orange : .secondary)
+                                Button(role: .destructive) { store.remove(task) } label: {
+                                    Image(systemName: "trash").font(.caption)
+                                }.buttonStyle(.plain)
+                            }
+                            .padding(13)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        }
+                    }
+                    if !store.openTasks.isEmpty {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Label("Планирование нагрузки", systemImage: "chart.bar.xaxis").font(.headline)
+                            let minutes = store.plannedMinutes
+                            Text("Открытые задачи занимают примерно \(minutes / 60) ч \(minutes % 60) мин.")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                            ProgressView(value: min(Double(minutes), 600), total: 600).tint(.cyan)
+                            Text("Разбей крупную задачу на несколько коротких блоков и оставь время на повторение.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        .padding(14).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    }
+                }.padding(16)
+            }
+            .background(BackgroundView())
+            .navigationTitle("Планировщик задач")
+            .toolbar { ToolbarItem(placement: .topBarTrailing) {
+                Button { showAdd = true } label: { Image(systemName: "plus") }
+            }}
+            .sheet(isPresented: $showAdd) { PlannerPlusComposer { title, subject, date, minutes, priority in
+                store.add(title: title, subject: subject, dueDate: date, minutes: minutes, priority: priority)
+            }}
+        }
+    }
+
+    private func metric(_ title: String, _ value: String, _ icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Image(systemName: icon).foregroundStyle(.cyan)
+            Text(value).font(.title2.bold().monospacedDigit())
+            Text(title).font(.caption).foregroundStyle(.secondary)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(11)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 15))
+    }
+}
+
+private struct PlannerPlusComposer: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = ""
+    @State private var subject = "Домашнее задание"
+    @State private var date = Date()
+    @State private var minutes = 30
+    @State private var priority = 2
+    let onSave: (String, String, Date, Int, Int) -> Void
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Задача") {
+                    TextField("Например, повторить параграф 4", text: $title)
+                    Picker("Предмет / категория", selection: $subject) {
+                        ForEach(["Домашнее задание", "Математика", "Физика", "История", "Английский", "Подготовка к экзамену", "Личное"], id: \.self) { Text($0) }
+                    }
+                }
+                Section("План") {
+                    DatePicker("Срок", selection: $date, displayedComponents: .date)
+                    Stepper("Длительность: \(minutes) мин", value: $minutes, in: 5...300, step: 5)
+                    Picker("Приоритет", selection: $priority) {
+                        Text("Обычный").tag(1); Text("Средний").tag(2); Text("Высокий").tag(3)
+                    }
+                }
+            }
+            .navigationTitle("Новая задача")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Сохранить") { onSave(title, subject, date, minutes, priority); dismiss() }
+                        .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Лаборатория с визуальными моделями
+
+private enum ScienceModel: String, CaseIterable, Identifiable {
+    case projectile = "Движение тела"
+    case wave = "Волны"
+    case circuit = "Электрическая цепь"
+    case optics = "Оптика"
+    case spring = "Пружинный маятник"
+    case thermal = "Нагревание"
+    var id: String { rawValue }
+}
+
+struct ScienceSimulationCenterView: View {
+    @State private var model: ScienceModel = .projectile
+    @State private var first = 12.0
+    @State private var second = 45.0
+    @State private var third = 2.0
+
+    private var output: (String, String) {
+        switch model {
+        case .projectile:
+            let v = first, angle = second * .pi / 180
+            let range = v * v * sin(2 * angle) / 9.81
+            let height = v * v * pow(sin(angle), 2) / (2 * 9.81)
+            return ("Дальность: \(range.formatted(.number.precision(.fractionLength(2)))) м",
+                    "Максимальная высота: \(height.formatted(.number.precision(.fractionLength(2)))) м · без сопротивления воздуха")
+        case .wave:
+            return ("Частота: \(first.formatted(.number.precision(.fractionLength(1)))) Гц",
+                    "Период: \((1 / max(first, 0.01)).formatted(.number.precision(.fractionLength(3)))) с · длина волны при скорости \(second.formatted(.number.precision(.fractionLength(1)))) м/с: \((second / max(first, 0.01)).formatted(.number.precision(.fractionLength(2)))) м")
+        case .circuit:
+            let current = first / max(second, 0.1)
+            return ("Ток: \(current.formatted(.number.precision(.fractionLength(3)))) А",
+                    "Мощность: \((first * current).formatted(.number.precision(.fractionLength(2)))) Вт · закон Ома I = U/R")
+        case .optics:
+            let f = max(first, 0.1), d = max(second, f + 0.1)
+            let image = 1 / (1 / f - 1 / d)
+            return ("Фокусное расстояние: \(f.formatted(.number.precision(.fractionLength(2)))) см",
+                    "Расстояние до изображения: \(image.formatted(.number.precision(.fractionLength(2)))) см · тонкая линза")
+        case .spring:
+            let period = 2 * Double.pi * sqrt(first / max(second, 0.01))
+            return ("Период: \(period.formatted(.number.precision(.fractionLength(3)))) с",
+                    "Частота: \((1 / period).formatted(.number.precision(.fractionLength(3)))) Гц · T = 2π√(m/k)")
+        case .thermal:
+            let energy = first * second * third
+            return ("Количество теплоты: \(energy.formatted(.number.precision(.fractionLength(1)))) Дж",
+                    "Q = cmΔT · масса \(first) кг, c = \(second) Дж/(кг·°C), ΔT = \(third) °C")
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 15) {
+                    Picker("Модель", selection: $model) {
+                        ForEach(ScienceModel.allCases) { Text($0.rawValue).tag($0) }
+                    }.pickerStyle(.menu).padding(13).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 15))
+                    simulationVisual
+                        .frame(height: 190)
+                        .frame(maxWidth: .infinity)
+                        .padding(12)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+                    controls
+                    VStack(alignment: .leading, spacing: 7) {
+                        Label("Результат модели", systemImage: "function").font(.headline)
+                        Text(output.0).font(.title2.bold()).foregroundStyle(.cyan)
+                        Text(output.1).font(.subheadline).foregroundStyle(.secondary)
+                    }.padding(15).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+                    Text("Модель учебная: она показывает зависимость величин и не заменяет экспериментальные измерения. Изменяй параметры и наблюдай, как меняется результат.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }.padding(16)
+            }
+            .background(BackgroundView())
+            .navigationTitle("Интерактивная лаборатория")
+        }
+    }
+
+    @ViewBuilder private var controls: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            switch model {
+            case .projectile:
+                slider("Начальная скорость", value: $first, range: 1...40, unit: "м/с")
+                slider("Угол", value: $second, range: 5...85, unit: "°")
+            case .wave:
+                slider("Частота", value: $first, range: 0.5...20, unit: "Гц")
+                slider("Скорость волны", value: $second, range: 1...100, unit: "м/с")
+            case .circuit:
+                slider("Напряжение", value: $first, range: 1...24, unit: "В")
+                slider("Сопротивление", value: $second, range: 1...100, unit: "Ом")
+            case .optics:
+                slider("Фокусное расстояние", value: $first, range: 2...30, unit: "см")
+                slider("Расстояние до предмета", value: $second, range: 3...100, unit: "см")
+            case .spring:
+                slider("Масса", value: $first, range: 0.1...5, unit: "кг")
+                slider("Жёсткость", value: $second, range: 1...100, unit: "Н/м")
+            case .thermal:
+                slider("Масса", value: $first, range: 0.1...5, unit: "кг")
+                slider("Удельная теплоёмкость", value: $second, range: 100...5000, unit: "Дж/(кг·°C)")
+                slider("Изменение температуры", value: $third, range: 1...100, unit: "°C")
+            }
+        }.padding(14).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, unit: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack { Text(title).font(.subheadline.weight(.medium)); Spacer(); Text("\(value.wrappedValue.formatted(.number.precision(.fractionLength(1)))) \(unit)").font(.caption.monospacedDigit()).foregroundStyle(.cyan) }
+            Slider(value: value, in: range)
+        }
+    }
+
+    @ViewBuilder private var simulationVisual: some View {
+        switch model {
+        case .wave:
+            GeometryReader { geo in
+                Path { p in
+                    for x in stride(from: 0.0, through: Double(geo.size.width), by: 2) {
+                        let y = Double(geo.size.height / 2) + sin(x / 22 * first / 4) * 42
+                        if x == 0 { p.move(to: CGPoint(x: x, y: y)) } else { p.addLine(to: CGPoint(x: x, y: y)) }
+                    }
+                }.stroke(.cyan, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            }
+        case .circuit:
+            VStack(spacing: 8) {
+                HStack { Image(systemName: "battery.100"); Rectangle().frame(height: 2); Image(systemName: "resistor"); Rectangle().frame(height: 2); Image(systemName: "lightbulb.fill") }
+                Text("\(first.formatted(.number.precision(.fractionLength(1)))) В → \((first / max(second, 0.1)).formatted(.number.precision(.fractionLength(2)))) А")
+                    .font(.headline.monospacedDigit()).foregroundStyle(.cyan)
+            }.padding()
+        case .optics:
+            GeometryReader { geo in
+                ZStack {
+                    Rectangle().fill(.secondary.opacity(0.25)).frame(height: 1)
+                    Circle().fill(.cyan).frame(width: 8, height: 8).offset(x: -geo.size.width * 0.3)
+                    Ellipse().stroke(.cyan, lineWidth: 3).frame(width: 18, height: 100)
+                    Image(systemName: "arrow.up").font(.title).foregroundStyle(.orange).offset(x: geo.size.width * 0.3, y: -25)
+                }
+            }
+        default:
+            GeometryReader { geo in
+                Path { p in
+                    p.move(to: CGPoint(x: 12, y: geo.size.height - 15))
+                    p.addQuadCurve(to: CGPoint(x: geo.size.width - 12, y: geo.size.height - 15),
+                                   control: CGPoint(x: geo.size.width * 0.5, y: 8))
+                }.stroke(.cyan, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: model == .projectile ? [] : [7, 5]))
+                Circle().fill(.orange).frame(width: 12, height: 12).offset(x: -geo.size.width * 0.25, y: -geo.size.height * 0.18)
+            }
+        }
+    }
+}
+
+// MARK: - Исследователь космоса: сравнение планет и миссии
+
+private struct SpaceBody: Identifiable {
+    let name: String
+    let type: String
+    let diameter: Double
+    let gravity: Double
+    let dayHours: Double
+    let yearDays: Double
+    let temperature: String
+    var id: String { name }
+}
+
+struct SpaceMissionCenterView: View {
+    @State private var selected = 2
+    @State private var compare = 3
+    private let bodies = [
+        SpaceBody(name: "Меркурий", type: "Каменистая планета", diameter: 4879, gravity: 3.70, dayHours: 1407.6, yearDays: 88, temperature: "−180…430 °C"),
+        SpaceBody(name: "Венера", type: "Каменистая планета", diameter: 12104, gravity: 8.87, dayHours: 5832.5, yearDays: 224.7, temperature: "около 465 °C"),
+        SpaceBody(name: "Земля", type: "Каменистая планета", diameter: 12742, gravity: 9.81, dayHours: 24, yearDays: 365.25, temperature: "средняя около 15 °C"),
+        SpaceBody(name: "Марс", type: "Каменистая планета", diameter: 6779, gravity: 3.71, dayHours: 24.6, yearDays: 687, temperature: "средняя около −63 °C"),
+        SpaceBody(name: "Юпитер", type: "Газовый гигант", diameter: 139820, gravity: 24.79, dayHours: 9.9, yearDays: 4333, temperature: "облака около −110 °C"),
+        SpaceBody(name: "Сатурн", type: "Газовый гигант", diameter: 116460, gravity: 10.44, dayHours: 10.7, yearDays: 10759, temperature: "облака около −140 °C"),
+        SpaceBody(name: "Уран", type: "Ледяной гигант", diameter: 50724, gravity: 8.69, dayHours: 17.2, yearDays: 30687, temperature: "около −195 °C"),
+        SpaceBody(name: "Нептун", type: "Ледяной гигант", diameter: 49244, gravity: 11.15, dayHours: 16.1, yearDays: 60190, temperature: "около −200 °C")
+    ]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 15) {
+                    Text("Сравнивай параметры планет и смотри, как отличаются условия на их поверхности.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Picker("Планета", selection: $selected) {
+                        ForEach(bodies.indices, id: \.self) { i in Text(bodies[i].name).tag(i) }
+                    }.pickerStyle(.menu)
+                    planetCard(bodies[selected])
+                    VStack(alignment: .leading, spacing: 9) {
+                        Label("Сравнение двух миров", systemImage: "arrow.left.arrow.right").font(.headline)
+                        Picker("Сравнить с", selection: $compare) {
+                            ForEach(bodies.indices, id: \.self) { i in Text(bodies[i].name).tag(i) }
+                        }.pickerStyle(.menu)
+                        comparison("Диаметр", bodies[selected].diameter, bodies[compare].diameter, "км")
+                        comparison("Ускорение свободного падения", bodies[selected].gravity, bodies[compare].gravity, "м/с²")
+                        comparison("Длительность года", bodies[selected].yearDays, bodies[compare].yearDays, "сут.")
+                    }.padding(15).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+                    VStack(alignment: .leading, spacing: 9) {
+                        Label("Исследовательские миссии", systemImage: "antenna.radiowaves.left.and.right").font(.headline)
+                        mission("Voyager 1", "Исследует межзвёздное пространство после пролёта внешних планет.")
+                        mission("Juno", "Изучает атмосферу, магнитное поле и внутреннее строение Юпитера.")
+                        mission("Perseverance", "Исследует Марс и собирает образцы для будущих программ доставки.")
+                        mission("DART", "Проверил возможность изменения орбиты небольшого астероида.")
+                    }.padding(15).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+                }.padding(16)
+            }
+            .background(BackgroundView())
+            .navigationTitle("Космос и миссии")
+        }
+    }
+
+    private func planetCard(_ p: SpaceBody) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Circle().fill(p.name == "Марс" ? .orange : p.name == "Земля" ? .cyan : .indigo)
+                    .frame(width: 44, height: 44).overlay(Image(systemName: "globe.americas.fill").foregroundStyle(.white))
+                VStack(alignment: .leading) { Text(p.name).font(.title2.bold()); Text(p.type).font(.caption).foregroundStyle(.secondary) }
+                Spacer()
+            }
+            Divider()
+            row("Диаметр", "\(Int(p.diameter)) км")
+            row("Гравитация", "\(p.gravity.formatted(.number.precision(.fractionLength(2)))) м/с²")
+            row("Солнечные сутки", "\(p.dayHours.formatted(.number.precision(.fractionLength(1)))) ч")
+            row("Орбитальный период", "\(p.yearDays.formatted(.number.precision(.fractionLength(1)))) суток")
+            row("Температура", p.temperature)
+        }.padding(16).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack { Text(title).foregroundStyle(.secondary); Spacer(); Text(value).fontWeight(.semibold).multilineTextAlignment(.trailing) }
+            .font(.subheadline)
+    }
+
+    private func comparison(_ title: String, _ a: Double, _ b: Double, _ unit: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            HStack { Text("\(bodies[selected].name): \(a.formatted(.number.precision(.fractionLength(2))))"); Spacer(); Text("\(bodies[compare].name): \(b.formatted(.number.precision(.fractionLength(2))))") }
+                .font(.caption.weight(.medium).monospacedDigit())
+            GeometryReader { geo in
+                HStack(spacing: 2) {
+                    RoundedRectangle(cornerRadius: 4).fill(.cyan).frame(width: geo.size.width * a / max(a, b, 0.0001))
+                    RoundedRectangle(cornerRadius: 4).fill(.orange).frame(width: geo.size.width * b / max(a, b, 0.0001))
+                }
+            }.frame(height: 8)
+            Text(unit).font(.caption2).foregroundStyle(.tertiary)
+        }
+    }
+
+    private func mission(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.subheadline.bold())
+            Text(detail).font(.caption).foregroundStyle(.secondary)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - Центр повторения ошибок и аналитики
+
+struct StudyReviewCenterView: View {
+    @State private var notes: [String] = UserDefaults.standard.stringArray(forKey: "schoolplanner.reviewNotes.v1") ?? []
+    @State private var draft = ""
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Как работать с ошибкой") {
+                    Text("1. Запиши условие или вопрос, где возникла ошибка.")
+                    Text("2. Укажи, какое правило или действие было пропущено.")
+                    Text("3. Реши похожий пример без подсказки.")
+                    Text("4. Вернись к записи через день и через неделю.")
+                }
+                Section("Мои сложные темы") {
+                    ForEach(Array(notes.enumerated()), id: \.offset) { index, note in
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(note)
+                            Text("Добавлено в личный список повторения").font(.caption2).foregroundStyle(.secondary)
+                        }
+                        .swipeActions { Button(role: .destructive) { notes.remove(at: index); save() } label: { Label("Удалить", systemImage: "trash") } }
+                    }
+                    HStack {
+                        TextField("Например: квадратные уравнения", text: $draft)
+                        Button("Добавить") {
+                            let clean = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard !clean.isEmpty else { return }
+                            notes.insert(clean, at: 0); draft = ""; save()
+                        }.disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(BackgroundView())
+            .navigationTitle("Повторение ошибок")
+        }
+    }
+
+    private func save() { UserDefaults.standard.set(notes, forKey: "schoolplanner.reviewNotes.v1") }
+}
