@@ -36,22 +36,24 @@ private struct SP150ExpressionEvaluator {
         guard var value = parseUnary() else { return nil }
         while true {
             skipSpaces()
-            guard let op = current, op == "*" || op == "/" else { return value }
-            index += 1
-            guard let rhs = parseUnary() else { return nil }
-            if op == "/" {
-                guard rhs != 0 else { return nil }
-                value /= rhs
-            } else {
+            if let op = current, op == "*" || op == "/" {
+                index += 1
+                guard let rhs = parseUnary() else { return nil }
+                if op == "/" {
+                    guard rhs != 0 else { return nil }
+                    value /= rhs
+                } else {
+                    value *= rhs
+                }
+                guard value.isFinite else { return nil }
+            } else if current == "(" {
+                // Допускаем короткую запись умножения на скобочное выражение: 2(3 + 4).
+                guard let rhs = parseUnary() else { return nil }
                 value *= rhs
+                guard value.isFinite else { return nil }
+            } else {
+                return value
             }
-            guard value.isFinite else { return nil }
-        }
-        // Допускаем короткую запись умножения на скобочное выражение: 2(3 + 4).
-        while current == "(" {
-            guard let rhs = parseUnary() else { return nil }
-            value *= rhs
-            guard value.isFinite else { return nil }
         }
     }
 
