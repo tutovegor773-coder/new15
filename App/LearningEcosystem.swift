@@ -1613,6 +1613,16 @@ struct SolarSystemView: View {
             if let quizFeedback {
                 Text(quizFeedback).font(.caption).foregroundStyle(.secondary)
             }
+            if quizAnswer != nil {
+                Button {
+                    quizAnswer = nil
+                    quizFeedback = nil
+                } label: {
+                    Label("Следующий вопрос", systemImage: "arrow.right.circle")
+                }
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.bordered)
+            }
         }
         .padding(14)
         .liquidGlassSurface(cornerRadius: 17, tint: .purple)
@@ -1710,10 +1720,9 @@ struct SolarSystemView: View {
         let isCorrect = option == "Венера"
         let isSelected = quizAnswer == option
         return Button {
-            if quizAnswer == nil {
-                spaceQuizAttempts += 1
-                if isCorrect { spaceQuizCorrect += 1 }
-            }
+            guard quizAnswer == nil else { return }
+            spaceQuizAttempts += 1
+            if isCorrect { spaceQuizCorrect += 1 }
             quizAnswer = option
             quizFeedback = isCorrect
                 ? "Верно: орбитальный период Венеры — около 225 суток."
@@ -1730,6 +1739,8 @@ struct SolarSystemView: View {
             .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
+        .disabled(quizAnswer != nil)
+        .opacity(quizAnswer != nil && !isSelected ? 0.62 : 1)
     }
 }
 
@@ -2542,6 +2553,16 @@ struct ChemistrySimulationView: View {
                             .buttonStyle(.plain)
                         }
                         if let feedback { Text(feedback).font(.caption).foregroundStyle(.secondary) }
+                        if answer != nil {
+                            Button {
+                                answer = nil
+                                feedback = nil
+                            } label: {
+                                Label("Повторить вопрос", systemImage: "arrow.clockwise")
+                            }
+                            .font(.caption.weight(.semibold))
+                            .buttonStyle(.bordered)
+                        }
                     }
                     .padding(15)
                     .liquidGlassSurface(cornerRadius: 18, tint: .cyan)
