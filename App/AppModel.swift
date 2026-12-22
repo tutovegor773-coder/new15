@@ -123,6 +123,7 @@ final class AppModel: ObservableObject {
         data = d
         introPending = d.showIntro
         AppModel.current = self
+        Notifier.reschedulePlannerTasksFromStorageForLaunch()
 
         let center = NotificationCenter.default
         center.addObserver(forName: .openMoodPrompt, object: nil, queue: .main) { [weak self] _ in
@@ -744,6 +745,54 @@ enum Notifier {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["planner-\(id.uuidString)"])
     }
 
+    static func reschedulePlannerTasksFromStorageForLaunch() {
+        reschedulePlannerTasksFromStorage(center: .current())
+    }
+
+    /// Восстанавливает напоминания расширенного планировщика после общего пересоздания уведомлений.
+    /// iOS ограничивает очередь 64 запросами, поэтому задачи получают ограниченный приоритетный слот.
+    private static func reschedulePlannerTasksFromStorage(center: UNUserNotificationCenter) {
+        let key = "schoolplanner.plannerPlus.tasks.v1"
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let tasks = try? JSONDecoder().decode([PlannerPlusTask].self, from: data) else { return }
+        let active = tasks.filter { !$0.isDone && $0.dueDate > Calendar.current.startOfDay(for: Date()) }
+            .sorted {
+                if $0.priority != $1.priority { return $0.priority > $1.priority }
+                return $0.dueDate < $1.dueDate
+            }
+        guard !active.isEmpty else { return }
+
+        Task {
+            let settings = await center.notificationSettings()
+            var authorization = settings.authorizationStatus
+            if authorization == .notDetermined {
+                _ = try? await center.requestAuthorization(options: [.alert, .sound])
+                authorization = await center.notificationSettings().authorizationStatus
+            }
+            guard authorization == .authorized || authorization == .provisional else { return }
+
+            let calendar = Calendar.current
+            for task in active.prefix(12) {
+                let dueDay = calendar.startOfDay(for: task.dueDate)
+                let previousDay = calendar.date(byAdding: .day, value: -1, to: dueDay) ?? dueDay
+                var fire = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: previousDay) ?? previousDay
+                if fire <= Date() {
+                    fire = calendar.date(bySettingHour: 8, minute: 0, second: 0, of: dueDay) ?? dueDay
+                }
+                guard fire > Date() else { continue }
+                let content = UNMutableNotificationContent()
+                content.title = "Срок учебной задачи"
+                content.body = task.title.isEmpty ? "Проверь задачу в планировщике SchoolPlanner." : task.title
+                content.sound = .default
+                let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+                let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+                try? await center.add(UNNotificationRequest(
+                    identifier: "planner-\(task.id.uuidString)", content: content, trigger: trigger
+                ))
+            }
+        }
+    }
+
     static let moodCategory = "MOOD_RATING"
     static let reportCategory = "MONTH_REPORT"
     static let moodTextAction = "MOOD_TEXT"
@@ -774,6 +823,7 @@ enum Notifier {
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         StudyReminders.apply(center: center)
+        reschedulePlannerTasksFromStorage(center: center)
 
         let engine = ScheduleEngine(data: data)
         let cal = engine.cal
