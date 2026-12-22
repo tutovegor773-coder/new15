@@ -4,21 +4,33 @@ const json = (body, status = 200, extraHeaders = {}) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extraHeaders },
   });
 
+function allowedOrigin(request, env) {
+  const origin = request.headers.get("Origin");
+  if (!origin) return true; // Native iOS requests do not send Origin.
+  const allowed = (env.ALLOWED_ORIGINS || "").split(",").map(v => v.trim()).filter(Boolean);
+  return allowed.length === 0 || allowed.includes(origin);
+}
+
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin") || "";
   const allowed = (env.ALLOWED_ORIGINS || "").split(",").map(v => v.trim()).filter(Boolean);
-  return {
-    "access-control-allow-origin": allowed.length === 0 ? "*" : (allowed.includes(origin) ? origin : "null"),
+  const headers = {
     "access-control-allow-methods": "POST, GET, OPTIONS",
     "access-control-allow-headers": "authorization, content-type",
     "access-control-max-age": "86400",
     "vary": "Origin",
   };
+  if (allowed.length === 0) headers["access-control-allow-origin"] = "*";
+  else if (origin && allowed.includes(origin)) headers["access-control-allow-origin"] = origin;
+  return headers;
 }
 
 export default {
   async fetch(request, env) {
     const cors = corsHeaders(request, env);
+    if (!allowedOrigin(request, env)) {
+      return json({ error: { message: "Origin is not allowed" } }, 403);
+    }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
     const url = new URL(request.url);
@@ -54,6 +66,9 @@ export default {
     if (!Array.isArray(payload.messages) || payload.messages.length < 1 || payload.messages.length > 16) {
       return json({ error: { message: "messages must contain between 1 and 16 entries" } }, 400, cors);
     }
+    if (!payload.messages.every(isValidMessage) || !payload.messages.some(message => message.role === "user")) {
+      return json({ error: { message: "messages contain an unsupported role or content format" } }, 400, cors);
+    }
     if (JSON.stringify(payload.messages).length > 180_000) {
       return json({ error: { message: "Conversation context is too long" } }, 413, cors);
     }
@@ -88,6 +103,28 @@ export default {
     }
   },
 };
+
+function isValidMessage(message) {
+  if (!message || typeof message !== "object" || Array.isArray(message)) return false;
+  if (!["system", "user", "assistant"].includes(message.role)) return false;
+  if (typeof message.content === "string") {
+    return message.content.trim().length > 0 && message.content.length <= 80_000;
+  }
+  if (!Array.isArray(message.content) || message.content.length < 1 || message.content.length > 4) return false;
+  return message.content.every(part => {
+    if (!part || typeof part !== "object" || Array.isArray(part)) return false;
+    if (part.type === "text") {
+      return typeof part.text === "string" && part.text.length <= 80_000;
+    }
+    if (part.type === "image_url") {
+      const imageURL = part.image_url?.url;
+      return typeof imageURL === "string" &&
+        imageURL.startsWith("data:image/jpeg;base64,") &&
+        imageURL.length <= 5_700_000;
+    }
+    return false;
+  });
+}
 
 function constantTimeEqual(a, b) {
   if (a.length !== b.length || !a.length) return false;

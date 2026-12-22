@@ -84,3 +84,26 @@ test("requires HTTPS for the upstream provider", async () => {
   }), { ...env, UPSTREAM_URL: "http://provider.example/chat" });
   assert.equal(response.status, 500);
 });
+
+test("rejects a browser origin outside the configured allowlist", async () => {
+  const response = await worker.fetch(new Request("https://proxy.example/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${env.APP_ACCESS_TOKEN}`,
+      "content-type": "application/json",
+      origin: "https://untrusted.example",
+    },
+    body: JSON.stringify({ messages: [{ role: "user", content: "test" }] }),
+  }), { ...env, ALLOWED_ORIGINS: "https://schoolplanner.example" });
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.get("access-control-allow-origin"), null);
+});
+
+test("rejects unsupported message roles and content shapes", async () => {
+  const response = await worker.fetch(request("/v1/chat/completions", {
+    method: "POST",
+    token: env.APP_ACCESS_TOKEN,
+    body: { messages: [{ role: "tool", content: "unexpected" }] },
+  }), env);
+  assert.equal(response.status, 400);
+});
