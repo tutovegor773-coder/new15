@@ -2386,7 +2386,7 @@ private struct SP150DetailView: View {
                 }) {
                     $0.title.trimmingCharacters(in: .whitespacesAndNewlines)
                         .lowercased()
-                        .replacingOccurrences(of: "\s+", with: " ", options: .regularExpression)
+                        .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
                 }
                 let duplicates = titleGroups.values
                     .filter { $0.count > 1 }
