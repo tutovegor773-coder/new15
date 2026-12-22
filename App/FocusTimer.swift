@@ -36,6 +36,14 @@ struct FocusTimerView: View {
         String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
+    private func recordCompletionIfNeeded(at date: Date) {
+        guard let finishedDeadline = deadline,
+              remaining(at: date) == 0,
+              lastCompletedDeadline != finishedDeadline.timeIntervalSince1970 else { return }
+        lastCompletedDeadline = finishedDeadline.timeIntervalSince1970
+        completedCount += 1
+    }
+
     private func reset() {
         deadlineTimestamp = 0
         pausedSeconds = preset.seconds
@@ -144,11 +152,12 @@ struct FocusTimerView: View {
                 }
                 .padding()
             }
+            .onAppear {
+                recordCompletionIfNeeded(at: context.date)
+            }
             .onChange(of: left) { _, newValue in
-                guard newValue == 0, let finishedDeadline = deadline,
-                      lastCompletedDeadline != finishedDeadline.timeIntervalSince1970 else { return }
-                lastCompletedDeadline = finishedDeadline.timeIntervalSince1970
-                completedCount += 1
+                guard newValue == 0 else { return }
+                recordCompletionIfNeeded(at: context.date)
             }
         }
         .background(BackgroundView())
