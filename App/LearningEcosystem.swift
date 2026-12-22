@@ -1065,6 +1065,38 @@ struct LearningAchievementsView: View {
                     }
                     ProgressView(value: Double(tracker.unlocked.count), total: Double(items.count))
                         .tint(.cyan)
+                    VStack(alignment: .leading, spacing: 7) {
+                        HStack {
+                            Label("Уровень \(tracker.unlocked.count / 5 + 1)", systemImage: "sparkles")
+                                .font(.headline)
+                            Spacer()
+                            Text("\(tracker.unlocked.count % 5)/5 до следующего уровня")
+                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                        ProgressView(value: Double(tracker.unlocked.count % 5), total: 5)
+                            .tint(.purple)
+                        Text("Уровень растёт по мере открытия достижений. Уже полученные награды не сбрасываются.")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .padding(14).liquidGlassSurface(cornerRadius: 16, tint: .purple)
+                    if !tracker.unlocked.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label("История наград", systemImage: "clock.arrow.circlepath")
+                                .font(.headline)
+                            ForEach(tracker.unlocked.sorted(by: { $0.value > $1.value }).prefix(5), id: \.key) { entry in
+                                if let item = items.first(where: { $0.id == entry.key }) {
+                                    HStack {
+                                        Image(systemName: item.icon).foregroundStyle(.yellow)
+                                        Text(item.title).font(.subheadline)
+                                        Spacer()
+                                        Text(entry.value.formatted(date: .abbreviated, time: .omitted))
+                                            .font(.caption2).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(14).liquidGlassSurface(cornerRadius: 16, tint: .blue)
+                    }
                     ForEach(items) { item in
                         LearningAchievementRow(item: item, unlockedAt: tracker.unlocked[item.id])
                     }
