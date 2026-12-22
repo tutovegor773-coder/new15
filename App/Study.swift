@@ -274,19 +274,26 @@ final class StudyStore: ObservableObject {
 
     private init() {
         let d = UserDefaults.standard
-        results = (d.dictionary(forKey: "study.results") as? [String: Int]) ?? [:]
-        todayCount = d.integer(forKey: "study.todayCount")
-        reviewDates = (d.dictionary(forKey: "study.reviewDates") as? [String: TimeInterval]) ?? [:]
+        let storedResults = (d.dictionary(forKey: "study.results") as? [String: Int]) ?? [:]
+        results = storedResults.filter { !$0.key.isEmpty && (0...1).contains($0.value) }
+        todayCount = max(0, d.integer(forKey: "study.todayCount"))
+        let storedDates = (d.dictionary(forKey: "study.reviewDates") as? [String: TimeInterval]) ?? [:]
+        reviewDates = storedDates.filter { !$0.key.isEmpty && $0.value.isFinite && $0.value > 0 }
         if let attemptData = d.data(forKey: "study.attempts"),
            let savedAttempts = try? JSONDecoder().decode([StudyAttempt].self, from: attemptData) {
-            attempts = savedAttempts
+            attempts = Array(savedAttempts.filter {
+                !$0.questionID.isEmpty && $0.date.timeIntervalSince1970.isFinite
+            }.suffix(5_000))
         } else {
             attempts = []
         }
-        reviewIntervals = (d.dictionary(forKey: "study.reviewIntervals") as? [String: Int]) ?? [:]
+        let storedIntervals = (d.dictionary(forKey: "study.reviewIntervals") as? [String: Int]) ?? [:]
+        reviewIntervals = storedIntervals.reduce(into: [:]) { result, item in
+            if !item.key.isEmpty { result[item.key] = min(30, max(0, item.value)) }
+        }
         todayDay = d.string(forKey: "study.todayDay") ?? ""
         lastDay = d.string(forKey: "study.lastDay") ?? ""
-        streakValue = d.integer(forKey: "study.streak")
+        streakValue = max(0, d.integer(forKey: "study.streak"))
     }
 
     private static func yesterdayKey() -> String {
@@ -333,7 +340,7 @@ final class StudyStore: ObservableObject {
 
         // Успешное воспроизведение удваивает интервал: 1 → 2 → 4 → 8 → 16 → 30 дней.
         // Ошибка сбрасывает интервал до одного дня, чтобы вопрос вернулся раньше.
-        let previous = reviewIntervals[id] ?? 0
+        let previous = min(30, max(0, reviewIntervals[id] ?? 0))
         let interval = correct ? min(previous == 0 ? 1 : previous * 2, 30) : 1
         reviewIntervals[id] = interval
         reviewDates[id] = now.addingTimeInterval(TimeInterval(interval) * 86_400).timeIntervalSince1970
