@@ -296,7 +296,7 @@ struct ScienceSimulationCenterView: View {
                 Path { p in
                     for x in stride(from: 0.0, through: Double(geo.size.width), by: 2) {
                         let y = Double(geo.size.height / 2) + sin(x / 22 * first / 4) * 42
-                        if x == 0 { p.move(to: CGPoint(x: x, y: y)) } else { p.addLine(to: CGPoint(x: x, y: y)) }
+                        if x == 0 { p.move(to: CGPoint(x: CGFloat(x), y: CGFloat(y))) } else { p.addLine(to: CGPoint(x: x, y: y)) }
                     }
                 }.stroke(.cyan, style: StrokeStyle(lineWidth: 3, lineCap: .round))
             }
@@ -417,7 +417,7 @@ struct SpaceMissionCenterView: View {
                 .font(.caption.weight(.medium).monospacedDigit())
             GeometryReader { geo in
                 HStack(spacing: 2) {
-                    RoundedRectangle(cornerRadius: 4).fill(.cyan).frame(width: geo.size.width * a / max(a, b, 0.0001))
+                    RoundedRectangle(cornerRadius: 4).fill(.cyan).frame(width: geo.size.width * a / max(max(a, b), 0.0001))
                     RoundedRectangle(cornerRadius: 4).fill(.orange).frame(width: geo.size.width * b / max(a, b, 0.0001))
                 }
             }.frame(height: 8)
