@@ -1083,13 +1083,16 @@ struct LearningAchievementsView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Label("История наград", systemImage: "clock.arrow.circlepath")
                                 .font(.headline)
-                            ForEach(tracker.unlocked.sorted(by: { $0.value > $1.value }).prefix(5), id: \.key) { entry in
-                                if let item = items.first(where: { $0.id == entry.key }) {
+                            ForEach(Array(tracker.unlocked.keys).sorted {
+                                (tracker.unlocked[$0] ?? .distantPast) > (tracker.unlocked[$1] ?? .distantPast)
+                            }.prefix(5), id: \.self) { achievementID in
+                                if let item = items.first(where: { $0.id == achievementID }),
+                                   let date = tracker.unlocked[achievementID] {
                                     HStack {
                                         Image(systemName: item.icon).foregroundStyle(.yellow)
                                         Text(item.title).font(.subheadline)
                                         Spacer()
-                                        Text(entry.value.formatted(date: .abbreviated, time: .omitted))
+                                        Text(date.formatted(date: .abbreviated, time: .omitted))
                                             .font(.caption2).foregroundStyle(.secondary)
                                     }
                                 }
