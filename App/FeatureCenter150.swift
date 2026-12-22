@@ -1119,12 +1119,16 @@ private struct SP150DetailView: View {
                     let year = entry.range(of: #"-?\\d{3,4}"#, options: .regularExpression).flatMap { Int(entry[$0]) }
                     return (year, offset, entry)
                 }
-                let orderedEntries = datedEntries.sorted { lhs, rhs in
-                    guard let leftYear = lhs.0, let rightYear = rhs.0 else {
-                        return lhs.1 < rhs.1
-                    }
-                    return leftYear == rightYear ? lhs.1 < rhs.1 : leftYear < rightYear
-                }.map(\\.2)
+                let orderedEntries: [String]
+                if datedEntries.allSatisfy({ $0.0 != nil }) {
+                    orderedEntries = datedEntries.sorted { lhs, rhs in
+                        let leftYear = lhs.0 ?? 0
+                        let rightYear = rhs.0 ?? 0
+                        return leftYear == rightYear ? lhs.1 < rhs.1 : leftYear < rightYear
+                    }.map(\\.2)
+                } else {
+                    orderedEntries = entries
+                }
                 historyBody = """
                 ХРОНОЛОГИЧЕСКАЯ ЛЕНТА · \(topic)
                 Контекст: \(context)
