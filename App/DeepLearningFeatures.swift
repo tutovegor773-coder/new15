@@ -188,6 +188,10 @@ private enum ScienceModel: String, CaseIterable, Identifiable {
     case optics = "Оптика"
     case spring = "Пружинный маятник"
     case thermal = "Нагревание"
+    case freefall = "Свободное падение"
+    case newton = "Второй закон Ньютона"
+    case pressure = "Давление"
+    case magnetism = "Магнитное поле"
     var id: String { rawValue }
 }
 
@@ -227,6 +231,16 @@ struct ScienceSimulationCenterView: View {
             let energy = first * second * third
             return ("Количество теплоты: \(energy.formatted(.number.precision(.fractionLength(1)))) Дж",
                     "Q = cmΔT · масса \(first) кг, c = \(second) Дж/(кг·°C), ΔT = \(third) °C")
+        case .freefall:
+            let velocity = 9.81 * first
+            let distance = 0.5 * 9.81 * first * first
+            return ("Скорость: \(velocity.formatted(.number.precision(.fractionLength(2)))) м/с", "Путь: \(distance.formatted(.number.precision(.fractionLength(2)))) м · v = gt, h = gt²/2")
+        case .newton:
+            return ("Сила: \((first * second).formatted(.number.precision(.fractionLength(2)))) Н", "F = ma · масса \(first) кг, ускорение \(second) м/с²")
+        case .pressure:
+            return ("Давление: \((first / max(second, 0.001)).formatted(.number.precision(.fractionLength(2)))) Па", "p = F/S · сила \(first) Н, площадь \(second) м²")
+        case .magnetism:
+            return ("Сила Ампера: \((0.2 * first * second).formatted(.number.precision(.fractionLength(3)))) Н", "F = BIl · B = \(first) Тл, I = \(second) А, l = 0,2 м")
         }
     }
 
@@ -311,6 +325,17 @@ struct ScienceSimulationCenterView: View {
                 slider("Масса", value: $first, range: 0.1...5, unit: "кг")
                 slider("Удельная теплоёмкость", value: $second, range: 100...5000, unit: "Дж/(кг·°C)")
                 slider("Изменение температуры", value: $third, range: 1...100, unit: "°C")
+            case .freefall:
+                slider("Время падения", value: $first, range: 0.1...10, unit: "с")
+            case .newton:
+                slider("Масса", value: $first, range: 0.1...100, unit: "кг")
+                slider("Ускорение", value: $second, range: 0.1...20, unit: "м/с²")
+            case .pressure:
+                slider("Сила давления", value: $first, range: 1...1000, unit: "Н")
+                slider("Площадь", value: $second, range: 0.001...2, unit: "м²")
+            case .magnetism:
+                slider("Магнитная индукция", value: $first, range: 0.01...2, unit: "Тл")
+                slider("Сила тока", value: $second, range: 0.1...20, unit: "А")
             }
         }.padding(14).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
     }
@@ -323,6 +348,10 @@ struct ScienceSimulationCenterView: View {
         case .optics: first = 10; second = 30; third = 2
         case .spring: first = 1; second = 20; third = 2
         case .thermal: first = 1; second = 4200; third = 20
+        case .freefall: first = 2; second = 45; third = 2
+        case .newton: first = 5; second = 2; third = 2
+        case .pressure: first = 100; second = 0.1; third = 2
+        case .magnetism: first = 0.5; second = 2; third = 2
         }
     }
 
@@ -350,6 +379,33 @@ struct ScienceSimulationCenterView: View {
                 Text("\(first.formatted(.number.precision(.fractionLength(1)))) В → \((first / max(second, 0.1)).formatted(.number.precision(.fractionLength(2)))) А")
                     .font(.headline.monospacedDigit()).foregroundStyle(.cyan)
             }.padding()
+        case .freefall:
+            GeometryReader { geo in
+                ZStack(alignment: .bottom) {
+                    Rectangle().fill(.secondary.opacity(0.18)).frame(height: 2)
+                    Circle().fill(.orange).frame(width: 24, height: 24)
+                        .offset(y: -min(geo.size.height - 30, CGFloat(4.905 * first * first) * 2))
+                    Image(systemName: "arrow.down").font(.title2.bold()).foregroundStyle(.cyan).offset(x: geo.size.width * 0.28, y: -12)
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        case .newton:
+            HStack(spacing: 18) {
+                Image(systemName: "shippingbox.fill").font(.system(size: 46)).foregroundStyle(.cyan)
+                Image(systemName: "arrow.right").font(.system(size: 30, weight: .bold)).foregroundStyle(.orange)
+                Text("\(Int(first)) кг").font(.headline.monospacedDigit())
+            }
+        case .pressure:
+            VStack(spacing: 8) {
+                Image(systemName: "arrow.down.to.line").font(.system(size: 42, weight: .bold)).foregroundStyle(.orange)
+                RoundedRectangle(cornerRadius: 8).fill(.cyan.gradient).frame(width: 110, height: 35)
+                Text("Сила распределяется по площади опоры").font(.caption).foregroundStyle(.secondary)
+            }
+        case .magnetism:
+            HStack(spacing: 14) {
+                Image(systemName: "magnet.fill").font(.system(size: 42)).foregroundStyle(.pink)
+                Image(systemName: "arrow.left.arrow.right").font(.title2).foregroundStyle(.cyan)
+                Image(systemName: "bolt.fill").font(.system(size: 38)).foregroundStyle(.orange)
+            }
         case .optics:
             GeometryReader { geo in
                 ZStack {
