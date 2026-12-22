@@ -598,6 +598,11 @@ struct StudyAnalyticsView: View {
             }
     }
 
+    private var strongTopics: [StudyTopicStat] {
+        topicStats.filter { $0.accuracy >= 80 && $0.total >= 2 }
+            .sorted { $0.accuracy > $1.accuracy }
+    }
+
     private var subjectStats: [StudySubjectStat] {
         var grouped: [String: (total: Int, correct: Int)] = [:]
         for topic in topicStats {
@@ -765,6 +770,27 @@ struct StudyAnalyticsView: View {
                         .padding(16).liquidGlassSurface(cornerRadius: 18, tint: .cyan)
                     }
 
+                    if !strongTopics.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Label("Сильные темы", systemImage: "star.circle.fill")
+                                .font(.headline).foregroundStyle(.cyan)
+                            Text("Темы с точностью не ниже 80% и минимум двумя попытками.")
+                                .font(.caption).foregroundStyle(.secondary)
+                            ForEach(Array(strongTopics.prefix(5))) { item in
+                                HStack(alignment: .center) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(item.title).font(.subheadline.weight(.semibold))
+                                        Text(item.subject).font(.caption2).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Text("\(Int(item.accuracy))% · \(item.total)")
+                                        .font(.caption.bold().monospacedDigit()).foregroundStyle(.cyan)
+                                }
+                            }
+                        }
+                        .padding(16).liquidGlassSurface(cornerRadius: 18, tint: .cyan)
+                    }
+
                     if !topicStats.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Темы, которым стоит уделить внимание").font(.headline)
@@ -810,6 +836,31 @@ struct StudyAnalyticsView: View {
                         .padding(16).liquidGlassSurface(cornerRadius: 18, tint: .orange)
                     }
 
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("Научные тренажёры", systemImage: "atom")
+                            .font(.headline)
+                        let physicsAttempts = UserDefaults.standard.integer(forKey: "schoolplanner.physics.quiz.attempts.v1")
+                        let physicsCorrect = UserDefaults.standard.integer(forKey: "schoolplanner.physics.quiz.correct.v1")
+                        let chemistryAttempts = UserDefaults.standard.integer(forKey: "schoolplanner.chemistry.quiz.attempts.v1")
+                        let chemistryCorrect = UserDefaults.standard.integer(forKey: "schoolplanner.chemistry.quiz.correct.v1")
+                        let spaceAttempts = UserDefaults.standard.integer(forKey: "schoolplanner.space.quiz.attempts.v1")
+                        let spaceCorrect = UserDefaults.standard.integer(forKey: "schoolplanner.space.quiz.correct.v1")
+                        HStack { Text("Физика"); Spacer(); Text("\(physicsCorrect)/\(physicsAttempts)").monospacedDigit() }
+                        HStack { Text("Химия"); Spacer(); Text("\(chemistryCorrect)/\(chemistryAttempts)").monospacedDigit() }
+                        HStack { Text("Космос"); Spacer(); Text("\(spaceCorrect)/\(spaceAttempts)").monospacedDigit() }
+                        let totalAttempts = physicsAttempts + chemistryAttempts + spaceAttempts
+                        let totalCorrect = physicsCorrect + chemistryCorrect + spaceCorrect
+                        if totalAttempts > 0 {
+                            ProgressView(value: Double(totalCorrect), total: Double(totalAttempts)).tint(.cyan)
+                            Text("Общая точность: \(Int(Double(totalCorrect) / Double(totalAttempts) * 100))%")
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Text("Ответы из виртуальных лабораторий и космического раздела появятся здесь.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(16).liquidGlassSurface(cornerRadius: 18, tint: .blue)
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Карточки").font(.headline)
