@@ -256,6 +256,128 @@ private enum SP150LinearEquation {
     }
 }
 
+private enum SP150QuadraticEquation {
+    private struct Polynomial {
+        var a = 0.0
+        var b = 0.0
+        var c = 0.0
+    }
+
+    private static func coefficient(_ raw: String) -> Double? {
+        if raw.isEmpty || raw == "+" { return 1 }
+        if raw == "-" { return -1 }
+        return Double(raw)
+    }
+
+    private static func parseSide(_ raw: String) -> Polynomial? {
+        let normalized = raw.lowercased()
+            .replacingOccurrences(of: "²", with: "^2")
+            .replacingOccurrences(of: "×", with: "*")
+            .replacingOccurrences(of: "·", with: "*")
+            .replacingOccurrences(of: "−", with: "-")
+            .filter { !$0.isWhitespace }
+        guard !normalized.isEmpty else { return nil }
+
+        var terms: [String] = []
+        var current = ""
+        for (index, character) in normalized.enumerated() {
+            if (character == "+" || character == "-") && index > 0 {
+                terms.append(current)
+                current = String(character)
+            } else {
+                current.append(character)
+            }
+        }
+        if !current.isEmpty { terms.append(current) }
+
+        var result = Polynomial()
+        for term in terms {
+            if term.contains("x^2") {
+                let rawCoefficient = term.replacingOccurrences(of: "*x^2", with: "")
+                    .replacingOccurrences(of: "x^2", with: "")
+                guard let value = coefficient(rawCoefficient) else { return nil }
+                result.a += value
+            } else if term.contains("x") {
+                let rawCoefficient = term.replacingOccurrences(of: "*x", with: "")
+                    .replacingOccurrences(of: "x", with: "")
+                guard let value = coefficient(rawCoefficient) else { return nil }
+                result.b += value
+            } else {
+                guard let value = Double(term) else { return nil }
+                result.c += value
+            }
+        }
+        return result.a.isFinite && result.b.isFinite && result.c.isFinite ? result : nil
+    }
+
+    private static func formatted(_ value: Double) -> String {
+        String(format: "%.6g", value)
+    }
+
+    static func solve(_ raw: String) -> String? {
+        let sides = raw.split(separator: "=", omittingEmptySubsequences: false)
+        guard sides.count == 2,
+              let left = parseSide(String(sides[0])),
+              let right = parseSide(String(sides[1])) else { return nil }
+
+        let a = left.a - right.a
+        let b = left.b - right.b
+        let c = left.c - right.c
+        let epsilon = 1e-10
+
+        if abs(a) < epsilon {
+            if abs(b) < epsilon {
+                return abs(c) < epsilon
+                    ? "После упрощения получено тождество: равенство верно при любом x."
+                    : "После упрощения получено противоречие: решений нет."
+            }
+            let root = -c / b
+            return """
+            ЛИНЕЙНОЕ УРАВНЕНИЕ
+            После переноса всех слагаемых влево:
+            (\(formatted(b)))x + (\(formatted(c))) = 0
+            \(formatted(b))x = \(formatted(-c))
+            **Ответ: x = \(formatted(root))**
+            """
+        }
+
+        let discriminant = b * b - 4 * a * c
+        guard discriminant.isFinite else { return nil }
+        let vertexX = -b / (2 * a)
+        let vertexY = a * vertexX * vertexX + b * vertexX + c
+        let common = """
+        КВАДРАТНОЕ УРАВНЕНИЕ
+        Стандартный вид: \(formatted(a))x² + (\(formatted(b)))x + (\(formatted(c))) = 0
+        Дискриминант:
+        D = b² − 4ac = \(formatted(b))² − 4 · \(formatted(a)) · (\(formatted(c))) = \(formatted(discriminant))
+        Вершина параболы: (\(formatted(vertexX)); \(formatted(vertexY))).
+        """
+        if discriminant < -epsilon {
+            return common + "\nD < 0, поэтому действительных корней нет."
+        }
+        if abs(discriminant) <= epsilon {
+            let root = -b / (2 * a)
+            return common + "\nD = 0: один двойной корень.\n**Ответ: x = \(formatted(root))**"
+        }
+
+        let squareRoot = sqrt(discriminant)
+        let q = -0.5 * (b + (b >= 0 ? squareRoot : -squareRoot))
+        let roots: [Double]
+        if abs(q) < epsilon {
+            roots = [(-b - squareRoot) / (2 * a), (-b + squareRoot) / (2 * a)].sorted()
+        } else {
+            roots = [q / a, c / q].sorted()
+        }
+        return common + """
+        
+        D > 0: два действительных корня.
+        x₁ = \(formatted(roots[0]))
+        x₂ = \(formatted(roots[1]))
+        **Ответ: x₁ = \(formatted(roots[0])), x₂ = \(formatted(roots[1]))**
+        """
+    }
+}
+
 private struct SP150Feature: Identifiable, Hashable {
     let id: Int
     let group: String
@@ -1013,9 +1135,14 @@ private struct SP150DetailView: View {
             toolOutput = "План подготовки сохранён в календарь как контрольная/экзамен. До выбранной даты \(days) дн. Напоминание: \(reminderEnabled ? "включено" : "выключено")."
 
         case "Математика":
-            if item.title.localizedCaseInsensitiveContains("уравнен"),
-               let solution = SP150LinearEquation.solve(a) {
-                toolOutput = "ЛИНЕЙНОЕ УРАВНЕНИЕ\n\(a)\n\n\(solution)"
+            if item.title.localizedCaseInsensitiveContains("уравнен") {
+                if let solution = SP150LinearEquation.solve(a) {
+                    toolOutput = "ЛИНЕЙНОЕ УРАВНЕНИЕ\n\(a)\n\n\(solution)"
+                } else if let solution = SP150QuadraticEquation.solve(a) {
+                    toolOutput = "Исходная запись: \(a)\n\n\(solution)"
+                } else {
+                    toolOutput = "Введи линейное уравнение, например 2x + 5 = 13, или квадратное в стандартной форме, например x² - 5x + 6 = 0. Поддерживаются коэффициенты перед x² и x, десятичные числа и перенос слагаемых между сторонами."
+                }
             } else if item.title.localizedCaseInsensitiveContains("таблица значений") ||
                       item.title.localizedCaseInsensitiveContains("исследование графика"),
                       let slope = Double(a.replacingOccurrences(of: ",", with: ".")), slope.isFinite,
