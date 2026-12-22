@@ -1271,7 +1271,7 @@ private enum SolarSystemSceneFactory {
     static func setSelected(_ index: Int) {
         let safeIndex = min(7, max(0, index))
         for planetIndex in 0..<8 {
-            guard let node = shared.rootNode.childNode(withName: "planet-\\(planetIndex)", recursively: true),
+            guard let node = shared.rootNode.childNode(withName: "planet-\(planetIndex)", recursively: true),
                   let material = node.geometry?.firstMaterial else { continue }
             material.emission.contents = planetIndex == safeIndex
                 ? UIColor.systemCyan.withAlphaComponent(0.28)
@@ -1281,7 +1281,7 @@ private enum SolarSystemSceneFactory {
     }
 
     static func focus(on index: Int) {
-        guard let planet = shared.rootNode.childNode(withName: "planet-\\(min(7, max(0, index)))", recursively: true),
+        guard let planet = shared.rootNode.childNode(withName: "planet-\(min(7, max(0, index)))", recursively: true),
               let camera = shared.rootNode.childNode(withName: "solar-camera", recursively: true) else { return }
         let target = planet.presentation.worldPosition
         camera.constraints = [SCNLookAtConstraint(target: planet)]
