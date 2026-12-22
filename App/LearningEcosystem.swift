@@ -1486,6 +1486,56 @@ private enum SolarSystemSceneFactory {
     }
 }
 
+private struct SolarSceneContainer: UIViewRepresentable {
+    let scene: SCNScene
+
+    final class Coordinator {
+        weak var activeCamera: SCNNode?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> SCNView {
+        let view = SCNView(frame: .zero)
+        view.scene = scene
+        view.allowsCameraControl = true
+        // The SolarSystem scene contains its own Sun light; avoid adding a second
+        // automatic light when the navigation stack recreates the SCNView.
+        view.autoenablesDefaultLighting = false
+        view.preferredFramesPerSecond = 60
+        view.rendersContinuously = true
+        view.isPlaying = true
+        if let camera = scene.rootNode.childNode(withName: "solar-camera", recursively: true) {
+            view.pointOfView = camera
+            context.coordinator.activeCamera = camera
+        }
+        return view
+    }
+
+    func updateUIView(_ view: SCNView, context: Context) {
+        view.scene = scene
+        // Always search recursively: focus logic may place scene nodes below
+        // orbit pivots. Never overwrite an existing point of view with nil.
+        guard let camera = scene.rootNode.childNode(withName: "solar-camera", recursively: true) else {
+            return
+        }
+        if view.pointOfView !== camera {
+            view.pointOfView = camera
+        }
+        context.coordinator.activeCamera = camera
+        view.rendersContinuously = true
+        view.isPlaying = true
+    }
+
+    static func dismantleUIView(_ view: SCNView, coordinator: Coordinator) {
+        view.isPlaying = false
+        view.rendersContinuously = false
+        view.pointOfView = nil
+        view.scene = nil
+        coordinator.activeCamera = nil
+    }
+}
+
 private struct SpaceMission: Identifiable {
     let id: String
     let title: String
@@ -1545,19 +1595,16 @@ struct SolarSystemView: View {
     }
 
     private var solarSceneView: some View {
-        SceneView(
-            scene: SolarSystemSceneFactory.shared,
-            options: [.allowsCameraControl, .autoenablesDefaultLighting]
-        )
-        .frame(height: 320)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(alignment: .bottomLeading) {
-            Text("Модель с условными размерами и расстояниями")
-                .font(.caption2.weight(.medium))
-                .padding(9)
-                .background(.ultraThinMaterial, in: Capsule())
-                .padding(12)
-        }
+        SolarSceneContainer(scene: SolarSystemSceneFactory.shared)
+            .frame(height: 320)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(alignment: .bottomLeading) {
+                Text("Модель с условными размерами и расстояниями")
+                    .font(.caption2.weight(.medium))
+                    .padding(9)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .padding(12)
+            }
     }
 
     private var simulationControlsView: some View {
