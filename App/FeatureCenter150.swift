@@ -1959,9 +1959,18 @@ private struct SP150DetailView: View {
             toolOutput = planBody + "\n\nЗадача сохранена в календарь на \(dueDate.formatted(date: .long, time: .omitted)). Приоритет: \(priority). Напоминание: \(reminderEnabled ? "включено" : "выключено")."
 
         case "Память и концентрация":
-            if item.title.localizedCaseInsensitiveContains("повтор") ||
-               item.title.localizedCaseInsensitiveContains("памяти") {
-                toolOutput = "В очереди интервального повторения \(FlashcardStore.shared.dueCards.count) карточек. Открой «Учёба → Карточки», выбери набор и оцени сложность каждого ответа."
+            if item.title == "Проверка долговременной памяти" {
+                toolOutput = """
+                ПРОВЕРКА ДОЛГОВРЕМЕННОЙ ПАМЯТИ
+                Тема: \(topic)
+                Цель: \(context)
+                1. Закрой источник и запиши пять ключевых понятий по теме.
+                2. Объясни каждое понятие своими словами.
+                3. Покажи причинную или логическую связь между ними.
+                4. Приведи один пример, которого не было в конспекте.
+                5. Открой источник, отметь пропуски и запиши, что нужно повторить.
+                Твой ответ для последующей проверки: \(extra)
+                """
             } else {
                 let focusPlan: String
                 switch item.title {
@@ -1994,10 +2003,13 @@ private struct SP150DetailView: View {
             }
 
         case "Шахматы":
-            if item.title.localizedCaseInsensitiveContains("тактик") ||
-               item.title.localizedCaseInsensitiveContains("лучший ход") ||
-               item.title.localizedCaseInsensitiveContains("мат") {
-                toolOutput = "Открой встроенный тренажёр «Шахматы → задачи на мат». Он проверяет выбранный ход по легальным ходам позиции, а не по текстовому шаблону."
+            if item.title == "Тренировка тактики" || item.title == "Тактический мотив дня" ||
+               item.title == "Тренировка расчёта вариантов" {
+                toolOutput = "Открой «Шахматы → задачи на мат» для решения позиции. Выбранный ход проверяется по легальным ходам, а не по текстовому шаблону."
+            } else if item.title == "Поиск лучшего хода" || item.title == "Оценка позиции" {
+                toolOutput = "Открой шахматную доску, выбери позицию и нажми «Подсказка». Для сохранённой партии открой историю и запусти анализ выбранной позиции."
+            } else if item.title == "Разбор последней партии" || item.title == "Анализ упущенной возможности" {
+                toolOutput = "Открой «Историю партий», выбери завершённую партию и используй просмотр ходов и анализ позиции. Запиши номер хода и альтернативу, которую предложил движок."
             } else {
                 let chessBody: String
                 switch item.title {
