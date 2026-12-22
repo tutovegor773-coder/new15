@@ -1571,7 +1571,7 @@ private struct ChessHistoryView: View {
     }
 }
 
-private struct ChessQualityPoint: Identifiable {
+private struct ChessQualityPoint: Identifiable, Sendable {
     let category: String
     let count: Int
     var id: String { category }
