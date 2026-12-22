@@ -2682,21 +2682,29 @@ struct ChemistrySimulationView: View {
         ("Почему коэффициенты можно сокращать на общий множитель?", ["Чтобы получить наименьшее целочисленное соотношение", "Чтобы изменить состав веществ", "Чтобы увеличить массу продукта"], "Чтобы получить наименьшее целочисленное соотношение", "Коэффициенты показывают относительные количества, поэтому уравнение записывают в простейшем соотношении.")
     ]
 
+    private var safeAmountA: Double {
+        amountA.isFinite ? min(10, max(0.1, amountA)) : 4
+    }
+
+    private var safeAmountB: Double {
+        amountB.isFinite ? min(10, max(0.1, amountB)) : 1
+    }
+
     private var extent: Double {
-        min(amountA / reaction.coefficientA, amountB / reaction.coefficientB)
+        min(safeAmountA / reaction.coefficientA, safeAmountB / reaction.coefficientB)
     }
 
     private var consumedA: Double { extent * reaction.coefficientA }
     private var consumedB: Double { extent * reaction.coefficientB }
     private var productAmount: Double { extent * reaction.coefficientProduct }
-    private var remainingA: Double { max(0, amountA - consumedA) }
-    private var remainingB: Double { max(0, amountB - consumedB) }
+    private var remainingA: Double { max(0, safeAmountA - consumedA) }
+    private var remainingB: Double { max(0, safeAmountB - consumedB) }
     private var limitingReagent: String {
         amountA / reaction.coefficientA <= amountB / reaction.coefficientB
             ? reaction.reactantA : reaction.reactantB
     }
     private var initialMass: Double {
-        amountA * reaction.molarMassA + amountB * reaction.molarMassB
+        safeAmountA * reaction.molarMassA + safeAmountB * reaction.molarMassB
     }
     private var finalMass: Double {
         remainingA * reaction.molarMassA +
@@ -2734,8 +2742,8 @@ struct ChemistrySimulationView: View {
 
                     VStack(alignment: .leading, spacing: 15) {
                         Text("Исходные количества").font(.headline)
-                        chemistrySlider(reaction.reactantA, value: $amountA)
-                        chemistrySlider(reaction.reactantB, value: $amountB)
+                        chemistrySlider(reaction.reactantA, value: Binding(get: { safeAmountA }, set: { amountA = $0 }))
+                        chemistrySlider(reaction.reactantB, value: Binding(get: { safeAmountB }, set: { amountB = $0 }))
                     }
                     .padding(16)
                     .liquidGlassSurface(cornerRadius: 19, tint: .blue)
@@ -2844,7 +2852,7 @@ struct ChemistrySimulationView: View {
                     Button {
                         let summary = """
                         Реакция: \(reaction.equation)
-                        Исходные количества: \(reaction.reactantA) — \(amountA) моль; \(reaction.reactantB) — \(amountB) моль.
+                        Исходные количества: \(reaction.reactantA) — \(safeAmountA) моль; \(reaction.reactantB) — \(safeAmountB) моль.
                         Лимитирующий реагент: \(limitingReagent).
                         Продукт: \(reaction.product) — \(productAmount) моль.
                         Масса до: \(initialMass) г; масса после: \(finalMass) г.
@@ -2866,6 +2874,11 @@ struct ChemistrySimulationView: View {
             .background(BackgroundView())
             .navigationTitle("Химическая лаборатория")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                if ChemistryReaction(rawValue: reactionRaw) == nil { reactionRaw = ChemistryReaction.water.rawValue }
+                if !amountA.isFinite || amountA < 0.1 || amountA > 10 { amountA = 4 }
+                if !amountB.isFinite || amountB < 0.1 || amountB > 10 { amountB = 1 }
+            }
             .onChange(of: reaction) { _, value in
                 amountA = value == .water ? 4 : 2
                 amountB = value == .water ? 1 : 3
