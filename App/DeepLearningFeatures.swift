@@ -573,7 +573,7 @@ struct ScienceSimulationCenterView: View {
 
 // MARK: - Исследователь космоса: сравнение планет и миссии
 
-private struct KeplerOrbitSimulatorView: View {
+struct KeplerOrbitSimulatorView: View {
     @Binding var radiusAU: Double
     @Binding var centralMassSolar: Double
     @Binding var isRunning: Bool
