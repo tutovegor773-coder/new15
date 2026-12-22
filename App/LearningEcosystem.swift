@@ -1297,10 +1297,8 @@ private enum SolarSystemSceneFactory {
             }
         }
         for index in 0..<8 {
-            guard let planet = shared.rootNode.childNode(withName: "planet-\\(index)", recursively: true) else { continue }
-            for moonIndex in 0..<planet.childNodes.count {
-                let moonOrbit = planet.childNodes[moonIndex]
-                guard moonOrbit.name == nil, !moonOrbit.childNodes.isEmpty else { continue }
+            guard let pivot = shared.rootNode.childNode(withName: "orbit-pivot-\\(index)", recursively: true) else { continue }
+            for moonOrbit in pivot.childNodes where moonOrbit.name == nil && !moonOrbit.childNodes.isEmpty {
                 moonOrbit.removeAction(forKey: "moon-orbit")
                 if !paused {
                     let motion = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: max(3.0, 7.0 / safeSpeed))
