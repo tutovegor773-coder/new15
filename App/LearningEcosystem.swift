@@ -1142,7 +1142,7 @@ private enum SolarSystemSceneFactory {
         }
 
         // Пояс астероидов между Марсом и Юпитером: мелкие тела на разных орбитах.
-        for i in 0..<220 {
+        for i in 0..<96 {
             let angle = Double(i) * 2.399963
             let radius = 4.75 + Double((i * 17) % 100) / 180.0
             let asteroid = SCNNode(geometry: SCNSphere(radius: CGFloat(0.012 + Double(i % 4) * 0.004)))
@@ -1163,7 +1163,7 @@ private enum SolarSystemSceneFactory {
             root.addChildNode(asteroid)
         }
 
-        for i in 0..<240 {
+        for i in 0..<120 {
             let x = Float((i * 37) % 31 - 15)
             let y = Float((i * 19) % 23 - 11)
             let z = Float((i * 13) % 37 - 18)
@@ -1195,19 +1195,22 @@ private enum SolarSystemSceneFactory {
     /// Procedural albedo maps add recognizable surface structure without network-loaded assets.
     /// The map is deliberately illustrative: the scene keeps non-scale distances and diameters.
     private static func surfaceTexture(for index: Int, base: UIColor) -> UIImage {
-        let size = CGSize(width: 768, height: 384)
-        let renderer = UIGraphicsImageRenderer(size: size)
+        let size = CGSize(width: 384, height: 192)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
         return renderer.image { output in
             let context = output.cgContext
             context.setFillColor(base.cgColor)
             context.fill(CGRect(origin: .zero, size: size))
 
             // Subtle longitudinal variation gives the spherical surface visible relief.
-            for band in 0..<48 {
-                let y = CGFloat(band) * size.height / 48
+            for band in 0..<24 {
+                let y = CGFloat(band) * size.height / 24
                 let alpha = CGFloat((band * 19 + index * 7) % 13) / 100
                 context.setFillColor(UIColor.white.withAlphaComponent(alpha).cgColor)
-                context.fill(CGRect(x: 0, y: y, width: size.width, height: size.height / 48 + 1))
+                context.fill(CGRect(x: 0, y: y, width: size.width, height: size.height / 24 + 1))
             }
 
             if index == 4 || index == 5 || index == 6 || index == 7 {
@@ -1216,9 +1219,9 @@ private enum SolarSystemSceneFactory {
                     : index == 5
                     ? [UIColor(red: 0.88, green: 0.79, blue: 0.62, alpha: 1), UIColor(red: 0.58, green: 0.48, blue: 0.36, alpha: 1)]
                     : [UIColor(red: 0.28, green: 0.58, blue: 0.66, alpha: 1), UIColor(red: 0.18, green: 0.39, blue: 0.62, alpha: 1)]
-                for band in 0..<18 {
-                    let y = CGFloat(band) * size.height / 18
-                    let height = size.height / CGFloat(index == 4 ? 18 : 13)
+                for band in 0..<12 {
+                    let y = CGFloat(band) * size.height / 12
+                    let height = size.height / CGFloat(index == 4 ? 12 : 9)
                     context.setFillColor(colors[band % colors.count].withAlphaComponent(index == 4 ? 0.34 : 0.24).cgColor)
                     context.fill(CGRect(x: 0, y: y, width: size.width, height: height))
                 }
@@ -1249,8 +1252,8 @@ private enum SolarSystemSceneFactory {
                 context.fillEllipse(in: CGRect(x: 0, y: size.height - 28, width: size.width, height: 28))
             } else {
                 // Craters and cloud-like patches for the rocky inner worlds.
-                for crater in 0..<95 {
-                    let x = CGFloat((crater * 83 + index * 41) % 768)
+                for crater in 0..<42 {
+                    let x = CGFloat((crater * 83 + index * 41) % 192)
                     let y = CGFloat((crater * 47 + index * 29) % 384)
                     let radius = CGFloat(3 + (crater * 7 + index) % 15)
                     context.setFillColor(UIColor.black.withAlphaComponent(0.10).cgColor)
