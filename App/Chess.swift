@@ -514,10 +514,12 @@ private enum ChessEngine {
         let depths = [0,1,1,1,2,2,2,3,3,3,4]
         let budgets = [0,45,75,120,190,300,480,760,1_150,1_700,2_500]
         let next = position.applying(move)
+        let rootMoveCount = max(1, position.legalMoves().count)
+        let perMoveBudget = max(1, budgets[safeLevel] / rootMoveCount)
         var nodes = 0
         let opponentScore = search(next, depth: max(0, depths[safeLevel] - 1),
                                    alpha: -30_000, beta: 30_000,
-                                   nodes: &nodes, budget: budgets[safeLevel])
+                                   nodes: &nodes, budget: perMoveBudget)
         return -opponentScore
     }
 
