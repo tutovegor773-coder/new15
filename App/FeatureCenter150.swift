@@ -1486,10 +1486,21 @@ private struct SP150DetailView: View {
                     "do": ("did", "done"), "drink": ("drank", "drunk"),
                     "eat": ("ate", "eaten"), "find": ("found", "found"),
                     "get": ("got", "got/gotten"), "give": ("gave", "given"),
+                    "fly": ("flew", "flown"), "forget": ("forgot", "forgotten"),
                     "go": ("went", "gone"), "have": ("had", "had"),
-                    "know": ("knew", "known"), "make": ("made", "made"),
-                    "read": ("read", "read"), "see": ("saw", "seen"),
-                    "speak": ("spoke", "spoken"), "take": ("took", "taken"),
+                    "hear": ("heard", "heard"), "keep": ("kept", "kept"),
+                    "know": ("knew", "known"), "leave": ("left", "left"),
+                    "lose": ("lost", "lost"), "make": ("made", "made"),
+                    "meet": ("met", "met"), "pay": ("paid", "paid"),
+                    "put": ("put", "put"), "read": ("read", "read"),
+                    "run": ("ran", "run"), "say": ("said", "said"),
+                    "see": ("saw", "seen"), "sell": ("sold", "sold"),
+                    "send": ("sent", "sent"), "sit": ("sat", "sat"),
+                    "sleep": ("slept", "slept"), "speak": ("spoke", "spoken"),
+                    "stand": ("stood", "stood"), "swim": ("swam", "swum"),
+                    "take": ("took", "taken"), "teach": ("taught", "taught"),
+                    "tell": ("told", "told"), "think": ("thought", "thought"),
+                    "understand": ("understood", "understood"), "win": ("won", "won"),
                     "write": ("wrote", "written")
                 ]
                 let verb = a.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1497,8 +1508,10 @@ private struct SP150DetailView: View {
                     if b.isEmpty || extra.isEmpty {
                         toolOutput = "Глагол: \(verb)\nPast Simple: ______\nPast Participle: ______\n\nВведи Past Simple во второе поле, Past Participle — в поле заметок."
                     } else {
-                        let pastCorrect = b.lowercased().trimmingCharacters(in: .whitespacesAndNewlines) == correct.0
-                        let participleCorrect = extra.lowercased().trimmingCharacters(in: .whitespacesAndNewlines) == correct.1
+                        let pastInput = b.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+                        let participleInput = extra.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+                        let pastCorrect = correct.0.split(separator: "/").contains { String($0) == pastInput }
+                        let participleCorrect = correct.1.split(separator: "/").contains { String($0) == participleInput }
                         toolOutput = "Глагол: \(verb)\nPast Simple: \(pastCorrect ? "верно" : "неверно · \(correct.0)")\nPast Participle: \(participleCorrect ? "верно" : "неверно · \(correct.1)")\n\nРезультат: \(pastCorrect && participleCorrect ? "обе формы верны" : "повтори обе формы и составь с ними предложения")."
                     }
                 } else {
