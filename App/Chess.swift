@@ -1999,6 +1999,8 @@ struct ChessTacticsView: View {
     @State private var solved = false
     @State private var feedback = ""
     @AppStorage("schoolplanner.chess.tactics.solved.v1") private var solvedCount = 0
+    @AppStorage("schoolplanner.chess.tactics.attempts.v1") private var attemptCount = 0
+    @AppStorage("schoolplanner.chess.tactics.hints.v1") private var hintCount = 0
     @State private var engineLine: String?
     @State private var isFindingMate = false
 
@@ -2013,7 +2015,11 @@ struct ChessTacticsView: View {
                         Text("Задача \(puzzleIndex + 1) из \(puzzles.count)")
                             .font(.caption.weight(.semibold)).foregroundStyle(.cyan)
                         Spacer()
-                        Text("Решено: \(solvedCount)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text("Решено: \(solvedCount)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            Text("Попытки: \(attemptCount) · подсказки: \(hintCount)")
+                                .font(.caption2.monospacedDigit()).foregroundStyle(.tertiary)
+                        }
                     }
                     Text(puzzle.title).font(.title2.bold())
                     Text("Найди мат одним ходом. Выбери свою фигуру, затем клетку назначения.")
@@ -2072,6 +2078,7 @@ struct ChessTacticsView: View {
                                 .buttonStyle(.bordered)
                             Spacer()
                             Button("Подсказка") {
+                                hintCount += 1
                                 let from = String(puzzle.expectedMove.prefix(2))
                                 let to = String(puzzle.expectedMove.suffix(2))
                                 selectedSquare = squareIndex(from)
@@ -2163,6 +2170,7 @@ struct ChessTacticsView: View {
             return
         }
         let coordinate = chessMoveName(move)
+        attemptCount += 1
         if coordinate == puzzle.expectedMove {
             position = position.applying(move)
             self.selectedSquare = nil
