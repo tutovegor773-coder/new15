@@ -1240,18 +1240,46 @@ private struct SP150DetailView: View {
                 Future Simple — прогноз или решение: I will study.
                 Напиши свои примеры: \(extra)
                 """
-            case "Мини-диктант":
+            case "Мини-диктант", "Проверка орфографии":
                 guard !a.isEmpty else {
-                    toolOutput = "Вставь текст диктанта в первое поле, затем запусти проверку и сравни с исходником."
+                    toolOutput = "Вставь исходный текст в первое поле. В поле заметок (ниже) введи свою запись без копирования."
                     return
                 }
-                toolOutput = """
-                МИНИ-ДИКТАНТ
-                Исходный текст сохранён ниже. Перепиши его в тетрадь или отдельное поле, затем сравни:
-                \(a)
-                Критерии: пропуски букв, окончания, порядок слов, знаки препинания.
-                Сложные места/правило: \(context)
-                """
+                if extra.isEmpty {
+                    toolOutput = """
+                    ТЕКСТ ДЛЯ ДИКТАНТА
+                    \(a)
+                    Сначала перепиши его самостоятельно в поле заметок, затем снова запусти проверку.
+                    Обрати внимание на окончания, безударные гласные, согласование и пунктуацию.
+                    """
+                } else {
+                    let normalize: (String) -> [Character] = { value in
+                        value.lowercased()
+                            .split(whereSeparator: \.isWhitespace)
+                            .joined(separator: " ")
+                            .map { $0 }
+                    }
+                    let source = normalize(a)
+                    let attempt = normalize(extra)
+                    let length = max(source.count, attempt.count)
+                    let mismatches = (0..<length).filter { index in
+                        index >= source.count || index >= attempt.count || source[index] != attempt[index]
+                    }
+                    let examples = mismatches.prefix(12).map { index -> String in
+                        let expected = index < source.count ? String(source[index]) : "∅"
+                        let entered = index < attempt.count ? String(attempt[index]) : "∅"
+                        return "Позиция \(index + 1): ожидалось «\(expected)», введено «\(entered)»"
+                    }
+                    toolOutput = """
+                    РЕЗУЛЬТАТ СРАВНЕНИЯ
+                    Совпадение символов: \(length == 0 ? 100 : Int(Double(length - mismatches.count) / Double(length) * 100))%
+                    Отличающихся позиций: \(mismatches.count)
+                    \(examples.isEmpty ? "Текст совпадает после нормализации пробелов и регистра." : examples.joined(separator: "\n"))
+                    
+                    Правило для повторения: \(context)
+                    Примечание: это посимвольная проверка, она не оценивает смысл и не заменяет проверку учителем.
+                    """
+                }
             case "План устного ответа":
                 toolOutput = """
                 ПЛАН УСТНОГО ОТВЕТА
