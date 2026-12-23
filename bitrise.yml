@@ -1,0 +1,116 @@
+format_version: "26"
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: ios
+
+workflows:
+  schoolplanner_unsigned_ipa:
+    steps:
+      - git-clone@8: {}
+      - script@1:
+          title: Prepare Xcode and build tools
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                export HOMEBREW_NO_AUTO_UPDATE=1
+                export HOMEBREW_NO_INSTALL_CLEANUP=1
+                export HOMEBREW_NO_ANALYTICS=1
+                xcodebuild -version
+                if ! command -v xcodegen >/dev/null 2>&1; then brew install xcodegen; fi
+                if ! command -v ldid >/dev/null 2>&1; then brew install ldid; fi
+      - script@1:
+          title: Validate SchoolPlanner source
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                cd "$BITRISE_SOURCE_DIR"
+                python3 - <<'PY'
+                import json
+                from pathlib import Path
+                for path in Path("App/Resources").glob("*.json"):
+                    with path.open(encoding="utf-8") as f:
+                        json.load(f)
+                    print(f"JSON OK: {path}")
+                required = [
+                    "App/Resources/intro.m4a",
+                    "App/Resources/chess_ambient.m4a",
+                    "App/Resources/fipi_sources.json",
+                    "App/Resources/fipi_task_links_2026.json",
+                    "App/Resources/exam_catalog_2027.json",
+                    "App/Resources/english_7.json",
+                    "App/Resources/english_8.json",
+                    "App/Resources/english_9.json",
+                    "App/Resources/english_10.json",
+                    "App/Resources/english_11.json",
+                    "App/Assets.xcassets/Contents.json",
+                    "App/Assets.xcassets/EarthOrbit.imageset/Contents.json",
+                    "App/Assets.xcassets/EarthOrbit.imageset/earth-orbit.jpg",
+                    "project.yml",
+                ]
+                for item in required:
+                    if not Path(item).is_file():
+                        raise SystemExit(f"Missing required file: {item}")
+                PY
+                python3 Tools/validate_exam_catalog.py
+                python3 Tools/validate_english_courses.py
+                python3 Tools/validate_fipi_task_links.py
+                python3 Tools/validate_3d_chess.py
+                python3 Tools/validate_feature_center.py
+                python3 Tools/validate_learning_features.py
+                for file in App/*.swift Shared/*.swift Widget/*.swift; do
+                  swiftc -frontend -parse "$file"
+                done
+                echo "Swift syntax: OK"
+                bash Tools/test_chess_engine.sh
+      - script@1:
+          title: Generate Xcode project and build unsigned iOS app
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                cd "$BITRISE_SOURCE_DIR"
+                xcodegen
+                test -d SchoolPlanner.xcodeproj
+                DERIVED="$BITRISE_SOURCE_DIR/.bitrise-derived"
+                xcodebuild \
+                  -project SchoolPlanner.xcodeproj \
+                  -scheme SchoolPlanner \
+                  -configuration Release \
+                  -sdk iphoneos \
+                  -destination 'generic/platform=iOS' \
+                  -derivedDataPath "$DERIVED" \
+                  -parallelizeTargets \
+                  -jobs "$(sysctl -n hw.ncpu)" \
+                  COMPILER_INDEX_STORE_ENABLE=NO \
+                  CODE_SIGNING_ALLOWED=NO \
+                  CODE_SIGNING_REQUIRED=NO \
+                  CODE_SIGN_IDENTITY="" \
+                  build
+                APP="$DERIVED/Build/Products/Release-iphoneos/SchoolPlanner.app"
+                test -d "$APP"
+                for resource in intro.m4a chess_ambient.m4a fipi_sources.json fipi_task_links_2026.json english_7.json english_8.json english_9.json english_10.json english_11.json; do
+                  test -f "$APP/$resource"
+                done
+                test -f "$APP/Assets.car"
+                WIDGET="$APP/PlugIns/SchoolPlannerWidget.appex"
+                test -d "$WIDGET"
+                EXPECTED_VERSION="$(grep "^    MARKETING_VERSION:" project.yml | head -n 1 | cut -d '"' -f 2)"
+                EXPECTED_BUILD="$(grep "^    CURRENT_PROJECT_VERSION:" project.yml | head -n 1 | cut -d '"' -f 2)"
+                for PLIST in "$APP/Info.plist" "$WIDGET/Info.plist"; do
+                  test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")" = "$EXPECTED_VERSION"
+                  test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" = "$EXPECTED_BUILD"
+                done
+                ldid -SApp/SchoolPlanner.entitlements "$APP/SchoolPlanner"
+                ldid -SWidget/SchoolPlannerWidget.entitlements "$WIDGET/SchoolPlannerWidget"
+                ldid -e "$APP/SchoolPlanner"
+                ldid -e "$WIDGET/SchoolPlannerWidget"
+                mkdir -p "$BITRISE_DEPLOY_DIR/Payload"
+                cp -R "$APP" "$BITRISE_DEPLOY_DIR/Payload/"
+                (cd "$BITRISE_DEPLOY_DIR" && zip -qry "$BITRISE_DEPLOY_DIR/SchoolPlanner.ipa" Payload)
+                ditto -c -k --sequesterRsrc --keepParent "$APP" "$BITRISE_DEPLOY_DIR/SchoolPlanner-App.zip"
+                ls -lh "$BITRISE_DEPLOY_DIR/SchoolPlanner.ipa" "$BITRISE_DEPLOY_DIR/SchoolPlanner-App.zip"
+      - deploy-to-bitrise-io@2: {}
+    meta:
+      bitrise.io:
+        stack: osx-xcode-26.3.x
