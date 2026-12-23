@@ -14,8 +14,8 @@ concurrency:
 
 jobs:
   build:
-    name: Build on macOS 15 Intel
-    runs-on: macos-15-intel
+    name: Build on macOS 15 Apple Silicon
+    runs-on: macos-15
     timeout-minutes: 45
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -34,32 +34,18 @@ jobs:
           sudo xcode-select --switch "$DEVELOPER_DIR"
           sw_vers
           xcodebuild -version
-          test "$(uname -m)" = "x86_64"
+          test "$(uname -m)" = "arm64"
 
       - name: Install XcodeGen and ldid
         run: |
           set -euo pipefail
-          BIN="$RUNNER_TEMP/schoolplanner-tools/bin"
-          mkdir -p "$BIN" "$RUNNER_TEMP/xcodegen"
-
-          if curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
-              https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip; then
-            unzip -oq "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
-            XG="$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen -print -quit)"
-            test -n "$XG"
-            chmod +x "$XG"
-            echo "$(dirname "$XG")" >> "$GITHUB_PATH"
-          else
+          if ! command -v xcodegen >/dev/null 2>&1; then
             brew install xcodegen
           fi
-
-          if curl -fsSL --retry 3 -o "$BIN/ldid" \
-              "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_x86_64"; then
-            chmod +x "$BIN/ldid"
-            echo "$BIN" >> "$GITHUB_PATH"
-          else
+          if ! command -v ldid >/dev/null 2>&1; then
             brew install ldid
           fi
+          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
 
       - name: Validate source, JSON resources and project manifest
         run: |
