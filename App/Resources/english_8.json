@@ -1,0 +1,334 @@
+{
+  "subject": "english",
+  "grade": 8,
+  "topics": [
+    {
+      "id": "en8-cont",
+      "title": "Present Simple и Present Continuous",
+      "icon": "clock",
+      "summary": "Present Simple описывает привычки и факты, Present Continuous — действие, происходящее сейчас или в текущий период.",
+      "questions": [
+        {
+          "id": "en8-cont-1",
+          "q": "Look! The children ___ in the garden.",
+          "options": [
+            "play",
+            "plays",
+            "are playing",
+            "played"
+          ],
+          "answer": 2,
+          "explain": "Look! указывает на действие сейчас."
+        },
+        {
+          "id": "en8-cont-2",
+          "q": "My father ___ coffee every morning.",
+          "options": [
+            "drinks",
+            "is drinking",
+            "drink",
+            "drinking"
+          ],
+          "answer": 0,
+          "explain": "Every morning обозначает регулярное действие."
+        },
+        {
+          "id": "en8-cont-3",
+          "q": "I ___ the answer.",
+          "options": [
+            "am knowing",
+            "know",
+            "knows",
+            "known"
+          ],
+          "answer": 1,
+          "explain": "Know — глагол состояния, обычно используется в Present Simple."
+        },
+        {
+          "id": "en8-cont-4",
+          "q": "We ___ for the bus at the moment.",
+          "options": [
+            "wait",
+            "waits",
+            "are waiting",
+            "waited"
+          ],
+          "answer": 2,
+          "explain": "At the moment показывает действие в процессе."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "Привычка — Present Simple; действие сейчас — am/is/are + V-ing."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "Look! The dog ___ .",
+          "steps": "is running",
+          "answer": "Look! указывает на действие в данный момент."
+        }
+      ],
+      "article": [
+        {
+          "id": "en8-cont-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Present Simple: I usually walk to school. Маркеры: usually, often, every day.",
+            "Present Continuous: am/is/are + глагол-ing. Например: I am doing homework now. Маркеры: now, at the moment.",
+            "Глаголы состояния know, like, believe, need обычно не употребляются в Continuous в обычном значении: I know the answer."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en8-past",
+      "title": "Past Simple: правильные и неправильные глаголы",
+      "icon": "calendar.badge.clock",
+      "summary": "Past Simple описывает завершённое действие в прошлом. Правильные глаголы получают -ed, неправильные имеют особую форму.",
+      "questions": [
+        {
+          "id": "en8-past-1",
+          "q": "Yesterday we ___ a new film.",
+          "options": [
+            "see",
+            "saw",
+            "seen",
+            "seeing"
+          ],
+          "answer": 1,
+          "explain": "See — неправильный глагол, Past Simple — saw."
+        },
+        {
+          "id": "en8-past-2",
+          "q": "She didn't ___ the message.",
+          "options": [
+            "readed",
+            "reads",
+            "read",
+            "reading"
+          ],
+          "answer": 2,
+          "explain": "После didn't используется начальная форма read."
+        },
+        {
+          "id": "en8-past-3",
+          "q": "___ they visit the museum last Sunday?",
+          "options": [
+            "Do",
+            "Does",
+            "Did",
+            "Were"
+          ],
+          "answer": 2,
+          "explain": "Last Sunday указывает на Past Simple; вопрос с did."
+        },
+        {
+          "id": "en8-past-4",
+          "q": "Choose the correct form.",
+          "options": [
+            "studyed",
+            "studied",
+            "study",
+            "studing"
+          ],
+          "answer": 1,
+          "explain": "В study буква y меняется на i перед -ed."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "После did и didn't используется только начальная форма глагола: Did he go? He didn't go."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "Did you ___ the film?",
+          "steps": "see",
+          "answer": "После did используется начальная форма see, а не saw."
+        }
+      ],
+      "article": [
+        {
+          "id": "en8-past-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Утверждение: She visited London. Неправильные формы нужно запоминать: go — went, see — saw, buy — bought.",
+            "В вопросе и отрицании используется did/didn't, а основной глагол остаётся в начальной форме: Did you see it? I didn't go.",
+            "Маркеры: yesterday, last week, two days ago, in 2020."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en8-count",
+      "title": "Исчисляемые и неисчисляемые существительные",
+      "icon": "square.stack.3d.up",
+      "summary": "Исчисляемые существительные можно посчитать. Неисчисляемые обозначают вещества, абстрактные понятия и некоторые виды занятий.",
+      "questions": [
+        {
+          "id": "en8-count-1",
+          "q": "How ___ apples do we need?",
+          "options": [
+            "much",
+            "many",
+            "little",
+            "any"
+          ],
+          "answer": 1,
+          "explain": "Apples — исчисляемое существительное во множественном числе."
+        },
+        {
+          "id": "en8-count-2",
+          "q": "There is ___ sugar in the bowl.",
+          "options": [
+            "a few",
+            "many",
+            "a little",
+            "few"
+          ],
+          "answer": 2,
+          "explain": "Sugar — неисчисляемое существительное."
+        },
+        {
+          "id": "en8-count-3",
+          "q": "I don't have ___ free time today.",
+          "options": [
+            "many",
+            "some",
+            "much",
+            "a few"
+          ],
+          "answer": 2,
+          "explain": "Time — неисчисляемое существительное."
+        },
+        {
+          "id": "en8-count-4",
+          "q": "Choose the correct phrase.",
+          "options": [
+            "two informations",
+            "many advice",
+            "a piece of advice",
+            "an advice"
+          ],
+          "answer": 2,
+          "explain": "Advice — неисчисляемое существительное; говорят a piece of advice."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "Many books, much time, a few apples, a little sugar. Advice и information — неисчисляемые."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "There isn't ___ milk in the fridge.",
+          "steps": "much",
+          "answer": "Milk — неисчисляемое существительное."
+        }
+      ],
+      "article": [
+        {
+          "id": "en8-count-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Many употребляется с исчисляемыми существительными: many books. Much — с неисчисляемыми: much water.",
+            "A few означает «несколько» с исчисляемыми словами; a little — «немного» с неисчисляемыми. A lot of подходит для обоих типов.",
+            "Some часто используется в утверждениях, any — в вопросах и отрицаниях: There is some milk. Is there any milk?"
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en8-compare",
+      "title": "Степени сравнения прилагательных",
+      "icon": "chart.bar",
+      "summary": "Короткие прилагательные обычно получают -er и -est, длинные используют more и the most.",
+      "questions": [
+        {
+          "id": "en8-compare-1",
+          "q": "My bag is ___ than yours.",
+          "options": [
+            "heavy",
+            "heavier",
+            "the heaviest",
+            "more heavy"
+          ],
+          "answer": 1,
+          "explain": "Heavy меняет y на i перед окончанием -er."
+        },
+        {
+          "id": "en8-compare-2",
+          "q": "This is ___ film I have ever seen.",
+          "options": [
+            "better",
+            "the best",
+            "good",
+            "best than"
+          ],
+          "answer": 1,
+          "explain": "Превосходная степень good — the best."
+        },
+        {
+          "id": "en8-compare-3",
+          "q": "Maths is ___ difficult than history.",
+          "options": [
+            "most",
+            "more",
+            "the more",
+            "much"
+          ],
+          "answer": 1,
+          "explain": "Перед длинным прилагательным в сравнительной степени ставится more."
+        },
+        {
+          "id": "en8-compare-4",
+          "q": "Choose the correct sentence.",
+          "options": [
+            "This road is more longer.",
+            "This road is longest than that one.",
+            "This road is longer than that one.",
+            "This road is the longer."
+          ],
+          "answer": 2,
+          "explain": "Сравнительная степень longer используется с than."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "Не используй одновременно more и окончание -er: more interesting или smaller, но не more smaller."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "This book is ___ than that one.",
+          "steps": "more interesting",
+          "answer": "Interesting — длинное прилагательное."
+        }
+      ],
+      "article": [
+        {
+          "id": "en8-compare-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Короткие: small — smaller — the smallest. Если слово заканчивается на -e, добавляется -r/-st: nice — nicer — the nicest.",
+            "Длинные: more interesting, the most interesting. После сравнительной степени часто ставится than.",
+            "Неправильные формы: good — better — the best; bad — worse — the worst."
+          ],
+          "bullets": []
+        }
+      ]
+    }
+  ]
+}

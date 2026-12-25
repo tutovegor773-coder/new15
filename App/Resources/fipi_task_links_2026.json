@@ -1,0 +1,1790 @@
+{
+  "catalog_year": 2026,
+  "note": "Подборки состоят из ссылок на задания и наборы открытого банка, перечисленные ФИПИ в официальных навигаторах подготовки 2026 года. Они относятся к тренировочным материалам этого источника и не подменяют спецификации и демоверсии КИМ-2027.",
+  "groups": [
+    {
+      "exam": "ЕГЭ",
+      "subject": "english",
+      "title": "Английский язык · чтение · понимание основного содержания",
+      "source_title": "Навигатор ФИПИ-2026 · Английский язык · Чтение",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/aja-2-chtenie.pdf",
+      "note": "Задание на понимание основного содержания текста и соотнесение текста с заголовком.",
+      "links": [
+        {
+          "title": "Пример 1 · QID F719D4",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=F719D4"
+        },
+        {
+          "title": "Пример 2 · QID A22095",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=A22095"
+        },
+        {
+          "title": "Пример 3 · QID 72c51A",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=72c51A"
+        },
+        {
+          "title": "Пример 4 · QID 4928F1",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=4928F1"
+        },
+        {
+          "title": "Пример 5 · QID A76eD2",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=A76eD2"
+        }
+      ]
+    },
+    {
+      "exam": "ЕГЭ",
+      "subject": "english",
+      "title": "Английский язык · чтение · структурно-смысловые связи",
+      "source_title": "Навигатор ФИПИ-2026 · Английский язык · Чтение",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/aja-2-chtenie.pdf",
+      "note": "Задания на понимание структурно-смысловых связей в тексте.",
+      "links": [
+        {
+          "title": "Пример 1 · QID 5B4eD1",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=5B4eD1"
+        },
+        {
+          "title": "Пример 2 · QID AAF849",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=AAF849"
+        },
+        {
+          "title": "Пример 3 · QID 6c0102",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=6c0102"
+        },
+        {
+          "title": "Пример 4 · QID 6191c2",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=6191c2"
+        },
+        {
+          "title": "Пример 5 · QID D8D31A",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=D8D31A"
+        }
+      ]
+    },
+    {
+      "exam": "ЕГЭ",
+      "subject": "english",
+      "title": "Английский язык · чтение · полное понимание",
+      "source_title": "Навигатор ФИПИ-2026 · Английский язык · Чтение",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/aja-2-chtenie.pdf",
+      "note": "Это ссылки на наборы заданий открытого банка (zid), а не отдельные qid-карточки.",
+      "links": [
+        {
+          "title": "Набор 1 · ZID 7B862D",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&zid=7B862D"
+        },
+        {
+          "title": "Набор 2 · ZID A5c700",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&zid=A5c700"
+        },
+        {
+          "title": "Набор 3 · ZID 88ec68",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&zid=88ec68"
+        },
+        {
+          "title": "Набор 4 · ZID 4DA94c",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&zid=4DA94c"
+        },
+        {
+          "title": "Набор 5 · ZID D71294",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&zid=D71294"
+        }
+      ]
+    },
+    {
+      "exam": "ЕГЭ",
+      "subject": "english",
+      "title": "Английский язык · говорение · чтение вслух",
+      "source_title": "Навигатор ФИПИ-2026 · Английский язык · Говорение",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/aja-5-govorenie.pdf",
+      "note": "Примеры заданий на чтение текста вслух.",
+      "links": [
+        {
+          "title": "Пример 1 · QID 78cB6D",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=78cB6D"
+        },
+        {
+          "title": "Пример 2 · QID e1B917",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=e1B917"
+        },
+        {
+          "title": "Пример 3 · QID cc18D3",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=cc18D3"
+        },
+        {
+          "title": "Пример 4 · QID F7D901",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=F7D901"
+        },
+        {
+          "title": "Пример 5 · QID 349eF5",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=349eF5"
+        }
+      ]
+    },
+    {
+      "exam": "ЕГЭ",
+      "subject": "english",
+      "title": "Английский язык · говорение · диалог-расспрос",
+      "source_title": "Навигатор ФИПИ-2026 · Английский язык · Говорение",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/aja-5-govorenie.pdf",
+      "note": "Примеры заданий на условный диалог-расспрос.",
+      "links": [
+        {
+          "title": "Пример 1 · QID DBF000",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=DBF000"
+        },
+        {
+          "title": "Пример 2 · QID cD7A9e",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=cD7A9e"
+        },
+        {
+          "title": "Пример 3 · QID c752e8",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=c752e8"
+        },
+        {
+          "title": "Пример 4 · QID 4D2F68",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=4D2F68"
+        },
+        {
+          "title": "Пример 5 · QID 8316A8",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=8316A8"
+        }
+      ]
+    },
+    {
+      "exam": "ЕГЭ",
+      "subject": "english",
+      "title": "Английский язык · говорение · интервью",
+      "source_title": "Навигатор ФИПИ-2026 · Английский язык · Говорение",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/aja-5-govorenie.pdf",
+      "note": "Примеры заданий условного диалога-интервью.",
+      "links": [
+        {
+          "title": "Пример 1 · QID 1F217B",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=1F217B"
+        },
+        {
+          "title": "Пример 2 · QID 1c4657",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=1c4657"
+        },
+        {
+          "title": "Пример 3 · QID c368eB",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=c368eB"
+        },
+        {
+          "title": "Пример 4 · QID F4cFBe",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=F4cFBe"
+        },
+        {
+          "title": "Пример 5 · QID 17eFc6",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=17eFc6"
+        }
+      ]
+    },
+    {
+      "exam": "ЕГЭ",
+      "subject": "english",
+      "title": "Английский язык · говорение · монолог",
+      "source_title": "Навигатор ФИПИ-2026 · Английский язык · Говорение",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/aja-5-govorenie.pdf",
+      "note": "Примеры заданий на связное монологическое высказывание.",
+      "links": [
+        {
+          "title": "Пример 1 · QID 29DB9B",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=29DB9B"
+        },
+        {
+          "title": "Пример 2 · QID 28DDA8",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=28DDA8"
+        },
+        {
+          "title": "Пример 3 · QID 7D5A5c",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=7D5A5c"
+        },
+        {
+          "title": "Пример 4 · QID 11DDFE",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=11DDFE"
+        },
+        {
+          "title": "Пример 5 · QID c95ABF",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=4B53A6CB75B0B5E1427E596EB4931A2A&qid=c95ABF"
+        }
+      ]
+    },
+    {
+      "exam": "ЕГЭ",
+      "subject": "math",
+      "title": "Математика ЕГЭ · базовый уровень · задание 6",
+      "source_title": "Навигатор ФИПИ-2026 · Математика, базовый уровень · Алгебра и арифметика",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/Mat_baz_3_algebra.pdf",
+      "note": "Все примеры задания 6 «Наилучший выбор», перечисленные в навигаторе.",
+      "links": [
+        {
+          "title": "Пример 1 · QID 2E93F0",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=2E93F0"
+        },
+        {
+          "title": "Пример 2 · QID F39F45",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=F39F45"
+        },
+        {
+          "title": "Пример 3 · QID 5E7248",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=5E7248"
+        },
+        {
+          "title": "Пример 4 · QID 8E364E",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=8E364E"
+        },
+        {
+          "title": "Пример 5 · QID 5CA40A",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=5CA40A"
+        },
+        {
+          "title": "Пример 6 · QID 9FC941",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=9FC941"
+        },
+        {
+          "title": "Пример 7 · QID E67546",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=E67546"
+        },
+        {
+          "title": "Пример 8 · QID B606F6",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=B606F6"
+        },
+        {
+          "title": "Пример 9 · QID F0A770",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=F0A770"
+        },
+        {
+          "title": "Пример 10 · QID FD7B20",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=FD7B20"
+        },
+        {
+          "title": "Пример 11 · QID 4E9D55",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=4E9D55"
+        },
+        {
+          "title": "Пример 12 · QID 8CD647",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=8CD647"
+        },
+        {
+          "title": "Пример 13 · QID F2AB01",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=F2AB01"
+        },
+        {
+          "title": "Пример 14 · QID 1E7105",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=1E7105"
+        }
+      ]
+    },
+    {
+      "exam": "ЕГЭ",
+      "subject": "math",
+      "title": "Математика ЕГЭ · базовый уровень · задание 21",
+      "source_title": "Навигатор ФИПИ-2026 · Математика, базовый уровень · Алгебра и арифметика",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/Mat_baz_3_algebra.pdf",
+      "note": "Все примеры задания 21 «Алгебра и арифметика», перечисленные в навигаторе.",
+      "links": [
+        {
+          "title": "Пример 1 · QID 740DFA",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=740DFA"
+        },
+        {
+          "title": "Пример 2 · QID 16ADFA",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=16ADFA"
+        },
+        {
+          "title": "Пример 3 · QID E532F1",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=E532F1"
+        },
+        {
+          "title": "Пример 4 · QID 9A0DB6",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=9A0DB6"
+        },
+        {
+          "title": "Пример 5 · QID 26BEB3",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=26BEB3"
+        },
+        {
+          "title": "Пример 6 · QID AF6EB8",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=AF6EB8"
+        },
+        {
+          "title": "Пример 7 · QID DC1540",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=DC1540"
+        },
+        {
+          "title": "Пример 8 · QID C6C2F5",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=C6C2F5"
+        },
+        {
+          "title": "Пример 9 · QID 3C3441",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=3C3441"
+        },
+        {
+          "title": "Пример 10 · QID 0C46FB",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=0C46FB"
+        },
+        {
+          "title": "Пример 11 · QID 38B0FE",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=38B0FE"
+        },
+        {
+          "title": "Пример 12 · QID A06570",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=A06570"
+        },
+        {
+          "title": "Пример 13 · QID 019ABF",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=019ABF"
+        },
+        {
+          "title": "Пример 14 · QID 2F4C1A",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=2F4C1A"
+        },
+        {
+          "title": "Пример 15 · QID A2F525",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=A2F525"
+        },
+        {
+          "title": "Пример 16 · QID 7A5A50",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=7A5A50"
+        },
+        {
+          "title": "Пример 17 · QID 83DCE6",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=83DCE6"
+        },
+        {
+          "title": "Пример 18 · QID 4FC2F9",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=4FC2F9"
+        },
+        {
+          "title": "Пример 19 · QID 688BFE",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=688BFE"
+        },
+        {
+          "title": "Пример 20 · QID 64F608",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=64F608"
+        },
+        {
+          "title": "Пример 21 · QID 863405",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=863405"
+        },
+        {
+          "title": "Пример 22 · QID 37677A",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=37677A"
+        },
+        {
+          "title": "Пример 23 · QID 3D0CBD",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=3D0CBD"
+        },
+        {
+          "title": "Пример 24 · QID 9BCE1D",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=E040A72A1A3DABA14C90C97E0B6EE7DC8&qid=9BCE1D"
+        }
+      ]
+    },
+    {
+      "exam": "ЕГЭ",
+      "subject": "math",
+      "title": "Математика ЕГЭ · профильный уровень · задание 9",
+      "source_title": "Навигатор ФИПИ-2026 · Математика, профильный уровень · Уравнения",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/Mat_prof_3%20uravnenia.pdf",
+      "note": "Все примеры задания 9, перечисленные в навигаторе.",
+      "links": [
+        {
+          "title": "Пример 1 · QID 338D5A",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=338D5A"
+        },
+        {
+          "title": "Пример 2 · QID 0B62CD",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=0B62CD"
+        },
+        {
+          "title": "Пример 3 · QID 2E36C3",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=2E36C3"
+        },
+        {
+          "title": "Пример 4 · QID 934EC9",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=934EC9"
+        },
+        {
+          "title": "Пример 5 · QID 8476CC",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=8476CC"
+        },
+        {
+          "title": "Пример 6 · QID 72B193",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=72B193"
+        },
+        {
+          "title": "Пример 7 · QID D888F6",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=D888F6"
+        },
+        {
+          "title": "Пример 8 · QID 3EDEF2",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=3EDEF2"
+        },
+        {
+          "title": "Пример 9 · QID 8027FE",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=8027FE"
+        },
+        {
+          "title": "Пример 10 · QID 344B7E",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=344B7E"
+        },
+        {
+          "title": "Пример 11 · QID FD43B9",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=FD43B9"
+        },
+        {
+          "title": "Пример 12 · QID 1803B0",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=1803B0"
+        },
+        {
+          "title": "Пример 13 · QID DCF8B1",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=DCF8B1"
+        },
+        {
+          "title": "Пример 14 · QID D6F31D",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=D6F31D"
+        },
+        {
+          "title": "Пример 15 · QID 0C4928",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=0C4928"
+        },
+        {
+          "title": "Пример 16 · QID 4A46D4",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=4A46D4"
+        }
+      ]
+    },
+    {
+      "exam": "ЕГЭ",
+      "subject": "math",
+      "title": "Математика ЕГЭ · профильный уровень · задание 10",
+      "source_title": "Навигатор ФИПИ-2026 · Математика, профильный уровень · Уравнения",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/Mat_prof_3%20uravnenia.pdf",
+      "note": "Все примеры задания 10, перечисленные в навигаторе.",
+      "links": [
+        {
+          "title": "Пример 1 · QID 1E4FB8",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=1E4FB8"
+        },
+        {
+          "title": "Пример 2 · QID 6D55BD",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=6D55BD"
+        },
+        {
+          "title": "Пример 3 · QID BB421B",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=BB421B"
+        },
+        {
+          "title": "Пример 4 · QID 641D12",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B&qid=641D12"
+        }
+      ]
+    },
+    {
+      "exam": "ОГЭ",
+      "subject": "math",
+      "title": "Математика ОГЭ · задание 15 · треугольники",
+      "source_title": "Навигатор ФИПИ-2026 · ОГЭ · Математика · Треугольники",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/Ma-9_3_3ugolniki.pdf",
+      "note": "Прямые QID-ссылки на задания банка, перечисленные ФИПИ для позиции 15. Повторяющиеся идентификаторы в таблице источника показаны один раз.",
+      "links": [
+        {
+          "title": "Задание 1 · QID D893F0",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=D893F0"
+        },
+        {
+          "title": "Задание 2 · QID AA90F7",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=AA90F7"
+        },
+        {
+          "title": "Задание 3 · QID C3A5F2",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=C3A5F2"
+        },
+        {
+          "title": "Задание 4 · QID 1DB806",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=1DB806"
+        },
+        {
+          "title": "Задание 5 · QID BD0443",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=BD0443"
+        },
+        {
+          "title": "Задание 6 · QID 85BF87",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=85BF87"
+        },
+        {
+          "title": "Задание 7 · QID A05CF1",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=A05CF1"
+        },
+        {
+          "title": "Задание 8 · QID 4FB9C5",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=4FB9C5"
+        },
+        {
+          "title": "Задание 9 · QID A97C55",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=A97C55"
+        },
+        {
+          "title": "Задание 10 · QID 02E441",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=02E441"
+        },
+        {
+          "title": "Задание 11 · QID 760E4B",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=760E4B"
+        },
+        {
+          "title": "Задание 12 · QID EAE145",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=EAE145"
+        },
+        {
+          "title": "Задание 13 · QID 64AC4E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=64AC4E"
+        },
+        {
+          "title": "Задание 14 · QID 39A249",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=39A249"
+        },
+        {
+          "title": "Задание 15 · QID 4E59F7",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=4E59F7"
+        },
+        {
+          "title": "Задание 16 · QID 760845",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=760845"
+        },
+        {
+          "title": "Задание 17 · QID BB7A45",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=BB7A45"
+        },
+        {
+          "title": "Задание 18 · QID 20BC46",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=20BC46"
+        }
+      ]
+    },
+    {
+      "exam": "ОГЭ",
+      "subject": "math",
+      "title": "Математика ОГЭ · задание 16 · окружность",
+      "source_title": "Навигатор ФИПИ-2026 · ОГЭ · Математика · Треугольники",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/Ma-9_3_3ugolniki.pdf",
+      "note": "Прямые QID-ссылки на задания банка, перечисленные ФИПИ для позиции 16.",
+      "links": [
+        {
+          "title": "Задание 1 · QID 49FE9E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=49FE9E"
+        },
+        {
+          "title": "Задание 2 · QID 6D9F94",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=6D9F94"
+        },
+        {
+          "title": "Задание 3 · QID 56B36C",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=56B36C"
+        },
+        {
+          "title": "Задание 4 · QID 058757",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=058757"
+        },
+        {
+          "title": "Задание 5 · QID 41D84A",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=41D84A"
+        },
+        {
+          "title": "Задание 6 · QID 239EF1",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=239EF1"
+        },
+        {
+          "title": "Задание 7 · QID 5608FB",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=5608FB"
+        },
+        {
+          "title": "Задание 8 · QID 5ED7FC",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=5ED7FC"
+        },
+        {
+          "title": "Задание 9 · QID E566FC",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=E566FC"
+        },
+        {
+          "title": "Задание 10 · QID 847AFF",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=847AFF"
+        },
+        {
+          "title": "Задание 11 · QID B0D10B",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=B0D10B"
+        },
+        {
+          "title": "Задание 12 · QID 53AD0E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=53AD0E"
+        },
+        {
+          "title": "Задание 13 · QID A8980C",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=A8980C"
+        },
+        {
+          "title": "Задание 14 · QID 473A79",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=473A79"
+        },
+        {
+          "title": "Задание 15 · QID F93971",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=F93971"
+        },
+        {
+          "title": "Задание 16 · QID 0B92BF",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=0B92BF"
+        },
+        {
+          "title": "Задание 17 · QID 297C02",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=297C02"
+        }
+      ]
+    },
+    {
+      "exam": "ОГЭ",
+      "subject": "math",
+      "title": "Математика ОГЭ · задание 17 · четырёхугольники",
+      "source_title": "Навигатор ФИПИ-2026 · ОГЭ · Математика · Треугольники",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/Ma-9_3_3ugolniki.pdf",
+      "note": "Прямые QID-ссылки на задания банка, перечисленные ФИПИ для позиции 17.",
+      "links": [
+        {
+          "title": "Задание 1 · QID D5D947",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=D5D947"
+        },
+        {
+          "title": "Задание 2 · QID 5D3C40",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=5D3C40"
+        },
+        {
+          "title": "Задание 3 · QID EFEB4B",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=EFEB4B"
+        },
+        {
+          "title": "Задание 4 · QID E13348",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=E13348"
+        },
+        {
+          "title": "Задание 5 · QID FF47FC",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=FF47FC"
+        },
+        {
+          "title": "Задание 6 · QID 0E2BF9",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=0E2BF9"
+        },
+        {
+          "title": "Задание 7 · QID D9A2FF",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=D9A2FF"
+        },
+        {
+          "title": "Задание 8 · QID C6D6F9",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=C6D6F9"
+        },
+        {
+          "title": "Задание 9 · QID 9764FC",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=9764FC"
+        },
+        {
+          "title": "Задание 10 · QID 9C43F6",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=9C43F6"
+        },
+        {
+          "title": "Задание 11 · QID 1F937D",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=1F937D"
+        },
+        {
+          "title": "Задание 12 · QID 7C9C1D",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=7C9C1D"
+        },
+        {
+          "title": "Задание 13 · QID 336633",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=336633"
+        },
+        {
+          "title": "Задание 14 · QID 4F5745",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=4F5745"
+        },
+        {
+          "title": "Задание 15 · QID F77141",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=F77141"
+        },
+        {
+          "title": "Задание 16 · QID FA194C",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=FA194C"
+        },
+        {
+          "title": "Задание 17 · QID 146E47",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=146E47"
+        },
+        {
+          "title": "Задание 18 · QID 12BC49",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=12BC49"
+        }
+      ]
+    },
+    {
+      "exam": "ОГЭ",
+      "subject": "math",
+      "title": "Математика ОГЭ · задание 18 · задачи на клетчатой бумаге",
+      "source_title": "Навигатор ФИПИ-2026 · ОГЭ · Математика · Треугольники",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/Ma-9_3_3ugolniki.pdf",
+      "note": "Прямые QID-ссылки на задания банка, перечисленные ФИПИ для позиции 18. Повторяющиеся идентификаторы в таблице источника показаны один раз.",
+      "links": [
+        {
+          "title": "Задание 1 · QID 5C8D8B",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=5C8D8B"
+        },
+        {
+          "title": "Задание 2 · QID 6B7C84",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=6B7C84"
+        },
+        {
+          "title": "Задание 3 · QID 457F38",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=457F38"
+        },
+        {
+          "title": "Задание 4 · QID C4C564",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=C4C564"
+        },
+        {
+          "title": "Задание 5 · QID 220D31",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=220D31"
+        },
+        {
+          "title": "Задание 6 · QID 94B40E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=94B40E"
+        },
+        {
+          "title": "Задание 7 · QID ED1F0E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=ED1F0E"
+        },
+        {
+          "title": "Задание 8 · QID 794271",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=794271"
+        },
+        {
+          "title": "Задание 9 · QID BC4EBE",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=BC4EBE"
+        },
+        {
+          "title": "Задание 10 · QID AAC1BC",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=AAC1BC"
+        },
+        {
+          "title": "Задание 11 · QID ED4E1A",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=ED4E1A"
+        },
+        {
+          "title": "Задание 12 · QID 2EF821",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=2EF821"
+        },
+        {
+          "title": "Задание 13 · QID 53C928",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=53C928"
+        },
+        {
+          "title": "Задание 14 · QID 7AEBD7",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=7AEBD7"
+        },
+        {
+          "title": "Задание 15 · QID 39A91A",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=39A91A"
+        },
+        {
+          "title": "Задание 16 · QID BD3B86",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=BD3B86"
+        },
+        {
+          "title": "Задание 17 · QID BCAE8D",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=BCAE8D"
+        }
+      ]
+    },
+    {
+      "exam": "ОГЭ",
+      "subject": "math",
+      "title": "Математика ОГЭ · задание 19 · теоретические вопросы",
+      "source_title": "Навигатор ФИПИ-2026 · ОГЭ · Математика · Треугольники",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/Ma-9_3_3ugolniki.pdf",
+      "note": "Прямые QID-ссылки на задания банка, перечисленные ФИПИ для позиции 19. Повторяющиеся идентификаторы в таблице источника показаны один раз.",
+      "links": [
+        {
+          "title": "Задание 1 · QID A37D67",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=A37D67"
+        },
+        {
+          "title": "Задание 2 · QID E20B60",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=E20B60"
+        },
+        {
+          "title": "Задание 3 · QID 59CF4E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=59CF4E"
+        },
+        {
+          "title": "Задание 4 · QID 978344",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=978344"
+        },
+        {
+          "title": "Задание 5 · QID 992B4F",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=992B4F"
+        },
+        {
+          "title": "Задание 6 · QID 913047",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=913047"
+        },
+        {
+          "title": "Задание 7 · QID 633B4B",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=633B4B"
+        },
+        {
+          "title": "Задание 8 · QID 3F9748",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=3F9748"
+        },
+        {
+          "title": "Задание 9 · QID 1BC48B",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=1BC48B"
+        },
+        {
+          "title": "Задание 10 · QID 812F49",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=812F49"
+        },
+        {
+          "title": "Задание 11 · QID 439BFB",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=439BFB"
+        },
+        {
+          "title": "Задание 12 · QID F139F2",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=F139F2"
+        },
+        {
+          "title": "Задание 13 · QID 116CF0",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=116CF0"
+        },
+        {
+          "title": "Задание 14 · QID FD1E8F",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=FD1E8F"
+        },
+        {
+          "title": "Задание 15 · QID 1F02FE",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=1F02FE"
+        },
+        {
+          "title": "Задание 16 · QID 253AF7",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=253AF7"
+        },
+        {
+          "title": "Задание 17 · QID 9B5088",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=9B5088"
+        },
+        {
+          "title": "Задание 18 · QID 45B944",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=45B944"
+        },
+        {
+          "title": "Задание 19 · QID 426640",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=426640"
+        },
+        {
+          "title": "Задание 20 · QID 094344",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=DE0E276E497AB3784C3FC4CC20248DC0&qid=094344"
+        }
+      ]
+    },
+    {
+      "exam": "ОГЭ",
+      "subject": "russian",
+      "title": "Русский язык ОГЭ · синтаксис",
+      "source_title": "Навигатор ФИПИ-2026 · ОГЭ · Русский язык · Грамматика. Синтаксис",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/ru-9_5_grammatika._sintaksis.pdf",
+      "note": "Прямые QID-ссылки на карточки открытого банка, которые ФИПИ перечисляет в навигаторе по синтаксису.",
+      "links": [
+        {
+          "title": "Задание 1 · QID D8AAB6",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=D8AAB6"
+        },
+        {
+          "title": "Задание 2 · QID B749DC",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=B749DC"
+        },
+        {
+          "title": "Задание 3 · QID 0A9E3C",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=0A9E3C"
+        },
+        {
+          "title": "Задание 4 · QID 70DF1E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=70DF1E"
+        },
+        {
+          "title": "Задание 5 · QID E493AB",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=E493AB"
+        },
+        {
+          "title": "Задание 6 · QID 9AF75E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=9AF75E"
+        },
+        {
+          "title": "Задание 7 · QID C2B595",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=C2B595"
+        },
+        {
+          "title": "Задание 8 · QID 5CCA94",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=5CCA94"
+        },
+        {
+          "title": "Задание 9 · QID F44AE2",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=F44AE2"
+        },
+        {
+          "title": "Задание 10 · QID 9B6EB7",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=9B6EB7"
+        },
+        {
+          "title": "Задание 11 · QID 14C905",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=14C905"
+        },
+        {
+          "title": "Задание 12 · QID C525C2",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=C525C2"
+        },
+        {
+          "title": "Задание 13 · QID A42059",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=A42059"
+        },
+        {
+          "title": "Задание 14 · QID 4F8C83",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=4F8C83"
+        },
+        {
+          "title": "Задание 15 · QID 333A60",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=333A60"
+        },
+        {
+          "title": "Задание 16 · QID B927E2",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=B927E2"
+        }
+      ]
+    },
+    {
+      "exam": "ОГЭ",
+      "subject": "russian",
+      "title": "Русский язык ОГЭ · языковые нормы",
+      "source_title": "Навигатор ФИПИ-2026 · ОГЭ · Русский язык · Языковые нормы",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/ru-9_9_jazykovye_normy.pdf",
+      "note": "Прямые QID-ссылки на карточки банка для языковых норм; номера приведены в официальном навигаторе ФИПИ.",
+      "links": [
+        {
+          "title": "Задание 1 · QID BF440A",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=BF440A"
+        },
+        {
+          "title": "Задание 2 · QID 9FDF00",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=9FDF00"
+        },
+        {
+          "title": "Задание 3 · QID 9C7608",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=9C7608"
+        },
+        {
+          "title": "Задание 4 · QID E64802",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=E64802"
+        },
+        {
+          "title": "Задание 5 · QID C3A37F",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=C3A37F"
+        },
+        {
+          "title": "Задание 6 · QID 96F17B",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=96F17B"
+        },
+        {
+          "title": "Задание 7 · QID 0CD9B8",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=0CD9B8"
+        },
+        {
+          "title": "Задание 8 · QID 2DE2BC",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=2DE2BC"
+        },
+        {
+          "title": "Задание 9 · QID D8D7B0",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=D8D7B0"
+        },
+        {
+          "title": "Задание 10 · QID EFC7B6",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=EFC7B6"
+        },
+        {
+          "title": "Задание 11 · QID B30645",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=B30645"
+        },
+        {
+          "title": "Задание 12 · QID 201048",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=201048"
+        },
+        {
+          "title": "Задание 13 · QID 1BBA05",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=1BBA05"
+        },
+        {
+          "title": "Задание 14 · QID 5BB60F",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=5BB60F"
+        },
+        {
+          "title": "Задание 15 · QID CD4775",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=CD4775"
+        },
+        {
+          "title": "Задание 16 · QID D2912F",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=D2912F"
+        },
+        {
+          "title": "Задание 17 · QID 3925D9",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=3925D9"
+        },
+        {
+          "title": "Задание 18 · QID 03BD51",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=03BD51"
+        },
+        {
+          "title": "Задание 19 · QID B4DAA0",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=B4DAA0"
+        },
+        {
+          "title": "Задание 20 · QID 4B8BC2",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=2F5EE3B12FE2A0EA40B06BF61A015416&qid=4B8BC2"
+        }
+      ]
+    },
+    {
+      "exam": "ЕГЭ",
+      "subject": "russian",
+      "title": "Русский язык ЕГЭ · речь и текст",
+      "source_title": "Навигатор ФИПИ-2026 · ЕГЭ · Русский язык · Речь",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-ege/2026/ru-8-rech.pdf",
+      "note": "Прямые QID-ссылки на 20 карточек банка, перечисленные ФИПИ в навигаторе по теме речи и текста.",
+      "links": [
+        {
+          "title": "Задание 1 · QID 266217",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=266217"
+        },
+        {
+          "title": "Задание 2 · QID A909B0",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=A909B0"
+        },
+        {
+          "title": "Задание 3 · QID 0B0920",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=0B0920"
+        },
+        {
+          "title": "Задание 4 · QID CC4CDC",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=CC4CDC"
+        },
+        {
+          "title": "Задание 5 · QID 44C186",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=44C186"
+        },
+        {
+          "title": "Задание 6 · QID 64553F",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=64553F"
+        },
+        {
+          "title": "Задание 7 · QID AFF3EE",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=AFF3EE"
+        },
+        {
+          "title": "Задание 8 · QID FFD919",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=FFD919"
+        },
+        {
+          "title": "Задание 9 · QID 0BDB24",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=0BDB24"
+        },
+        {
+          "title": "Задание 10 · QID 248224",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=248224"
+        },
+        {
+          "title": "Задание 11 · QID B1925D",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=B1925D"
+        },
+        {
+          "title": "Задание 12 · QID 797DD6",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=797DD6"
+        },
+        {
+          "title": "Задание 13 · QID C56F78",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=C56F78"
+        },
+        {
+          "title": "Задание 14 · QID FEE245",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=FEE245"
+        },
+        {
+          "title": "Задание 15 · QID 0DC4FD",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=0DC4FD"
+        },
+        {
+          "title": "Задание 16 · QID B4B5B8",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=B4B5B8"
+        },
+        {
+          "title": "Задание 17 · QID 1A9B45",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=1A9B45"
+        },
+        {
+          "title": "Задание 18 · QID cB7468",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=cB7468"
+        },
+        {
+          "title": "Задание 19 · QID FF987c",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=FF987c"
+        },
+        {
+          "title": "Задание 20 · QID 3e89D7",
+          "url": "https://ege.fipi.ru/bank/index.php?proj=F6298F3470D898D043E18BC680F60434&qid=3e89D7"
+        }
+      ]
+    },
+    {
+      "exam": "ОГЭ",
+      "subject": "physics",
+      "title": "Физика ОГЭ · механические явления",
+      "source_title": "Навигатор ФИПИ-2026 · ОГЭ · Физика · Механические явления",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/fi-9_1_mehanicheskie_javlenija.pdf",
+      "note": "Проверенные QID по линиям 1–7 и 12 из официального навигатора; повторяющийся код в одной строке приведён один раз.",
+      "links": [
+        {
+          "title": "Линия 1 · QID FAF147",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=FAF147"
+        },
+        {
+          "title": "Линия 1 · QID 5770CB",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=5770CB"
+        },
+        {
+          "title": "Линия 1 · QID D7DEF8",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=D7DEF8"
+        },
+        {
+          "title": "Линия 1 · QID 446805",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=446805"
+        },
+        {
+          "title": "Линия 1 · QID 34DAB9",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=34DAB9"
+        },
+        {
+          "title": "Линия 1 · QID 4E3D1F",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=4E3D1F"
+        },
+        {
+          "title": "Линия 1 · QID BB1221",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=BB1221"
+        },
+        {
+          "title": "Линия 1 · QID EB66DE",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=EB66DE"
+        },
+        {
+          "title": "Линия 1 · QID 47AEA4",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=47AEA4"
+        },
+        {
+          "title": "Линия 1 · QID 246CE1",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=246CE1"
+        },
+        {
+          "title": "Линия 2 · QID 19DFFD",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=19DFFD"
+        },
+        {
+          "title": "Линия 2 · QID C570FD",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=C570FD"
+        },
+        {
+          "title": "Линия 2 · QID 15BA02",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=15BA02"
+        },
+        {
+          "title": "Линия 2 · QID 93272E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=93272E"
+        },
+        {
+          "title": "Линия 2 · QID 0E99DF",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=0E99DF"
+        },
+        {
+          "title": "Линия 2 · QID 0AAFAF",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=0AAFAF"
+        },
+        {
+          "title": "Линия 2 · QID 34A3AC",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=34A3AC"
+        },
+        {
+          "title": "Линия 2 · QID 1E409F",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=1E409F"
+        },
+        {
+          "title": "Линия 2 · QID 220AE8",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=220AE8"
+        },
+        {
+          "title": "Линия 2 · QID B81C6C",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=B81C6C"
+        },
+        {
+          "title": "Линия 3 · QID 315847",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=315847"
+        },
+        {
+          "title": "Линия 3 · QID 439EF7",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=439EF7"
+        },
+        {
+          "title": "Линия 3 · QID 5CC9FC",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=5CC9FC"
+        },
+        {
+          "title": "Линия 3 · QID EF977E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=EF977E"
+        },
+        {
+          "title": "Линия 3 · QID 334F70",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=334F70"
+        },
+        {
+          "title": "Линия 3 · QID CE49BA",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=CE49BA"
+        },
+        {
+          "title": "Линия 3 · QID 0973AD",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=0973AD"
+        },
+        {
+          "title": "Линия 3 · QID 801785",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=801785"
+        },
+        {
+          "title": "Линия 3 · QID 207D36",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=207D36"
+        },
+        {
+          "title": "Линия 4 · QID A2AB4E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=A2AB4E"
+        },
+        {
+          "title": "Линия 4 · QID 6AB044",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=6AB044"
+        },
+        {
+          "title": "Линия 4 · QID DC91F0",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=DC91F0"
+        },
+        {
+          "title": "Линия 4 · QID B7F106",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=B7F106"
+        },
+        {
+          "title": "Линия 4 · QID AB3D71",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=AB3D71"
+        },
+        {
+          "title": "Линия 4 · QID 773DB3",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=773DB3"
+        },
+        {
+          "title": "Линия 4 · QID 598FB6",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=598FB6"
+        },
+        {
+          "title": "Линия 4 · QID 48F625",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=48F625"
+        },
+        {
+          "title": "Линия 4 · QID 26B927",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=26B927"
+        },
+        {
+          "title": "Линия 4 · QID 48CFAC",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=48CFAC"
+        },
+        {
+          "title": "Линия 5 · QID 66348A",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=66348A"
+        },
+        {
+          "title": "Линия 5 · QID 7FC786",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=7FC786"
+        },
+        {
+          "title": "Линия 5 · QID 901180",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=901180"
+        },
+        {
+          "title": "Линия 5 · QID 964A65",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=964A65"
+        },
+        {
+          "title": "Линия 5 · QID 81CE62",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=81CE62"
+        },
+        {
+          "title": "Линия 5 · QID 4E696E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=4E696E"
+        },
+        {
+          "title": "Линия 5 · QID 41D7E0",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=41D7E0"
+        },
+        {
+          "title": "Линия 5 · QID F031EB",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=F031EB"
+        },
+        {
+          "title": "Линия 5 · QID 210F90",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=210F90"
+        },
+        {
+          "title": "Линия 5 · QID ECF2C1",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=ECF2C1"
+        },
+        {
+          "title": "Линия 6 · QID F2EB40",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=F2EB40"
+        },
+        {
+          "title": "Линия 6 · QID F23E41",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=F23E41"
+        },
+        {
+          "title": "Линия 6 · QID 01A441",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=01A441"
+        },
+        {
+          "title": "Линия 6 · QID BEB240",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=BEB240"
+        },
+        {
+          "title": "Линия 6 · QID 269E46",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=269E46"
+        },
+        {
+          "title": "Линия 6 · QID 163060",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=163060"
+        },
+        {
+          "title": "Линия 6 · QID 8C0CE6",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=8C0CE6"
+        },
+        {
+          "title": "Линия 6 · QID E8733D",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=E8733D"
+        },
+        {
+          "title": "Линия 6 · QID C62340",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=C62340"
+        },
+        {
+          "title": "Линия 6 · QID CE6366",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=CE6366"
+        },
+        {
+          "title": "Линия 7 · QID E07548",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=E07548"
+        },
+        {
+          "title": "Линия 7 · QID AA8F40",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=AA8F40"
+        },
+        {
+          "title": "Линия 7 · QID 5B6946",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=5B6946"
+        },
+        {
+          "title": "Линия 7 · QID 4BF745",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=4BF745"
+        },
+        {
+          "title": "Линия 7 · QID 574B42",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=574B42"
+        },
+        {
+          "title": "Линия 7 · QID 7F5A40",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=7F5A40"
+        },
+        {
+          "title": "Линия 7 · QID B4A73B",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=B4A73B"
+        },
+        {
+          "title": "Линия 7 · QID 04BD3F",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=04BD3F"
+        },
+        {
+          "title": "Линия 7 · QID 8DE883",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=8DE883"
+        },
+        {
+          "title": "Линия 7 · QID 72B468",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=72B468"
+        },
+        {
+          "title": "Линия 12 · QID 709280",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=709280"
+        },
+        {
+          "title": "Линия 12 · QID 11DF89",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=11DF89"
+        },
+        {
+          "title": "Линия 12 · QID EC7483",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=EC7483"
+        },
+        {
+          "title": "Линия 12 · QID A57C8D",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=A57C8D"
+        },
+        {
+          "title": "Линия 12 · QID B0C9FC",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=B0C9FC"
+        }
+      ]
+    },
+    {
+      "exam": "ОГЭ",
+      "subject": "physics",
+      "title": "Физика ОГЭ · тепловые явления",
+      "source_title": "Навигатор ФИПИ-2026 · ОГЭ · Физика · Тепловые явления",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/fi-9_2_teplovye_javlenija.pdf",
+      "note": "Проверенные QID по линиям 1–5 и 8 из официального навигатора по тепловым явлениям.",
+      "links": [
+        {
+          "title": "Линия 1 · QID 8C10DA",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=8C10DA"
+        },
+        {
+          "title": "Линия 1 · QID 8529A0",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=8529A0"
+        },
+        {
+          "title": "Линия 1 · QID 5158A9",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=5158A9"
+        },
+        {
+          "title": "Линия 1 · QID E86B6C",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=E86B6C"
+        },
+        {
+          "title": "Линия 1 · QID E64CD6",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=E64CD6"
+        },
+        {
+          "title": "Линия 1 · QID 266A17",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=266A17"
+        },
+        {
+          "title": "Линия 1 · QID 7066F3",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=7066F3"
+        },
+        {
+          "title": "Линия 1 · QID 68C5D8",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=68C5D8"
+        },
+        {
+          "title": "Линия 1 · QID 74EDFD",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=74EDFD"
+        },
+        {
+          "title": "Линия 1 · QID FF47F3",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=FF47F3"
+        },
+        {
+          "title": "Линия 2 · QID BF928D",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=BF928D"
+        },
+        {
+          "title": "Линия 2 · QID 19048B",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=19048B"
+        },
+        {
+          "title": "Линия 2 · QID FF693E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=FF693E"
+        },
+        {
+          "title": "Линия 2 · QID 39E460",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=39E460"
+        },
+        {
+          "title": "Линия 3 · QID 0D9588",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=0D9588"
+        },
+        {
+          "title": "Линия 3 · QID 0D0B2F",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=0D0B2F"
+        },
+        {
+          "title": "Линия 3 · QID 45170B",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=45170B"
+        },
+        {
+          "title": "Линия 3 · QID 988805",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=988805"
+        },
+        {
+          "title": "Линия 3 · QID 62AC06",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=62AC06"
+        },
+        {
+          "title": "Линия 3 · QID F7D67A",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=F7D67A"
+        },
+        {
+          "title": "Линия 3 · QID 519BB3",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=519BB3"
+        },
+        {
+          "title": "Линия 3 · QID 23578D",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=23578D"
+        },
+        {
+          "title": "Линия 3 · QID CBFB37",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=CBFB37"
+        },
+        {
+          "title": "Линия 3 · QID 0A683C",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=0A683C"
+        },
+        {
+          "title": "Линия 4 · QID E05E85",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=E05E85"
+        },
+        {
+          "title": "Линия 4 · QID A19483",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=A19483"
+        },
+        {
+          "title": "Линия 4 · QID 82B23C",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=82B23C"
+        },
+        {
+          "title": "Линия 4 · QID E0B4E0",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=E0B4E0"
+        },
+        {
+          "title": "Линия 4 · QID F7D390",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=F7D390"
+        },
+        {
+          "title": "Линия 4 · QID EEBAAF",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=EEBAAF"
+        },
+        {
+          "title": "Линия 4 · QID C28058",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=C28058"
+        },
+        {
+          "title": "Линия 4 · QID 11F555",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=11F555"
+        },
+        {
+          "title": "Линия 4 · QID 97F749",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=97F749"
+        },
+        {
+          "title": "Линия 4 · QID 3CFAC1",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=3CFAC1"
+        },
+        {
+          "title": "Линия 5 · QID 62F78F",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=62F78F"
+        },
+        {
+          "title": "Линия 5 · QID 047983",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=047983"
+        },
+        {
+          "title": "Линия 5 · QID BD443F",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=BD443F"
+        },
+        {
+          "title": "Линия 5 · QID BE1836",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=BE1836"
+        },
+        {
+          "title": "Линия 5 · QID DA333E",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=DA333E"
+        },
+        {
+          "title": "Линия 5 · QID E57861",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=E57861"
+        },
+        {
+          "title": "Линия 5 · QID 548BE8",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=548BE8"
+        },
+        {
+          "title": "Линия 5 · QID B44462",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=B44462"
+        },
+        {
+          "title": "Линия 5 · QID F1C923",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=F1C923"
+        },
+        {
+          "title": "Линия 5 · QID 450724",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=450724"
+        },
+        {
+          "title": "Линия 8 · QID 8E3E8D",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=8E3E8D"
+        },
+        {
+          "title": "Линия 8 · QID 79AF80",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=79AF80"
+        },
+        {
+          "title": "Линия 8 · QID 502B30",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=502B30"
+        },
+        {
+          "title": "Линия 8 · QID 142575",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=142575"
+        },
+        {
+          "title": "Линия 8 · QID 01FB46",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=01FB46"
+        },
+        {
+          "title": "Линия 8 · QID D9EE45",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=D9EE45"
+        },
+        {
+          "title": "Линия 8 · QID CBD544",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=CBD544"
+        },
+        {
+          "title": "Линия 8 · QID 1C82FB",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=1C82FB"
+        },
+        {
+          "title": "Линия 8 · QID FBCD06",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=FBCD06"
+        },
+        {
+          "title": "Линия 8 · QID AFFC36",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=AFFC36"
+        }
+      ]
+    },
+    {
+      "exam": "ОГЭ",
+      "subject": "physics",
+      "title": "Физика ОГЭ · квантовые явления",
+      "source_title": "Навигатор ФИПИ-2026 · ОГЭ · Физика · Квантовые явления",
+      "source_url": "https://doc.fipi.ru/navigator-podgotovki/navigator-oge/fi-9_4_kvantovye_javlenija.pdf",
+      "note": "Проверенные QID по линиям 1, 11 и 18. Повреждённый код из линии 14 не включён.",
+      "links": [
+        {
+          "title": "Линия 1 · QID 5CBE40",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=5CBE40"
+        },
+        {
+          "title": "Линия 1 · QID 491879",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=491879"
+        },
+        {
+          "title": "Линия 1 · QID 3D179D",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=3D179D"
+        },
+        {
+          "title": "Линия 1 · QID 574367",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=574367"
+        },
+        {
+          "title": "Линия 11 · QID 02ED46",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=02ED46"
+        },
+        {
+          "title": "Линия 11 · QID 134644",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=134644"
+        },
+        {
+          "title": "Линия 11 · QID EA3D46",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=EA3D46"
+        },
+        {
+          "title": "Линия 11 · QID 643D4C",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=643D4C"
+        },
+        {
+          "title": "Линия 11 · QID 9D23F9",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=9D23F9"
+        },
+        {
+          "title": "Линия 11 · QID BF3204",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=BF3204"
+        },
+        {
+          "title": "Линия 11 · QID 606C06",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=606C06"
+        },
+        {
+          "title": "Линия 11 · QID F51272",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=F51272"
+        },
+        {
+          "title": "Линия 11 · QID 690DBD",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=690DBD"
+        },
+        {
+          "title": "Линия 11 · QID B44B1D",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=B44B1D"
+        },
+        {
+          "title": "Линия 18 · QID 84F6CA",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=84F6CA"
+        },
+        {
+          "title": "Линия 18 · QID 131A98",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=131A98"
+        },
+        {
+          "title": "Линия 18 · QID F03741",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=F03741"
+        },
+        {
+          "title": "Линия 18 · QID BC3604",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=BC3604"
+        },
+        {
+          "title": "Линия 18 · QID D91021",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=D91021"
+        },
+        {
+          "title": "Линия 18 · QID 19BA45",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=19BA45"
+        },
+        {
+          "title": "Линия 18 · QID C66A0B",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=C66A0B"
+        },
+        {
+          "title": "Линия 18 · QID 715B48",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=715B48"
+        },
+        {
+          "title": "Линия 18 · QID 19270C",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=19270C"
+        },
+        {
+          "title": "Линия 18 · QID E28022",
+          "url": "https://oge.fipi.ru/bank/index.php?proj=B24AFED7DE6AB5BC461219556CCA4F9B&qid=E28022"
+        }
+      ]
+    }
+  ]
+}

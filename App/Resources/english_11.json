@@ -1,0 +1,334 @@
+{
+  "subject": "english",
+  "grade": 11,
+  "topics": [
+    {
+      "id": "en11-past-perfect",
+      "title": "Past Perfect и последовательность событий",
+      "icon": "clock",
+      "summary": "Past Perfect показывает действие, которое произошло раньше другого момента или действия в прошлом.",
+      "questions": [
+        {
+          "id": "en11-pp-1",
+          "q": "By the time I arrived, the lesson ___.",
+          "options": [
+            "started",
+            "has started",
+            "had started",
+            "was start"
+          ],
+          "answer": 2,
+          "explain": "Урок начался раньше прибытия."
+        },
+        {
+          "id": "en11-pp-2",
+          "q": "She was upset because she ___ her phone.",
+          "options": [
+            "lost",
+            "had lost",
+            "has lose",
+            "was losing"
+          ],
+          "answer": 1,
+          "explain": "Потеря произошла до того, как она расстроилась."
+        },
+        {
+          "id": "en11-pp-3",
+          "q": "Choose the correct question.",
+          "options": [
+            "Had you ever seen snow before that trip?",
+            "Have you ever saw snow before that trip?",
+            "Did you had seen snow?",
+            "Were you ever see snow?"
+          ],
+          "answer": 0,
+          "explain": "Past Perfect вопрос строится с had + подлежащее + V3."
+        },
+        {
+          "id": "en11-pp-4",
+          "q": "After he ___ the email, he turned off the computer.",
+          "options": [
+            "had sent",
+            "has sent",
+            "send",
+            "sending"
+          ],
+          "answer": 0,
+          "explain": "Отправка письма произошла до следующего действия."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "Had + V3 — более раннее действие относительно другого момента в прошлом."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "By the time I arrived, the lesson ___ .",
+          "steps": "had started",
+          "answer": "Урок начался раньше моего прибытия."
+        }
+      ],
+      "article": [
+        {
+          "id": "en11-past-perfect-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Форма: had + третья форма глагола. When we arrived, the film had started: сначала начался фильм, затем мы пришли.",
+            "Past Simple описывает более позднее событие в прошлом. Past Perfect подчёркивает предшествование.",
+            "Past Perfect нужен, когда важно показать, что одно действие произошло раньше другого; его не следует ставить автоматически в каждом рассказе о прошлом."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en11-third",
+      "title": "Third Conditional: нереальное условие в прошлом",
+      "icon": "arrow.triangle.branch",
+      "summary": "Third Conditional описывает воображаемую ситуацию в прошлом и её нереальный результат. Часто выражает сожаление или упущенную возможность.",
+      "questions": [
+        {
+          "id": "en11-third-1",
+          "q": "If she had studied harder, she ___ the exam.",
+          "options": [
+            "would pass",
+            "would have passed",
+            "will pass",
+            "passed"
+          ],
+          "answer": 1,
+          "explain": "В главной части Third Conditional используется would have + V3."
+        },
+        {
+          "id": "en11-third-2",
+          "q": "If I ___ the map, I wouldn't have got lost.",
+          "options": [
+            "take",
+            "had taken",
+            "would take",
+            "have taken"
+          ],
+          "answer": 1,
+          "explain": "В условной части нужен Past Perfect."
+        },
+        {
+          "id": "en11-third-3",
+          "q": "Choose the correct sentence.",
+          "options": [
+            "If he would call, I would have answered.",
+            "If he had called, I would have answered.",
+            "If he called, I would have answer.",
+            "If he has called, I answered."
+          ],
+          "answer": 1,
+          "explain": "Правильная схема: If + Past Perfect, would have + V3."
+        },
+        {
+          "id": "en11-third-4",
+          "q": "They could have won if they ___ more carefully.",
+          "options": [
+            "played",
+            "had played",
+            "would play",
+            "have played"
+          ],
+          "answer": 1,
+          "explain": "После if используется had + V3."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "If + had + V3 → would have + V3. В обычной условной части после if не ставится would."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "If she had studied harder, she ___ the exam.",
+          "steps": "would have passed",
+          "answer": "Third Conditional: would have + третья форма."
+        }
+      ],
+      "article": [
+        {
+          "id": "en11-third-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Схема: If + Past Perfect, would have + V3. If I had left earlier, I would have caught the train.",
+            "Условие не выполнилось в прошлом, поэтому результат также не произошёл.",
+            "Вместо would have могут употребляться could have или might have, чтобы подчеркнуть возможность или вероятность."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en11-relative",
+      "title": "Relative Clauses: определительные придаточные",
+      "icon": "text.alignleft",
+      "summary": "Relative Clauses добавляют информацию о человеке, предмете или месте. Основные связки: who, which, that, whose, where.",
+      "questions": [
+        {
+          "id": "en11-rel-1",
+          "q": "The woman ___ lives next door is a doctor.",
+          "options": [
+            "which",
+            "who",
+            "where",
+            "whose"
+          ],
+          "answer": 1,
+          "explain": "Who используется для человека, выполняющего действие."
+        },
+        {
+          "id": "en11-rel-2",
+          "q": "This is the book ___ I told you about.",
+          "options": [
+            "who",
+            "where",
+            "whose",
+            "that"
+          ],
+          "answer": 3,
+          "explain": "That подходит для предмета в ограничительном придаточном."
+        },
+        {
+          "id": "en11-rel-3",
+          "q": "The student ___ laptop was stolen reported it.",
+          "options": [
+            "who",
+            "which",
+            "whose",
+            "where"
+          ],
+          "answer": 2,
+          "explain": "Whose показывает принадлежность."
+        },
+        {
+          "id": "en11-rel-4",
+          "q": "That's the café ___ we first met.",
+          "options": [
+            "where",
+            "who",
+            "whose",
+            "which"
+          ],
+          "answer": 0,
+          "explain": "Where относится к месту."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "Who — человек; which — предмет; whose — чей; where — место."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "The student ___ laptop was stolen reported it.",
+          "steps": "whose",
+          "answer": "Whose показывает принадлежность ноутбука студенту."
+        }
+      ],
+      "article": [
+        {
+          "id": "en11-relative-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Who относится к людям, which — к предметам и животным, whose показывает принадлежность, where относится к месту.",
+            "That может использоваться вместо who или which в ограничительных придаточных. В них запятая обычно не ставится.",
+            "В пояснительных придаточных дополнительная информация отделяется запятыми; that в них обычно не употребляется."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en11-word-form",
+      "title": "Word Formation и устойчивые сочетания",
+      "icon": "textformat.abc",
+      "summary": "В заданиях на словообразование нужно изменить форму исходного слова так, чтобы она подходила по смыслу и грамматике.",
+      "questions": [
+        {
+          "id": "en11-wf-1",
+          "q": "She spoke very ___. (POLITE)",
+          "options": [
+            "polite",
+            "politely",
+            "politeness",
+            "impolite"
+          ],
+          "answer": 1,
+          "explain": "После spoke требуется наречие politely."
+        },
+        {
+          "id": "en11-wf-2",
+          "q": "His ___ surprised everyone. (KIND)",
+          "options": [
+            "kind",
+            "kindly",
+            "kindness",
+            "unkind"
+          ],
+          "answer": 2,
+          "explain": "После his требуется существительное kindness."
+        },
+        {
+          "id": "en11-wf-3",
+          "q": "The opposite of 'possible' is ___.",
+          "options": [
+            "unpossible",
+            "impossible",
+            "dispossible",
+            "inpossible"
+          ],
+          "answer": 1,
+          "explain": "У possible отрицательная форма impossible."
+        },
+        {
+          "id": "en11-wf-4",
+          "q": "Choose the correct collocation.",
+          "options": [
+            "do a decision",
+            "make a decision",
+            "take a decisioning",
+            "make homework"
+          ],
+          "answer": 1,
+          "explain": "Правильное устойчивое сочетание — make a decision."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "Сначала определи нужную часть речи по грамматике предложения. Затем подбери приставку или суффикс."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "She answered the question ___ . (CAREFUL)",
+          "steps": "carefully",
+          "answer": "После глагола answered требуется наречие carefully."
+        }
+      ],
+      "article": [
+        {
+          "id": "en11-word-form-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Суффиксы меняют часть речи: -ness образует существительные (kindness), -ful и -less — прилагательные (careful, careless), -ly — наречия (carefully).",
+            "Отрицательные приставки: un-, im-, in-, dis-. Например: possible — impossible, agree — disagree. Выбор зависит от слова.",
+            "Устойчивые сочетания лучше учить целиком: make a decision, take a break, do homework, pay attention."
+          ],
+          "bullets": []
+        }
+      ]
+    }
+  ]
+}

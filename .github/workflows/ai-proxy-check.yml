@@ -1,0 +1,33 @@
+name: SchoolPlanner AI proxy checks
+
+on:
+  push:
+    branches:
+      - schoolplanner-v12-150-liquid-glass
+    paths:
+      - "worker/**"
+      - "AI_TUTOR_DEPLOY.md"
+      - ".github/workflows/ai-proxy-check.yml"
+  pull_request:
+    paths:
+      - "worker/**"
+      - "AI_TUTOR_DEPLOY.md"
+      - ".github/workflows/ai-proxy-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        working-directory: worker
+        run: npm run check
+      - name: Run proxy tests
+        working-directory: worker
+        run: npm test

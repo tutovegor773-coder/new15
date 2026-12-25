@@ -1,0 +1,334 @@
+{
+  "subject": "english",
+  "grade": 10,
+  "topics": [
+    {
+      "id": "en10-passive",
+      "title": "Passive Voice: страдательный залог",
+      "icon": "arrow.left.arrow.right",
+      "summary": "Passive Voice нужен, когда важнее действие или объект, над которым оно совершается, чем исполнитель.",
+      "questions": [
+        {
+          "id": "en10-pass-1",
+          "q": "The letters ___ every morning.",
+          "options": [
+            "deliver",
+            "are delivered",
+            "is delivered",
+            "delivered"
+          ],
+          "answer": 1,
+          "explain": "Letters — множественное число; are + V3."
+        },
+        {
+          "id": "en10-pass-2",
+          "q": "The house ___ last year.",
+          "options": [
+            "was built",
+            "is build",
+            "built",
+            "has build"
+          ],
+          "answer": 0,
+          "explain": "Last year указывает на Past Simple; форма — was built."
+        },
+        {
+          "id": "en10-pass-3",
+          "q": "English ___ in many countries.",
+          "options": [
+            "speaks",
+            "is spoken",
+            "is speaking",
+            "spoke"
+          ],
+          "answer": 1,
+          "explain": "Язык является объектом действия: is spoken."
+        },
+        {
+          "id": "en10-pass-4",
+          "q": "Choose the passive form of 'They make cars here'.",
+          "options": [
+            "Cars are made here.",
+            "Cars is made here.",
+            "Cars made here.",
+            "Cars are make here."
+          ],
+          "answer": 0,
+          "explain": "Cars — множественное число; третья форма make — made."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "В Passive Voice изменяется форма to be по времени и числу, а смысловой глагол стоит в V3."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "They built this bridge in 1990. → This bridge ___ in 1990.",
+          "steps": "was built",
+          "answer": "Объект становится подлежащим; Past Simple Passive — was built."
+        }
+      ],
+      "article": [
+        {
+          "id": "en10-passive-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Основная схема: форма to be в нужном времени + третья форма глагола (V3). Present Simple Passive: am/is/are + V3; Past Simple Passive: was/were + V3.",
+            "Исполнитель может быть указан через by. Если исполнитель неизвестен или неважен, by-фраза опускается.",
+            "При преобразовании объект активного предложения становится подлежащим: People speak English here → English is spoken here."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en10-reported",
+      "title": "Reported Speech: косвенная речь",
+      "icon": "quote.opening",
+      "summary": "Reported Speech передаёт чужие слова без точного цитирования. При said в прошедшем времени часто происходит согласование времён.",
+      "questions": [
+        {
+          "id": "en10-report-1",
+          "q": "'I like music,' she said. → She said that she ___ music.",
+          "options": [
+            "likes",
+            "liked",
+            "has liked",
+            "liking"
+          ],
+          "answer": 1,
+          "explain": "Present Simple обычно сдвигается в Past Simple."
+        },
+        {
+          "id": "en10-report-2",
+          "q": "'I will call you,' he said. → He said he ___ call me.",
+          "options": [
+            "will",
+            "would",
+            "can",
+            "has"
+          ],
+          "answer": 1,
+          "explain": "Will в косвенной речи обычно меняется на would."
+        },
+        {
+          "id": "en10-report-3",
+          "q": "'Do you speak French?' → He asked me ___ I spoke French.",
+          "options": [
+            "that",
+            "what",
+            "if",
+            "which"
+          ],
+          "answer": 2,
+          "explain": "Общий вопрос вводится if или whether."
+        },
+        {
+          "id": "en10-report-4",
+          "q": "Choose the correct reported question.",
+          "options": [
+            "She asked where did I live.",
+            "She asked where I lived.",
+            "She asked where do I live.",
+            "She asked where was I live."
+          ],
+          "answer": 1,
+          "explain": "В косвенном вопросе используется прямой порядок слов."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "В косвенном вопросе не используется обратный порядок слов: She asked where I lived."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "'I am tired,' he said. → He said that he ___ tired.",
+          "steps": "was",
+          "answer": "Am меняется на was при согласовании времён."
+        }
+      ],
+      "article": [
+        {
+          "id": "en10-reported-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Present Simple обычно переходит в Past Simple: 'I live here' → He said that he lived there.",
+            "Will часто меняется на would, can — на could, have/has — на had. Today может измениться на that day, here — на there.",
+            "В косвенных общих вопросах используется if или whether, а порядок слов становится прямым: She asked if I was ready."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en10-modals",
+      "title": "Модальные глаголы: обязанность, совет, возможность",
+      "icon": "scale",
+      "summary": "Модальные глаголы выражают обязанность, разрешение, возможность, совет или предположение.",
+      "questions": [
+        {
+          "id": "en10-modal-1",
+          "q": "You ___ wear a seat belt. It is the law.",
+          "options": [
+            "might",
+            "must",
+            "could",
+            "would"
+          ],
+          "answer": 1,
+          "explain": "Закон устанавливает обязательное правило."
+        },
+        {
+          "id": "en10-modal-2",
+          "q": "You look tired. You ___ get some rest.",
+          "options": [
+            "should",
+            "mustn't",
+            "can't",
+            "may not"
+          ],
+          "answer": 0,
+          "explain": "Should используется для совета."
+        },
+        {
+          "id": "en10-modal-3",
+          "q": "It isn't necessary to bring food. You ___ bring any.",
+          "options": [
+            "mustn't",
+            "don't have to",
+            "can't",
+            "shouldn't"
+          ],
+          "answer": 1,
+          "explain": "Don't have to означает отсутствие необходимости."
+        },
+        {
+          "id": "en10-modal-4",
+          "q": "That ___ be Anna: she is abroad this week.",
+          "options": [
+            "must",
+            "can't",
+            "should",
+            "has to"
+          ],
+          "answer": 1,
+          "explain": "Can't выражает логическую невозможность."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "Mustn't = нельзя; don't have to = не обязательно. Эти значения различаются."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "You look tired. You ___ get some rest.",
+          "steps": "should",
+          "answer": "Should используется для совета."
+        }
+      ],
+      "article": [
+        {
+          "id": "en10-modals-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "Must выражает сильную обязанность или логический вывод; have to — необходимость, часто связанную с обстоятельствами. Mustn't означает запрет, don't have to — отсутствие необходимости.",
+            "Should даёт совет. May и might выражают возможность. Can — способность или разрешение; could — прошедшая способность или вежливая просьба.",
+            "После большинства модальных глаголов используется начальная форма без to: You should rest."
+          ],
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "id": "en10-gerund",
+      "title": "Gerund и Infinitive",
+      "icon": "pencil.and.list.clipboard",
+      "summary": "После разных английских глаголов используются герундий (форма -ing) или инфинитив (to + начальная форма).",
+      "questions": [
+        {
+          "id": "en10-ger-1",
+          "q": "I enjoy ___ books in English.",
+          "options": [
+            "read",
+            "to read",
+            "reading",
+            "reads"
+          ],
+          "answer": 2,
+          "explain": "После enjoy используется герундий."
+        },
+        {
+          "id": "en10-ger-2",
+          "q": "They decided ___ at home.",
+          "options": [
+            "stay",
+            "staying",
+            "to stay",
+            "stayed"
+          ],
+          "answer": 2,
+          "explain": "После decide используется инфинитив с to."
+        },
+        {
+          "id": "en10-ger-3",
+          "q": "She is interested in ___ Japanese.",
+          "options": [
+            "learn",
+            "to learn",
+            "learning",
+            "learns"
+          ],
+          "answer": 2,
+          "explain": "После предлога in используется -ing."
+        },
+        {
+          "id": "en10-ger-4",
+          "q": "Remember ___ the door before you leave.",
+          "options": [
+            "lock",
+            "locking",
+            "to lock",
+            "locked"
+          ],
+          "answer": 2,
+          "explain": "Remember to do — не забыть выполнить действие."
+        }
+      ],
+      "notes": [
+        {
+          "title": "Главное правило",
+          "body": "Учи глагол вместе с формой: enjoy doing, decide to do, good at doing."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Разобранный пример",
+          "task": "He decided ___ abroad.",
+          "steps": "to study",
+          "answer": "После decide используется инфинитив с to."
+        }
+      ],
+      "article": [
+        {
+          "id": "en10-gerund-explanation",
+          "heading": "Теория",
+          "paragraphs": [
+            "После enjoy, avoid, finish, suggest обычно используется -ing: I enjoy reading. После want, decide, hope, plan — to + глагол.",
+            "После предлогов используется форма -ing: interested in learning, good at drawing. После модальных глаголов — начальная форма без to.",
+            "Remember doing — помнить о прошлом действии; remember to do — не забыть выполнить действие."
+          ],
+          "bullets": []
+        }
+      ]
+    }
+  ]
+}

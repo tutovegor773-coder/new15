@@ -1,0 +1,201 @@
+name: SchoolPlanner iOS build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master, schoolplanner-v12-150-liquid-glass]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: schoolplanner-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build on macOS 26 Intel
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+      HOMEBREW_NO_ANALYTICS: 1
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select and verify Xcode
+        run: |
+          set -euo pipefail
+          test -d "$DEVELOPER_DIR"
+          sudo xcode-select --switch "$DEVELOPER_DIR"
+          sw_vers
+          xcodebuild -version
+          test "$(uname -m)" = "x86_64"
+
+      - name: Install XcodeGen and ldid
+        run: |
+          set -euo pipefail
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          if ! command -v ldid >/dev/null 2>&1; then
+            brew install ldid
+          fi
+          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+
+      - name: Validate source, JSON resources and project manifest
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/build.log") 2>&1
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for path in Path("App/Resources").glob("*.json"):
+              with path.open(encoding="utf-8") as f:
+                  json.load(f)
+              print(f"JSON OK: {path}")
+          required = [
+              "App/Resources/intro.m4a",
+              "App/Resources/chess_ambient.m4a",
+              "App/Resources/fipi_sources.json",
+              "App/Resources/fipi_task_links_2026.json",
+              "App/Resources/exam_catalog_2027.json",
+              "App/Resources/english_7.json",
+              "App/Resources/english_8.json",
+              "App/Resources/english_9.json",
+              "App/Resources/english_10.json",
+              "App/Resources/english_11.json",
+              "App/Assets.xcassets/Contents.json",
+              "App/Assets.xcassets/EarthOrbit.imageset/Contents.json",
+              "App/Assets.xcassets/EarthOrbit.imageset/earth-orbit.jpg",
+              "project.yml",
+          ]
+          for item in required:
+              if not Path(item).is_file():
+                  raise SystemExit(f"Missing required file: {item}")
+          PY
+          python3 Tools/validate_exam_catalog.py
+          python3 Tools/validate_english_courses.py
+          python3 Tools/validate_fipi_task_links.py
+          python3 Tools/validate_3d_chess.py
+          python3 Tools/validate_feature_center.py
+          python3 Tools/validate_learning_features.py
+
+          for file in App/*.swift Shared/*.swift Widget/*.swift; do
+            swiftc -frontend -parse "$file"
+          done
+          echo "Swift syntax: OK"
+
+      - name: Chess engine regression tests
+        run: |
+          set -o pipefail
+          bash Tools/test_chess_engine.sh 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Generate Xcode project
+        run: |
+          set -euo pipefail
+          xcodegen 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          test -d SchoolPlanner.xcodeproj
+
+      - name: Build Release for iOS (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project SchoolPlanner.xcodeproj \
+            -scheme SchoolPlanner \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/SchoolPlannerDerivedData" \
+            -parallelizeTargets \
+            -jobs "$(sysctl -n hw.ncpu)" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Verify app bundle and inject app-group entitlements
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/SchoolPlannerDerivedData/Build/Products/Release-iphoneos/SchoolPlanner.app"
+          test -d "$APP"
+          test -f "$APP/intro.m4a"
+          test -f "$APP/chess_ambient.m4a"
+          test -f "$APP/fipi_sources.json"
+          test -f "$APP/fipi_task_links_2026.json"
+          test -f "$APP/english_7.json"
+          test -f "$APP/english_8.json"
+          test -f "$APP/english_9.json"
+          test -f "$APP/english_10.json"
+          test -f "$APP/english_11.json"
+          test -f "$APP/Assets.car"
+          test -d "$APP/PlugIns/SchoolPlannerWidget.appex"
+          WIDGET="$APP/PlugIns/SchoolPlannerWidget.appex"
+
+          # Check generated Info.plist values, not only project.yml settings.
+          EXPECTED_VERSION="$(grep "^    MARKETING_VERSION:" project.yml | head -n 1 | cut -d '"' -f 2)"
+          EXPECTED_BUILD="$(grep "^    CURRENT_PROJECT_VERSION:" project.yml | head -n 1 | cut -d '"' -f 2)"
+          APP_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")"
+          APP_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")"
+          WIDGET_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$WIDGET/Info.plist")"
+          WIDGET_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$WIDGET/Info.plist")"
+          test "$APP_VERSION" = "$EXPECTED_VERSION"
+          test "$APP_BUILD" = "$EXPECTED_BUILD"
+          test "$WIDGET_VERSION" = "$EXPECTED_VERSION"
+          test "$WIDGET_BUILD" = "$EXPECTED_BUILD"
+          echo "App and widget versions: $APP_VERSION ($APP_BUILD)"
+
+          ldid -SApp/SchoolPlanner.entitlements "$APP/SchoolPlanner"
+          ldid -SWidget/SchoolPlannerWidget.entitlements "$WIDGET/SchoolPlannerWidget"
+          ldid -e "$APP/SchoolPlanner"
+          ldid -e "$WIDGET/SchoolPlannerWidget"
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/SchoolPlannerDerivedData/Build/Products/Release-iphoneos/SchoolPlanner.app"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/SchoolPlanner.ipa" Payload)
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$GITHUB_WORKSPACE/SchoolPlanner-App.zip"
+          ls -lh SchoolPlanner.ipa SchoolPlanner-App.zip
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SchoolPlanner-iOS-${{ github.run_number }}
+          path: |
+            SchoolPlanner.ipa
+            SchoolPlanner-App.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SchoolPlanner-build-log-${{ github.run_number }}
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Build code city
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: python3 Tools/make_city.py "$RUNNER_TEMP/build.log"
+
+      - name: Upload code city
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SchoolPlanner-city-${{ github.run_number }}
+          path: city.html
+          if-no-files-found: ignore
+          retention-days: 14
