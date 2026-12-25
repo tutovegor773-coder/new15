@@ -1911,7 +1911,7 @@ struct SolarSystemView: View {
                 SolarSystemSceneFactory.setSelected(safeValue, in: solarScene)
             }
             .onChange(of: simulationSpeed) { _, value in
-                SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: value.isFinite ? value : 1.0)
+                SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: value.isFinite ? value : 1.0, in: solarScene)
             }
             .onChange(of: cameraZoom) { _, value in
                 SolarSystemSceneFactory.setCameraZoom(value.isFinite ? value : 1.0, in: solarScene)
