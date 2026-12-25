@@ -1790,13 +1790,15 @@ struct SolarSystemView: View {
         VStack(alignment: .leading, spacing: 9) {
             Text("Сравнение диаметров планет").font(.headline)
             Chart(planets) { item in
-                BarMark(
+                PointMark(
                     x: .value("Планета", item.name),
                     y: .value("Диаметр", item.diameterValue)
                 )
                 .foregroundStyle(Color(uiColor: item.color))
-                .cornerRadius(4)
+                .symbolSize(90)
             }
+            // Логарифмическая шкала сохраняет читаемость сравнения,
+            // а PointMark не требует нулевой базовой линии, недопустимой для log-шкалы. 
             .chartYScale(type: .log)
             .chartXAxis {
                 AxisMarks(values: .automatic) { _ in
