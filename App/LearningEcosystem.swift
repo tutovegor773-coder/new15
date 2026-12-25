@@ -1174,7 +1174,6 @@ private struct LearningPlanet: Identifiable {
 }
 
 private enum SolarSystemSceneFactory {
-    static let shared = make()
     private static let orbitPeriods: [TimeInterval] = [9, 13, 17, 22, 31, 40, 50, 60]
 
     static func make() -> SCNScene {
@@ -1426,38 +1425,38 @@ private enum SolarSystemSceneFactory {
         }
     }
 
-    static func setSelected(_ index: Int) {
+    static func setSelected(_ index: Int, in scene: SCNScene) {
         let safeIndex = min(7, max(0, index))
         for planetIndex in 0..<8 {
-            guard let node = shared.rootNode.childNode(withName: "planet-\(planetIndex)", recursively: true),
+            guard let node = scene.rootNode.childNode(withName: "planet-\(planetIndex)", recursively: true),
                   let material = node.geometry?.firstMaterial else { continue }
             material.emission.contents = planetIndex == safeIndex
                 ? UIColor.systemCyan.withAlphaComponent(0.28)
                 : UIColor.black
         }
-        focus(on: safeIndex)
+        focus(on: safeIndex, in: scene)
     }
 
-    static func focus(on index: Int) {
-        guard let planet = shared.rootNode.childNode(withName: "planet-\(min(7, max(0, index)))", recursively: true),
-              let camera = shared.rootNode.childNode(withName: "solar-camera", recursively: true) else { return }
+    static func focus(on index: Int, in scene: SCNScene) {
+        guard let planet = scene.rootNode.childNode(withName: "planet-\(min(7, max(0, index)))", recursively: true),
+              let camera = scene.rootNode.childNode(withName: "solar-camera", recursively: true) else { return }
         let target = planet.presentation.worldPosition
         camera.constraints = [SCNLookAtConstraint(target: planet)]
         camera.position = SCNVector3(target.x, target.y + 5.5, target.z + 12.5)
     }
 
-    static func setCameraZoom(_ value: Double) {
-        guard let camera = shared.rootNode.childNode(withName: "solar-camera", recursively: true)?.camera else { return }
+    static func setCameraZoom(_ value: Double, in scene: SCNScene) {
+        guard let camera = scene.rootNode.childNode(withName: "solar-camera", recursively: true)?.camera else { return }
         let safeZoom = value.isFinite ? min(2.2, max(0.65, value)) : 1.0
         camera.fieldOfView = CGFloat(min(70, max(24, 58 / safeZoom)))
     }
 
-    static func setPlayback(paused: Bool, speed: Double) {
+    static func setPlayback(paused: Bool, speed: Double, in scene: SCNScene) {
         let safeSpeed = speed.isFinite ? min(3.0, max(0.2, speed)) : 1.0
         for index in 0..<orbitPeriods.count {
-            guard let pivot = shared.rootNode.childNode(withName: "orbit-pivot-\(index)", recursively: true) else { continue }
+            guard let pivot = scene.rootNode.childNode(withName: "orbit-pivot-\(index)", recursively: true) else { continue }
             pivot.removeAction(forKey: "orbit")
-            if let planet = shared.rootNode.childNode(withName: "planet-\(index)", recursively: true) {
+            if let planet = scene.rootNode.childNode(withName: "planet-\(index)", recursively: true) {
                 planet.removeAction(forKey: "planet-spin")
                 if !paused {
                     let spin = SCNAction.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: max(2.0, orbitPeriods[index] * 0.55 / safeSpeed))
@@ -1474,7 +1473,7 @@ private enum SolarSystemSceneFactory {
             pivot.runAction(.repeatForever(rotation), forKey: "orbit")
         }
         for index in 0..<8 {
-            guard let pivot = shared.rootNode.childNode(withName: "orbit-pivot-\(index)", recursively: true) else { continue }
+            guard let pivot = scene.rootNode.childNode(withName: "orbit-pivot-\(index)", recursively: true) else { continue }
             for moonOrbit in pivot.childNodes where moonOrbit.name == nil && !moonOrbit.childNodes.isEmpty {
                 moonOrbit.removeAction(forKey: "moon-orbit")
                 if !paused {
@@ -1498,7 +1497,7 @@ private struct SolarSceneContainer: UIViewRepresentable {
     func makeUIView(context: Context) -> SCNView {
         let view = SCNView(frame: .zero)
         view.scene = scene
-        view.allowsCameraControl = true
+        view.allowsCameraControl = false
         // The SolarSystem scene contains its own Sun light; avoid adding a second
         // automatic light when the navigation stack recreates the SCNView.
         view.autoenablesDefaultLighting = false
@@ -1552,6 +1551,7 @@ struct SolarSystemView: View {
     @AppStorage("schoolplanner.space.orbit.running.v1") private var keplerOrbitRunning = true
     @AppStorage("schoolplanner.space.simulation.zoom.v1") private var cameraZoom = 1.0
     @AppStorage("schoolplanner.space.simulation.paused.v1") private var simulationPaused = false
+    @State private var solarScene = SolarSystemSceneFactory.make()
     @State private var quizAnswer: String?
     @State private var quizFeedback: String?
     @State private var quizIndex = 0
@@ -1595,7 +1595,7 @@ struct SolarSystemView: View {
     }
 
     private var solarSceneView: some View {
-        SolarSceneContainer(scene: SolarSystemSceneFactory.shared)
+        SolarSceneContainer(scene: solarScene)
             .frame(height: 320)
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(alignment: .bottomLeading) {
@@ -1618,7 +1618,7 @@ struct SolarSystemView: View {
                 Spacer()
                 Button {
                     simulationPaused.toggle()
-                    SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: safeSimulationSpeed)
+                    SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: safeSimulationSpeed, in: solarScene)
                 } label: {
                     Image(systemName: simulationPaused ? "play.fill" : "pause.fill")
                         .frame(width: 34, height: 30)
@@ -1895,26 +1895,26 @@ struct SolarSystemView: View {
                 selected = min(max(selected, 0), planets.count - 1)
                 if !simulationSpeed.isFinite || simulationSpeed < 0.2 || simulationSpeed > 3.0 { simulationSpeed = 1.0 }
                 if !cameraZoom.isFinite || cameraZoom < 0.65 || cameraZoom > 2.2 { cameraZoom = 1.0 }
-                SolarSystemSceneFactory.setCameraZoom(safeCameraZoom)
-                SolarSystemSceneFactory.setSelected(selected)
-                SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: simulationSpeed)
+                SolarSystemSceneFactory.setCameraZoom(safeCameraZoom, in: solarScene)
+                SolarSystemSceneFactory.setSelected(selected, in: solarScene)
+                SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: simulationSpeed, in: solarScene)
             }
             .onChange(of: simulationPaused) { _, paused in
-                SolarSystemSceneFactory.setPlayback(paused: paused, speed: safeSimulationSpeed)
+                SolarSystemSceneFactory.setPlayback(paused: paused, speed: safeSimulationSpeed, in: solarScene)
             }
             .onDisappear {
-                SolarSystemSceneFactory.setPlayback(paused: true, speed: safeSimulationSpeed)
+                SolarSystemSceneFactory.setPlayback(paused: true, speed: safeSimulationSpeed, in: solarScene)
             }
             .onChange(of: selected) { _, value in
                 let safeValue = min(max(value, 0), planets.count - 1)
                 if safeValue != value { selected = safeValue }
-                SolarSystemSceneFactory.setSelected(safeValue)
+                SolarSystemSceneFactory.setSelected(safeValue, in: solarScene)
             }
             .onChange(of: simulationSpeed) { _, value in
                 SolarSystemSceneFactory.setPlayback(paused: simulationPaused, speed: value.isFinite ? value : 1.0)
             }
             .onChange(of: cameraZoom) { _, value in
-                SolarSystemSceneFactory.setCameraZoom(value.isFinite ? value : 1.0)
+                SolarSystemSceneFactory.setCameraZoom(value.isFinite ? value : 1.0, in: solarScene)
             }
         }
     }
@@ -2568,7 +2568,10 @@ struct PhysicsLabView: View {
             .background(BackgroundView())
             .navigationTitle("Виртуальная лаборатория")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear { sanitizeParameters() }
+            .onAppear {
+                sanitizeParameters()
+                isAnimating = true
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink { ChemistrySimulationView() } label: {
@@ -2578,7 +2581,7 @@ struct PhysicsLabView: View {
                 }
             }
             .onChange(of: experimentRaw) { _, _ in
-                isAnimating = false
+                isAnimating = true
                 animationProgress = 0
                 selectedAnswer = nil
                 quizFeedback = nil
