@@ -14,8 +14,8 @@ concurrency:
 
 jobs:
   build:
-    name: Build on macOS 15 Apple Silicon
-    runs-on: macos-15
+    name: Build on macOS 15 Intel
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -34,7 +34,7 @@ jobs:
           sudo xcode-select --switch "$DEVELOPER_DIR"
           sw_vers
           xcodebuild -version
-          test "$(uname -m)" = "arm64"
+          test "$(uname -m)" = "x86_64"
 
       - name: Install XcodeGen and ldid
         run: |
@@ -50,6 +50,7 @@ jobs:
       - name: Validate source, JSON resources and project manifest
         run: |
           set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/build.log") 2>&1
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -90,12 +91,14 @@ jobs:
           echo "Swift syntax: OK"
 
       - name: Chess engine regression tests
-        run: bash Tools/test_chess_engine.sh
+        run: |
+          set -o pipefail
+          bash Tools/test_chess_engine.sh 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
       - name: Generate Xcode project
         run: |
           set -euo pipefail
-          xcodegen
+          xcodegen 2>&1 | tee -a "$RUNNER_TEMP/build.log"
           test -d SchoolPlanner.xcodeproj
 
       - name: Build Release for iOS (unsigned)
@@ -181,3 +184,18 @@ jobs:
           path: ${{ runner.temp }}/build.log
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Build code city
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: python3 Tools/make_city.py "$RUNNER_TEMP/build.log"
+
+      - name: Upload code city
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SchoolPlanner-city-${{ github.run_number }}
+          path: city.html
+          if-no-files-found: ignore
+          retention-days: 14
